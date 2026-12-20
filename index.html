@@ -1,0 +1,2797 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Dash Dinâmico — Recebimento e Expedição</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+img,svg{max-width:100%}
+:root{--yellow:#FFB300;--yellow-soft:#FFD166;--wine:#17050B;--red:#E30613;--ink:#fff8ec;--muted:#d9b8ba;--faint:#b98f93;
+ --marquee-h:calc(clamp(36px,3.2vw,42px) + env(safe-area-inset-top,0px));
+ --line:rgba(255,179,0,.18);--hair:rgba(255,255,255,.09);
+ --panel:linear-gradient(165deg,rgba(255,255,255,.075),rgba(255,255,255,.032));
+ --shadow:0 12px 32px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.07)}
+/* fora do dash (faixas laterais além da largura máxima e overscroll):
+   preto puro #000, para não parecer erro ao lado do menu preto */
+html{background:#000;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;font-family:Archivo,system-ui,-apple-system,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;
+ -webkit-font-smoothing:antialiased;background:#000;min-height:100vh;min-height:100dvh;
+ padding-top:var(--marquee-h);
+ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input{font:inherit}
+button{min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+::selection{background:rgba(255,179,0,.35)}
+/* letreiro fixo no topo, acima de menu, conteúdo e barra direita */
+.top-marquee{position:fixed;top:0;left:0;right:0;z-index:1000;height:var(--marquee-h);
+ overflow:hidden;background:linear-gradient(90deg,#2b030c 0%,#7a0a18 28%,#a30d1d 50%,#7a0a18 72%,#2b030c 100%);
+ border-bottom:2px solid var(--yellow);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.top-marquee::before{content:"";position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:50%;
+ background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0));pointer-events:none}
+.marquee-text{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + (var(--marquee-h) - env(safe-area-inset-top,0px))/2);white-space:nowrap;
+ font-family:"Barlow Condensed",sans-serif;font-size:clamp(16px,1.6vw,21px);font-weight:700;letter-spacing:.08em;
+ text-transform:uppercase;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55);
+ transform:translate(-50%,-50%);animation:marquee-loop 16s linear infinite;will-change:transform}
+.marquee-text b{color:var(--yellow);font-weight:700}
+/* entra pela direita, rola até sumir no canto esquerdo e reaparece na direita */
+@keyframes marquee-loop{from{transform:translate(50vw,-50%)}to{transform:translate(calc(-50vw - 100%),-50%)}}
+@media(max-width:860px){.marquee-text{animation-duration:9.5s}}
+/* laterais pretas #000 (menu, tempo da operação e faixas fora do
+   dash); o vinho bem escuro, quase preto, fica só no centro (main),
+   atrás dos blocos de vidro — Tiago, 2026-12-19 */
+.layout{display:grid;grid-template-columns:248px minmax(0,1fr) 200px;width:100%;max-width:1560px;margin-inline:auto;background:#000;min-height:calc(100vh - var(--marquee-h));min-height:calc(100dvh - var(--marquee-h))}
+aside{position:sticky;top:var(--marquee-h);height:calc(100vh - var(--marquee-h));height:calc(100dvh - var(--marquee-h));padding:16px 14px;background:#000;display:flex;flex-direction:column;gap:14px;overflow-y:auto;min-width:0;scrollbar-width:thin;scrollbar-color:rgba(255,179,0,.35) transparent;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* menu esquerdo: preto puro #000 na coluna inteira, altura toda da tela
+   (inclusive a área vazia abaixo dos itens) — sem degradê, sem
+   translucidez, sem blur.
+   Travado igual à barra direita (tempo da operação): sticky abaixo do
+   letreiro, altura da tela e rolagem própria interna quando o menu +
+   calendário passam da altura — visível o tempo todo ao rolar a página */
+aside.left{border-right:1px solid var(--line);background:#000;background-color:#000;background-image:none;
+ backdrop-filter:none;-webkit-backdrop-filter:none;align-self:start;z-index:2;container-type:inline-size;
+ position:sticky;top:var(--marquee-h);
+ height:calc(100vh - var(--marquee-h));height:calc(100dvh - var(--marquee-h));
+ min-height:calc(100vh - var(--marquee-h));min-height:calc(100dvh - var(--marquee-h));
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+/* barra direita travada: altura da tela, SEM rolagem própria —
+   o funil inteiro (cubos + textos) escala pela altura e cabe 100% */
+aside.right{border-left:1px solid var(--line);overflow:hidden;padding:10px 8px;min-height:0;background:#000;background-color:#000;background-image:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(max-width:1240px){aside{padding:18px 14px}aside.right{padding:10px 8px}
+ nav button{font-size:14px;padding:9px 11px}
+ .cal-label{font-size:20px}.cal-month{font-size:17px}.cal-day{min-height:31px;font-size:13px}
+ .conf-table th{font-size:14px}}
+@media(max-width:1020px){.layout{grid-template-columns:212px minmax(0,1fr) 182px}
+ aside{padding:16px 12px;gap:11px}aside.right{padding:11px 8px}
+ .brand{font-size:11.5px}
+ nav button{font-size:13.5px;padding:8px 10px}.nav-ico{width:29px;height:29px}
+ nav button.sub{margin-left:14px;padding-left:20px;font-size:12.5px}
+ .cal-label{font-size:18px}.cal-month{font-size:15.5px}.cal-week,.cal-grid{gap:3px}
+ .cal-day{min-height:29px;font-size:12.5px;padding-bottom:8px}.cal-blank{min-height:29px}
+ .cal-nav{width:28px;height:30px;min-height:30px;font-size:17px}
+ .cal-hint{font-size:11px}
+ .mapwrap{grid-template-columns:1fr;gap:12px}
+ .map-legend{grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}}
+.brand{position:relative;font-family:"Barlow Condensed",sans-serif;font-size:13px;font-weight:600;letter-spacing:.24em;color:var(--yellow-soft);text-transform:uppercase;border-bottom:1px solid var(--hair);padding-bottom:13px;flex:0 0 auto}
+/* título numa linha só, dimensionado pela largura da lateral (cqw) */
+.brand strong{display:block;font-size:22px;font-size:clamp(16px,7.5cqw,24px);font-weight:700;letter-spacing:.015em;color:#fff;line-height:1.05;margin-top:3px;white-space:nowrap}
+.brand strong span{color:var(--yellow)}
+/* linha decorativa curta embaixo do título, igual à do TEMPO DA OPERAÇÃO */
+.brand::after{content:"";position:absolute;left:0;bottom:-2px;width:64px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--red),var(--yellow));box-shadow:0 0 10px rgba(255,179,0,.45);z-index:1}
+nav{display:grid;gap:8px;flex:0 0 auto}
+.nav-group{display:grid;gap:4px;align-content:start}
+nav button{text-align:left;border:1px solid var(--hair);background:rgba(255,255,255,.04);color:#fff;border-radius:12px;padding:9px 11px;font-size:13.5px;font-weight:700;line-height:1.3;transition:border-color .18s,background .18s,color .18s}
+nav button small{display:block;color:var(--muted);font-weight:600;margin-top:2px;font-size:11.5px;letter-spacing:.01em}
+nav button:hover{border-color:rgba(255,179,0,.55);background:rgba(255,255,255,.07)}
+nav button.active{background:linear-gradient(120deg,var(--yellow),#ff8a00);color:#33040b;border-color:transparent;box-shadow:0 8px 22px rgba(255,150,0,.24)}
+nav button.active small{color:#6b2a08}
+nav button.parent{border-color:rgba(255,179,0,.6);background:rgba(255,179,0,.10)}
+.nav-main{display:flex;align-items:center;gap:11px;min-width:0}
+.nav-ico{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07);border:1px solid var(--hair);color:var(--yellow)}
+nav button.active .nav-ico{background:rgba(51,4,11,.12);border-color:rgba(51,4,11,.18);color:#33040b}
+.nav-ico svg{width:19px;height:19px;display:block}
+nav button.sub{position:relative;margin-left:16px;padding:6px 10px 6px 24px;font-size:12.5px;font-weight:600;border-radius:10px;min-height:36px;background:transparent;border-color:transparent;color:var(--muted)}
+nav button.sub::before{content:"";position:absolute;left:11px;top:50%;width:6px;height:6px;border-radius:50%;transform:translateY(-50%);background:rgba(255,255,255,.28)}
+nav button.sub:hover{color:#fff;background:rgba(255,255,255,.05);border-color:var(--hair)}
+nav button.sub.active{background:rgba(255,179,0,.15);color:#ffd166;border-color:rgba(255,179,0,.45);box-shadow:none}
+nav button.sub.active::before{background:var(--yellow);box-shadow:0 0 8px rgba(255,179,0,.8)}
+.lbl-short{display:none}
+/* calendário de histórico na parte vazia da lateral preta, abaixo dos tópicos */
+.cal{flex:0 0 auto;border-top:1px solid var(--hair);padding-top:14px}
+.cal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal-label{position:relative;font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#fff;padding-left:14px;line-height:1.15}
+.cal-label::before{content:"";position:absolute;left:0;top:3px;width:3px;height:18px;border-radius:2px;background:var(--yellow)}
+.cal-label span{color:var(--yellow)}
+.cal-mode{font-size:11px;font-weight:800;letter-spacing:.04em;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.cal-mode.live{color:#6ff2ab;border:1px solid rgba(57,229,140,.5);background:rgba(57,229,140,.10)}
+.cal-mode.hist{color:#ffd166;border:1px solid rgba(255,179,0,.55);background:rgba(255,179,0,.12)}
+.cal-head{position:relative;display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;margin-bottom:10px;background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:7px 8px 10px;box-shadow:var(--shadow);overflow:hidden}
+.cal-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;background:linear-gradient(90deg,var(--yellow),#ff8a00,var(--red))}
+.cal-month{font-family:"Barlow Condensed",sans-serif;font-size:clamp(15px,1.25vw,19px);font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#fff;text-align:center;flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.1}
+.cal-month span{color:var(--yellow)}
+.cal-nav{flex:0 0 auto;width:30px;height:34px;min-height:34px;border-radius:10px;border:1px solid var(--hair);background:rgba(0,0,0,.30);color:var(--yellow);font-size:20px;font-weight:700;line-height:1;padding:0}
+.cal-nav:hover:not(:disabled){border-color:rgba(255,179,0,.6);color:var(--yellow)}
+.cal-nav:disabled{opacity:.25;cursor:default}
+.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-week span{text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--muted);padding:2px 0 5px;text-transform:uppercase}
+.cal-week span:first-child{color:#ff8a93}
+.cal-blank{min-height:30px}
+.cal-day{position:relative;min-height:30px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.04);color:#fff;font-size:12.5px;font-weight:600;padding:3px 0 8px;font-variant-numeric:tabular-nums;transition:border-color .15s,background .15s}
+.cal-day:hover:not(:disabled){border-color:rgba(255,179,0,.6)}
+.cal-day .cal-dot{position:absolute;left:50%;bottom:3.5px;transform:translateX(-50%);width:4.5px;height:4.5px;border-radius:50%;background:#39e58c}
+.cal-day.today{border-color:var(--yellow);color:var(--yellow-soft);font-weight:800}
+.cal-day.selected{background:linear-gradient(120deg,var(--yellow),#ff8a00);color:#33040b;font-weight:800;border-color:transparent;box-shadow:0 6px 16px rgba(255,150,0,.28)}
+.cal-day.selected .cal-dot{background:#33040b}
+.cal-day:disabled{opacity:.26;cursor:default;background:transparent}
+.cal-live{width:100%;margin-top:12px;border-radius:11px;min-height:44px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:13.5px;padding:6px 12px}
+.cal-live small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.02em;text-transform:none;margin-top:1px}
+.cal-live.on{border:1px solid rgba(57,229,140,.55);background:rgba(57,229,140,.12);color:#6ff2ab}
+.cal-live.on small{color:var(--muted)}
+.cal-live.off{border:0;background:linear-gradient(120deg,var(--yellow),#ff8a00);color:#33040b;box-shadow:0 8px 20px rgba(255,150,0,.24)}
+.cal-live.off small{color:#6b2a08}
+.cal-hint{margin:9px 2px 0;font-size:11.5px;line-height:1.5;color:var(--faint)}
+.cal-hint b{color:var(--muted)}
+/* quantas pessoas estão acompanhando pelo link agora: bloco logo
+   embaixo do calendário de histórico, na lateral esquerda preta.
+   Fica FORA do #calendar para a remontagem do calendário (a cada
+   atualização) não apagar o contador */
+.presence{flex:0 0 auto;position:relative;overflow:hidden;background:var(--panel);
+ border:1px solid var(--hair);border-radius:14px;padding:12px 14px 13px;box-shadow:var(--shadow)}
+.presence::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;
+ background:linear-gradient(90deg,var(--yellow),#ff8a00,var(--red))}
+.presence-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.presence-label{display:flex;align-items:center;gap:8px;font-family:"Barlow Condensed",sans-serif;
+ font-size:18px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#fff;line-height:1.15}
+.presence-dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:#39e58c;
+ box-shadow:0 0 9px rgba(57,229,140,.85);animation:presence-pulse 1.8s ease-in-out infinite}
+.presence-dot.off{background:#ff5964;box-shadow:0 0 9px rgba(255,89,100,.8);animation:none}
+@keyframes presence-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.presence-num{font-family:"Barlow Condensed",sans-serif;font-size:42px;font-weight:700;line-height:.95;
+ color:var(--yellow);font-variant-numeric:tabular-nums}
+.presence-sub{margin:5px 0 0;font-size:11.5px;line-height:1.5;color:var(--faint)}
+.presence-sub b{color:var(--muted)}
+.eyebrow.hist{color:#ffd166}
+.eyebrow.hist::before{background:var(--yellow);box-shadow:0 0 8px rgba(255,179,0,.85)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#39e58c;box-shadow:0 0 8px rgba(57,229,140,.8);margin-right:7px;vertical-align:1px}
+.dot.off{background:#ff5964;box-shadow:0 0 8px rgba(255,89,100,.8)}
+/* centro vinho bem escuro, quase preto, só atrás dos blocos */
+main{padding:clamp(14px,1.6vw,22px) clamp(12px,1.8vw,26px) 40px;min-width:0;font-size:14px;background:radial-gradient(120% 55% at 50% 0%,rgba(122,10,24,.30),rgba(122,10,24,0) 62%),linear-gradient(180deg,#1D060E 0%,#17050B 42%,#12040A 100%);background-color:var(--wine)}
+.topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--hair)}
+.topbar>div:first-child{flex:1 1 min(380px,100%);min-width:0}
+.topbar .refresh{flex:0 0 auto;margin-left:auto}
+.eyebrow{display:flex;align-items:center;gap:8px;color:var(--yellow-soft);font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:11.5px}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#39e58c;box-shadow:0 0 8px rgba(57,229,140,.85)}
+h1{position:relative;font-family:"Barlow Condensed",sans-serif;font-size:clamp(28px,2.8vw,44px);font-weight:700;letter-spacing:.015em;line-height:1;margin:5px 0 8px;padding-bottom:10px;text-transform:uppercase}
+/* linha decorativa curta embaixo do título principal, igual à dos blocos */
+h1::after{content:"";position:absolute;left:2px;bottom:0;width:64px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--red),var(--yellow));box-shadow:0 0 10px rgba(255,179,0,.45)}
+.sub{color:var(--muted);margin:0;font-size:13.5px}
+.sub b{color:#fff}
+.refresh{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.btn-refresh{border:0;border-radius:10px;padding:0 20px;min-height:42px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;font-size:13.5px;color:#33040b;background:linear-gradient(120deg,var(--yellow),#ff8a00);box-shadow:0 8px 20px rgba(255,150,0,.22);transition:filter .15s,transform .15s}
+.btn-refresh:hover{filter:brightness(1.06)}
+.btn-refresh:disabled{opacity:.55;cursor:wait}
+.btn-refresh:active{transform:translateY(1px)}
+.updated{font-size:12px;line-height:1.5;color:var(--faint);text-align:right;font-variant-numeric:tabular-nums;max-width:230px}
+.updated b{color:var(--muted);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:10px;margin-bottom:12px;align-items:stretch}
+.kpi,.panel{background:var(--panel);border:1px solid var(--hair);border-radius:15px;padding:clamp(12px,1.1vw,15px);box-shadow:var(--shadow);backdrop-filter:blur(12px);min-width:0}
+.kpi{position:relative;display:flex;flex-direction:column;overflow:hidden;padding:12px 13px 11px;--kc:var(--yellow)}
+.kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--kc),transparent);opacity:.85}
+.kpi.red{--kc:#ff5964}.kpi.green{--kc:#39e58c}.kpi.purple{--kc:#c084fc}.kpi.white{--kc:rgba(255,255,255,.75)}
+.kpi .l{order:-1;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;line-height:1.4}
+.kpi .n{font-family:"Barlow Condensed",sans-serif;font-size:clamp(30px,2.3vw,37px);font-weight:700;line-height:1;color:var(--kc);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .d{font-size:12.5px;color:var(--faint);margin-top:auto;padding-top:7px;line-height:1.4;overflow-wrap:anywhere}
+/* vidro mais forte SÓ nos blocos do centro (main): mais translúcido e
+   brilhante, SEM linha na borda, brilho suave no topo e sombra marcada,
+   com véu vinho por baixo para os números/textos seguirem legíveis.
+   Menu preto, calendário e barra direita 3D ficam fora (sem main) */
+main .kpi,main .panel{
+ background:
+  linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.055) 34%,rgba(255,255,255,.02) 58%,rgba(0,0,0,.12)),
+  linear-gradient(135deg,rgba(255,214,140,.11),rgba(255,255,255,.03) 46%,rgba(227,6,19,.09)),
+  linear-gradient(180deg,rgba(46,5,14,.30),rgba(46,5,14,.20));
+ border:1px solid transparent;
+ box-shadow:0 20px 44px rgba(0,0,0,.44),0 5px 16px rgba(0,0,0,.30),
+  inset 0 14px 22px -14px rgba(255,255,255,.38);
+ backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+/* cartões internos dos blocos do centro no mesmo vidro, um tom abaixo, sem linha na borda */
+main .mini,main .rank,main .row,main .map-item{
+ background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035) 55%,rgba(0,0,0,.10));
+ border-color:transparent;
+ box-shadow:0 7px 18px rgba(0,0,0,.24),inset 0 10px 16px -12px rgba(255,255,255,.28);
+ backdrop-filter:blur(9px) saturate(1.25);-webkit-backdrop-filter:blur(9px) saturate(1.25)}
+main .rows .row:nth-child(even){
+ background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05) 55%,rgba(0,0,0,.08))}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+.grid2>.panel{display:flex;flex-direction:column}
+.stack{display:grid;gap:12px;min-width:0;margin-bottom:12px}
+h2{position:relative;font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:0 0 12px;padding:0 0 9px 14px;border-bottom:1px solid var(--hair);line-height:1.15}
+h2::before{content:"";position:absolute;left:0;top:3px;width:3px;height:18px;border-radius:2px;background:var(--yellow)}
+/* linha decorativa curta embaixo do título do bloco/top, igual à do TEMPO DA OPERAÇÃO */
+h2::after{content:"";position:absolute;left:14px;bottom:-2px;width:60px;height:3.5px;border-radius:2px;background:linear-gradient(90deg,var(--red),var(--yellow));box-shadow:0 0 9px rgba(255,179,0,.40);z-index:1}
+h2 span{color:var(--yellow)}
+h2 .hint{float:right;font-family:Archivo,sans-serif;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--faint);font-weight:600;text-align:right;padding-top:5px}
+.ringwrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;flex:1;padding:4px 2px}
+.ring{position:relative;width:clamp(104px,8.5vw,122px);aspect-ratio:1;flex:0 0 auto}
+.ring svg{transform:rotate(-90deg);width:100%;height:100%;display:block}
+.ring .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ring .pct b{font-family:"Barlow Condensed",sans-serif;font-size:37px;font-weight:700;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.ring .pct small{font-size:9.5px;font-weight:800;letter-spacing:.15em;color:var(--yellow-soft);text-transform:uppercase}
+.ring-txt{flex:1 1 150px;font-size:14px;line-height:1.6;color:var(--muted)}
+.ringwrap.center{flex-direction:column;justify-content:center;text-align:center;gap:14px}
+.ringwrap.center .ring{width:clamp(122px,10vw,146px)}
+.ringwrap.center .ring .pct b{font-size:43px}
+.ringwrap.center .ring-txt{flex:none;color:#fff;font-weight:700;font-size:16.5px}
+/* Recebimento: rosca bem maior, centralizada, texto embaixo (Tiago, 2026-12-20) */
+.ringwrap.center.big{gap:18px}
+.ringwrap.center.big .ring{width:clamp(176px,46vw,238px);height:auto}
+.ringwrap.center.big .ring .pct b{font-size:clamp(52px,5vw,68px)}
+.ringwrap.center.big .ring .pct small{font-size:11.5px}
+.ringwrap.center.big .ring-txt{font-size:18px;line-height:1.55}
+.ringwrap.center.big .ring-txt b{font-size:21px}
+.ring-txt b{color:#fff;font-size:18px}
+.bar-row{display:grid;grid-template-columns:minmax(min(116px,38%),152px) minmax(0,1fr) 34px;gap:12px;align-items:center;margin:9px 0;font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.track{height:14px;background:rgba(0,0,0,.42);border-radius:99px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+.fill{height:100%;min-width:0;border-radius:99px;background:linear-gradient(90deg,var(--c1),var(--c2));box-shadow:0 0 10px var(--c2),inset 0 2px 3px rgba(255,255,255,.4);transition:width .6s ease}
+.bar-row .v{text-align:right;font-size:16px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.list{display:grid;gap:8px}
+.mini{display:flex;justify-content:space-between;gap:12px;align-items:center;background:rgba(0,0,0,.20);border:1px solid var(--hair);border-radius:12px;padding:9px 12px;min-width:0;font-size:13px}
+.mini b{font-weight:700;text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.mini span{color:var(--yellow-soft);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big-name{font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;line-height:1.08;overflow-wrap:anywhere}
+.big-time{font-family:"Barlow Condensed",sans-serif;font-size:33px;font-weight:700;color:var(--yellow);line-height:1.05;margin-top:2px;font-variant-numeric:tabular-nums}
+.meta-line{color:var(--muted);font-size:13.5px;margin-top:8px;line-height:1.55}
+.meta-line b{color:#fff;font-variant-numeric:tabular-nums}
+.empty{color:var(--faint);padding:18px 16px;font-size:14px;text-align:center;border:1px dashed rgba(255,255,255,.15);border-radius:12px;background:rgba(0,0,0,.14)}
+.alert{border:1px solid rgba(255,89,100,.45);background:rgba(227,6,19,.14);border-radius:12px;padding:13px 16px;margin-bottom:14px;line-height:1.55;font-size:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.alert b{color:#ffb3b8}
+.alert button{border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.28);color:#fff;border-radius:9px;padding:0 16px;min-height:40px;font-weight:700;font-size:13.5px}
+.alert button:hover{border-color:#ffb3b8}
+.notice{border:1px solid var(--line);background:rgba(255,179,0,.07);border-radius:12px;padding:13px 16px;margin-bottom:14px;line-height:1.6;font-size:14px;color:var(--muted)}
+.notice b{color:var(--yellow-soft)}
+/* popups (tempo estourado na Expedição e chegada no Recebimento):
+   empilham no canto, sem travar a tela, ficam até fechar no × */
+.alert-stack{position:fixed;right:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:1200;
+ width:min(302px,calc(100vw - 24px));max-height:min(72dvh,560px);overflow-y:auto;overscroll-behavior:contain;
+ display:grid;gap:8px;padding:2px;pointer-events:none;scrollbar-width:thin;scrollbar-color:rgba(255,179,0,.4) transparent}
+.alert-stack:empty{display:none}
+.time-alert{pointer-events:auto;position:relative;border:1.5px solid rgba(255,179,0,.75);border-radius:13px;padding:11px 13px 12px;
+ background:linear-gradient(160deg,rgba(122,10,24,.97),rgba(58,4,14,.97) 58%,rgba(36,3,10,.97));
+ box-shadow:0 18px 42px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);
+ animation:alert-in .32s ease both}
+.time-alert::before{content:"";position:absolute;left:0;right:0;top:0;height:3.5px;border-radius:13px 13px 0 0;
+ background:linear-gradient(90deg,var(--red),var(--yellow),var(--red))}
+@keyframes alert-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.time-alert-head{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.time-alert-tag{font-family:"Barlow Condensed",sans-serif;font-size:13.5px;font-weight:700;letter-spacing:.13em;
+ text-transform:uppercase;color:var(--yellow-soft);line-height:1.2}
+.time-alert-kind{margin-left:auto;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+ color:#ffd9dc;border:1px solid rgba(255,138,147,.55);background:rgba(227,6,19,.28);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.time-alert-close{flex:0 0 auto;width:31px;height:31px;min-height:31px;border-radius:9px;border:1px solid rgba(255,255,255,.32);
+ background:rgba(0,0,0,.30);color:#fff;font-size:17px;font-weight:700;line-height:1;padding:0}
+.time-alert-close:hover{border-color:var(--yellow);color:var(--yellow)}
+.time-alert p{margin:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.time-alert p b{color:#fff}
+.time-alert .over{margin-top:6px;font-family:"Barlow Condensed",sans-serif;font-size:21px;font-weight:700;
+ letter-spacing:.03em;color:#ffb3b8;line-height:1.15}
+.time-alert .elapsed{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.time-alert .elapsed b{color:var(--yellow-soft);font-size:13.5px}
+/* chegada no Recebimento: mesmo cartão compacto, acento verde */
+.time-alert.arrival{border-color:rgba(57,229,140,.65)}
+.time-alert.arrival::before{background:linear-gradient(90deg,#0a7a45,#39e58c,var(--yellow))}
+.time-alert.arrival .time-alert-tag{color:#6ff2ab}
+.time-alert.arrival .time-alert-kind{color:#c9ffe2;border-color:rgba(57,229,140,.55);background:rgba(10,122,69,.32)}
+.time-alert.arrival .time-alert-close:hover{border-color:#39e58c;color:#6ff2ab}
+.time-alert.arrival .elapsed b{color:#6ff2ab}
+@media(max-width:860px){
+ .alert-stack{right:12px;width:min(302px,calc(100vw - 24px));max-height:58dvh;
+  bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.frio{border-radius:10px;padding:8px 12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:13.5px;background:rgba(0,0,0,.22);border:1.5px solid rgba(255,255,255,.20);color:#fff}
+.frio.green{border-color:rgba(57,229,140,.75);color:#6ff2ab;background:rgba(57,229,140,.08)}
+.frio.red{border-color:rgba(255,138,147,.85);color:#ffb3b8;background:rgba(227,6,19,.12)}
+.frio.gray{border-color:rgba(180,180,180,.65);color:#ddd;background:rgba(255,255,255,.05)}
+.frio small{color:var(--muted);font-weight:600}
+.top3{display:grid;gap:8px}
+.rank{display:flex;align-items:center;gap:14px;background:rgba(0,0,0,.20);border:1px solid var(--hair);border-radius:12px;padding:11px 14px}
+.medal{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-family:"Barlow Condensed",sans-serif;font-size:18px;font-weight:700;color:#33040b;box-shadow:inset 0 1px 2px rgba(255,255,255,.6),0 4px 10px rgba(0,0,0,.3)}
+.medal.g{background:radial-gradient(circle at 32% 30%,#ffe9a8,#FFB300 65%,#b36a00)}
+.medal.s{background:radial-gradient(circle at 32% 30%,#ffffff,#cfd4da 65%,#8b929c)}
+.medal.b{background:radial-gradient(circle at 32% 30%,#ffc9a3,#d97b3f 65%,#8a4a1d)}
+.rank .who{flex:1;min-width:0}
+.rank .who b{text-transform:uppercase;font-size:15.5px;letter-spacing:.02em;overflow-wrap:anywhere}
+.rank .who div{color:var(--muted);font-size:12.5px;margin-top:1px}
+.rank .prod{font-family:"Barlow Condensed",sans-serif;font-size:33px;font-weight:700;color:var(--yellow);line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.rank .prod small{display:block;font-family:Archivo,sans-serif;font-size:9.5px;font-weight:700;letter-spacing:.13em;color:var(--faint);text-transform:uppercase;margin-top:3px}
+.aval{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hourchart{display:flex;align-items:flex-end;gap:6px;height:clamp(96px,15vh,122px);padding-top:14px;border-bottom:1px solid var(--hair)}
+.hour{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.hour .col{width:100%;max-width:40px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#ffd166,var(--yellow) 55%,#b36a00);box-shadow:0 0 10px rgba(255,179,0,.28);min-height:3px}
+.hour .hv{font-weight:800;font-size:12.5px;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.hour .hl{font-size:10.5px;color:var(--faint);margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+#side-funnel{display:flex;flex-direction:column;flex:1;min-height:0;gap:6px}
+.side-funnel{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 8px 8px;overflow:hidden}
+.funnel-foot{flex:0 0 auto;font-size:clamp(7.5px,1.15dvh,10.5px);line-height:1.3;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 9px}
+.funnel-foot b{color:var(--yellow-soft)}
+.side-funnel h2{margin:0;padding:0 0 clamp(4px,.7dvh,8px);border-bottom:0;font-size:clamp(13px,2.45dvh,24px);line-height:1.05;text-align:center;color:var(--yellow)}
+.side-funnel h2 span{color:var(--yellow)}
+.side-funnel h2::before{display:none}
+.side-funnel h2::after{content:"";position:absolute;left:50%;bottom:0;width:56px;height:3.5px;border-radius:2px;transform:translateX(-50%);background:linear-gradient(90deg,var(--red),var(--yellow));box-shadow:0 0 10px rgba(255,179,0,.45)}
+.side-funnel .fsub{color:var(--muted);font-size:clamp(8px,1.25dvh,11px);font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin:clamp(3px,.55dvh,6px) 0 clamp(1px,.3dvh,4px);line-height:1.25;text-align:center}
+.funnel-wrap{position:relative;flex:1;min-height:0;display:flex}
+/* fio dourado vertical na borda direita, igual ao painel do WhatsApp */
+.funnel-wrap::after{content:"";position:absolute;right:1px;top:2px;bottom:2px;width:2px;border-radius:2px;
+ background:linear-gradient(180deg,transparent,rgba(255,179,0,.55) 12%,rgba(255,179,0,.55) 88%,transparent);pointer-events:none}
+/* sem rolagem: as etapas dividem a altura disponível da tela */
+.funnel{flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(0px,.35dvh,4px);padding:4px 8px 2px 4px;overflow:hidden}
+/* cubos em espiral, iguais ao painel estático do WhatsApp:
+   o efeito 3D fica só EMBAIXO do bloco — nada de tampa clara em
+   cima nem faces laterais. A frontal é larga em cima e afunila/
+   estreita para baixo em degradê claro→escuro descendo, com a
+   base escura e a sombra embaixo. Inclinados alternando, sem
+   seta. Número grande + rótulo dentro do bloco;
+   etapa, descrição e % fora, embaixo. Título, textos e cubos
+   escalam juntos pela altura da tela (dvh/clamp, pisos baixos)
+   e cada cubo tem altura mínima para número + rótulo inteiros:
+   as 5 etapas cabem inteiras na altura toda, travadas, sem
+   rolar e sem cubo amassado/cortado */
+.funit{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.fcube{--base-h:clamp(5px,1.3dvh,13px);--fv:clamp(14px,3.7dvh,38px);--fl:clamp(6.5px,1.2dvh,11px);
+ position:relative;flex:1 1 auto;
+ min-height:calc(var(--base-h) + var(--fv)*1.02 + var(--fl)*1.25 + 8px);
+ max-height:clamp(52px,12.5dvh,120px);width:var(--w,100%);max-width:340px;margin-inline:auto;
+ padding-bottom:var(--base-h);display:flex;flex-direction:column;
+ filter:drop-shadow(0 14px 14px rgba(0,0,0,.52)) drop-shadow(0 0 12px var(--glow,rgba(255,179,0,.32)))}
+.funnel.s4 .fcube{--fv:clamp(16px,4.3dvh,42px);max-height:clamp(58px,14.5dvh,135px)}
+.funit:nth-child(odd) .fcube{transform:rotate(-2.1deg) translateX(-4px)}
+.funit:nth-child(even) .fcube{transform:rotate(2.1deg) translateX(4px)}
+/* base escura embaixo: nasce na largura do pé da frontal (10%–90%)
+   e estreita mais um pouco, como a parte de baixo do cubo */
+.fc-base{position:absolute;left:10%;right:10%;bottom:0;height:calc(var(--base-h) + 1px);
+ clip-path:polygon(0 0,100% 0,91% 100%,9% 100%);
+ background:linear-gradient(180deg,var(--c3),rgba(0,0,0,.72))}
+.fc-front{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ clip-path:polygon(0 0,100% 0,90% 100%,10% 100%);
+ background:linear-gradient(0deg,rgba(0,0,0,.38),rgba(0,0,0,0) 32%),
+ linear-gradient(168deg,var(--c1) 0%,var(--c2) 52%,var(--c3) 100%);
+ padding:3px 10px 1px;text-align:center;color:var(--cink,#fff)}
+/* valor sempre numa linha só: --fvs encolhe a fonte conforme o
+   tamanho do valor (ex.: 19h47) para caber no cubo sem quebrar,
+   sobrepor o rótulo nem cortar nas laterais afuniladas */
+.fcube .fv{font-family:Archivo,sans-serif;font-size:calc(var(--fv)*var(--fvs,1));font-weight:900;line-height:1.02;letter-spacing:-.01em;
+ font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;color:var(--cval,var(--cink,#fff));
+ text-shadow:0 1px 3px rgba(0,0,0,.30)}
+.fcube .fl{font-size:var(--fl);font-weight:900;letter-spacing:.08em;text-transform:uppercase;line-height:1.25;margin-top:1px;max-width:100%;white-space:nowrap}
+.fmeta{flex:0 0 auto;position:relative;text-align:center;padding:clamp(2px,.45dvh,5px) 4px 0}
+.fmeta .fs{display:block;font-size:clamp(8.5px,1.55dvh,13.5px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#fff;line-height:1.15}
+.fmeta .fd{display:block;font-size:clamp(7.5px,1.3dvh,10.5px);font-weight:700;letter-spacing:.01em;text-transform:uppercase;color:var(--muted);line-height:1.35;margin-top:2px;overflow-wrap:break-word;text-wrap:balance}
+.fmeta .fpct{position:absolute;right:1px;top:clamp(2px,.5dvh,6px);font-size:clamp(8.5px,1.55dvh,13.5px);font-weight:900;color:var(--yellow-soft);font-variant-numeric:tabular-nums}
+.funnel-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);text-align:center;line-height:1.5;padding:16px 6px;min-height:130px;font-size:14px}
+/* janela estreita (barra mais fina): respiro menor para os textos
+   quebrarem menos e os cubos manterem a altura mínima inteira */
+@media(min-width:861px) and (max-width:1020px){
+ .side-funnel{padding:8px 6px 6px}
+ .side-funnel h2{font-size:clamp(12px,2.3dvh,20px)}
+ .funnel{padding:3px 6px 1px 3px}
+}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools input{flex:1 1 min(240px,100%);min-height:42px;border-radius:10px;border:1px solid var(--hair);background:rgba(0,0,0,.30);color:#fff;padding:0 14px;outline:none;min-width:0;font-size:14px}
+.tools input::placeholder{color:var(--faint)}
+.tools input:focus{border-color:rgba(255,179,0,.65)}
+.chip{border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--muted);padding:0 14px;min-height:38px;font-weight:700;font-size:12.5px;letter-spacing:.02em;transition:border-color .15s,color .15s,background .15s}
+.chip:hover{color:#fff;border-color:rgba(255,179,0,.55)}
+.chip.active{background:var(--yellow);color:#33040b;border-color:var(--yellow)}
+.rows{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:minmax(0,1.7fr) .65fr .8fr .95fr;gap:12px;align-items:center;background:rgba(0,0,0,.20);border:1px solid var(--hair);border-radius:12px;padding:11px 14px;min-width:0;transition:border-color .15s,background .15s}
+.rows .row:nth-child(even){background:rgba(255,255,255,.032)}
+.row:hover{border-color:rgba(255,179,0,.38)}
+.row .name{font-weight:700;font-size:14.5px;letter-spacing:.015em;text-transform:uppercase;overflow-wrap:anywhere}
+.row .meta{color:var(--faint);font-size:12.5px;line-height:1.5;text-transform:uppercase;overflow-wrap:anywhere}
+.row .meta b{color:#fff;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:5px 11px;border-radius:99px;border:1px solid transparent;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:center;overflow-wrap:anywhere;line-height:1.35}
+.pill.green{background:rgba(57,229,140,.15);border-color:rgba(57,229,140,.45);color:#6ff2ab}
+.pill.red{background:rgba(227,6,19,.22);border-color:rgba(255,89,100,.55);color:#ffb3b8}
+.pill.black{background:rgba(0,0,0,.55);border-color:rgba(255,255,255,.35);color:#e8e8e8}
+.pill.yellow{background:rgba(255,214,0,.16);border-color:rgba(255,214,0,.5);color:#ffe45c}
+.pill.amber{background:rgba(249,168,37,.16);border-color:rgba(249,168,37,.5);color:#ffc46b}
+.pill.orange{background:rgba(239,108,0,.18);border-color:rgba(255,138,61,.55);color:#ffb27a}
+.pill.purple{background:rgba(124,58,237,.22);border-color:rgba(192,132,252,.55);color:#d8b4fe}
+.pill.gray{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:#d9d9d9}
+.pill.blue{background:rgba(125,190,240,.16);border-color:rgba(125,190,240,.5);color:#b3d9f2}
+.pill.pink{background:rgba(248,200,212,.14);border-color:rgba(248,200,212,.5);color:#f8c8d4}
+.pill.bdv{background:rgba(255,243,176,.14);border-color:rgba(255,243,176,.5);color:#fff3b0}
+.count{color:var(--faint);font-size:12.5px;margin:0 0 11px;font-variant-numeric:tabular-nums}
+.backlink{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--yellow-soft);border-radius:10px;padding:0 15px;min-height:38px;font-weight:700;font-size:13px;margin-bottom:14px}
+.backlink:hover{background:rgba(255,179,0,.10)}
+.row-tempos{grid-template-columns:minmax(0,1.8fr) .55fr .55fr .75fr auto}
+.row-tempos .tempo{font-family:"Barlow Condensed",sans-serif;font-size:29px;font-weight:700;color:var(--yellow);line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.row-carr .fin{display:none;color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:3px;font-variant-numeric:tabular-nums}
+.row-carr .fin b{color:#fff}
+.row-prod{grid-template-columns:44px minmax(0,1.4fr) repeat(4,.62fr) .8fr}
+.rows .row.row-prod-total{background:rgba(255,179,0,.09);border-color:rgba(255,179,0,.45)}
+/* tabela compacta POR CONFERENTE, igual ao painel estático do WhatsApp:
+   uma linha fina por conferente, zebrada sutil, sem cartões */
+.conf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.conf-table col.c-name{width:36%}
+.conf-table col.c-num{width:12.8%}
+.conf-table th{font-family:"Barlow Condensed",sans-serif;font-size:clamp(13px,1.15vw,16px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;padding:2px 4px 8px;border-bottom:1px solid rgba(255,255,255,.20);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conf-table th:first-child{text-align:left;padding-left:8px}
+.conf-table td{padding:7px 4px;font-size:15px;font-weight:700;text-align:center;color:#fff;border-bottom:1px solid rgba(255,255,255,.05)}
+.conf-table tbody tr:nth-child(even){background:rgba(255,255,255,.035)}
+.conf-table td.conf-name{text-align:left;padding-left:8px;text-transform:uppercase;letter-spacing:.02em}
+.conf-who{display:flex;align-items:center;gap:8px;min-width:0}
+.conf-who .nm{overflow-wrap:anywhere;min-width:0}
+.conf-table .medal{width:22px;height:22px;font-size:13px}
+.conf-table td.zero{color:var(--faint);font-weight:600}
+.conf-table td.v-lib{color:#6ff2ab}
+.conf-table td.v-bdv{color:#d8b4fe}
+.conf-table td.v-pend{color:#ff8a93}
+.conf-table tr.sem td{color:var(--muted)}
+.conf-table tr.sem td.zero{color:var(--faint)}
+.conf-table tfoot td{border-top:1px solid rgba(255,179,0,.5);border-bottom:0;background:rgba(255,179,0,.08);font-weight:800;padding:9px 4px}
+.conf-table tfoot td.conf-name{color:var(--yellow-soft);letter-spacing:.05em}
+.row-prod .num{font-family:"Barlow Condensed",sans-serif;font-size:27px;font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.row-prod .num small{display:block;font-family:Archivo,sans-serif;font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--faint);text-transform:uppercase;margin-top:4px}
+.partbar{height:7px;background:rgba(0,0,0,.42);border-radius:99px;overflow:hidden;margin-top:7px}
+.partbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b36a00,var(--yellow));box-shadow:0 0 8px rgba(255,179,0,.45)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(192px,20vw,228px);gap:18px;align-items:center}
+.map-svg{width:100%;height:auto;display:block}
+.map-svg path{stroke:#17100d;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 12px 16px rgba(0,0,0,.45))}
+.map-svg path.sem-prog{opacity:.5;filter:none}
+.map-svg text{fill:#fff;text-anchor:middle;paint-order:stroke;stroke:rgba(43,8,14,.9);stroke-linejoin:round}
+.map-svg .mn{font-family:Archivo,sans-serif;font-size:16px;font-weight:800;letter-spacing:.08em;stroke-width:3.5px}
+.map-svg .mp{font-family:"Barlow Condensed",sans-serif;font-size:40px;font-weight:700;stroke-width:5px}
+.map-svg .ms{font-family:Archivo,sans-serif;font-size:14.5px;font-weight:700;stroke-width:3.5px}
+.map-legend{display:grid;gap:10px}
+.map-item{display:flex;gap:12px;align-items:flex-start;background:rgba(0,0,0,.20);border:1px solid var(--hair);border-radius:12px;padding:12px 14px}
+.map-chip{flex:0 0 auto;width:22px;height:22px;border-radius:6px;margin-top:2px;border:1px solid rgba(0,0,0,.45)}
+.map-item .rn{font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:12.5px}
+.map-item .rd{color:var(--muted);font-size:12.5px;line-height:1.55;font-variant-numeric:tabular-nums}
+.map-item .rp{margin-left:auto;font-family:"Barlow Condensed",sans-serif;font-size:27px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.loading{display:flex;align-items:center;justify-content:center;gap:14px;padding:38px 10px;color:var(--muted);font-size:15px;text-align:center}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,179,0,.22);border-top-color:var(--yellow);animation:sp 0.8s linear infinite;flex:0 0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+footer{color:var(--faint);font-size:12.5px;line-height:1.6;margin-top:20px;padding-top:14px;border-top:1px solid var(--hair)}
+@media(max-width:1080px){
+ .grid2{grid-template-columns:1fr}
+ .bar-row{grid-template-columns:minmax(104px,160px) 1fr 34px}
+}
+@media(max-width:860px){
+ .layout{display:flex;flex-direction:column}
+ aside{position:static;height:auto;padding:14px 14px 16px;gap:12px;overflow:visible}
+ /* celular: a barra inteira (menu + calendário) é alta demais para
+    travar sem cobrir o dash, então quem fica travada no topo, visível
+    o tempo todo ao rolar, é a faixa do menu (tópicos e subtemas);
+    marca e calendário rolam com a página, logo acima do dash */
+ aside.left{display:contents;position:static;height:auto;min-height:0;overflow:visible}
+ aside.right{border-left:0;border-top:1px solid var(--line);overflow:visible;padding:14px}
+ .brand{background:#000;padding:14px 14px 12px}
+ .brand::after{left:14px}
+ .brand strong{font-size:clamp(23px,6.4vw,30px);display:block;margin-left:0}
+ nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  position:sticky;top:var(--marquee-h);z-index:900;background:#000;
+  padding:10px 14px 12px;border-bottom:1px solid var(--line);
+  box-shadow:0 10px 24px rgba(0,0,0,.45)}
+ #calendar{background:#000;padding:2px 14px 16px}
+ #presence{background:#000;padding:0 14px 16px;border-bottom:1px solid var(--line)}
+ .presence{max-width:420px;margin:0 auto}
+ .nav-group{gap:6px;min-width:0}
+ /* subtemas sempre visíveis, sem ativar o tópico antes */
+ nav button.sub{margin-left:0;padding:7px 4px;font-size:11px;text-align:center;min-height:44px;line-height:1.25;background:rgba(255,255,255,.04);border-color:var(--hair);overflow-wrap:anywhere}
+ nav button.sub::before{display:none}
+ .nav-main{flex-direction:column;gap:6px;text-align:center}
+ .nav-ico{width:30px;height:30px;border-radius:8px}
+ .lbl-full{display:none}
+ .lbl-short{display:inline}
+ .row-tempos{grid-template-columns:minmax(0,1fr) auto}
+ .row-tempos .meta{display:none}
+ .row-carr .fin{display:block}
+ .row-carr>div:last-child{display:none}
+ .row-prod{grid-template-columns:36px minmax(0,1fr) .55fr .7fr}
+ .row-prod .hide-m{display:none}
+ .conf-table col.c-name{width:31%}
+ .conf-table col.c-num{width:13.8%}
+ .conf-table th{font-size:12.5px;letter-spacing:.02em;padding:2px 1px 7px}
+ .conf-table th:first-child{padding-left:4px}
+ .conf-table td{font-size:13.5px;padding:6px 1px}
+ .conf-table td.conf-name{padding-left:4px}
+ .conf-who{gap:6px}
+ .conf-table .medal{width:19px;height:19px;font-size:12px}
+ .conf-table tfoot td{padding:8px 1px}
+ nav button{padding:10px 7px;font-size:12.5px;text-align:center;border-radius:11px}
+ .cal{max-width:420px;width:100%;margin:2px auto 0}
+ .cal-day{min-height:44px;font-size:15px}
+ .cal-blank{min-height:44px}
+ .cal-nav{width:44px;height:44px;min-height:44px}
+ .cal-month{font-size:21px}
+ nav button small{font-size:10.5px}
+ #side-funnel{flex:none}
+ .side-funnel{flex:none;min-height:0;width:100%;overflow:visible;padding:14px 12px 12px}
+ .side-funnel h2{font-size:28px}
+ .funnel-wrap{flex:none}
+ .funnel-wrap::after{display:none}
+ .funnel{height:auto;overflow:visible;gap:10px;padding:6px 8px 2px}
+ .funit{flex:none}
+ .fcube,.funnel.s4 .fcube{--base-h:13px;flex:none;min-height:0;max-height:none}
+ .fc-front{padding:12px 16px 14px}
+ .fcube .fv,.funnel.s4 .fcube .fv{font-size:calc(38px*var(--fvs,1))}
+ .fcube .fl{font-size:12px}
+ .fmeta{padding:7px 36px 0}
+ .fmeta .fs{font-size:15px}.fmeta .fd{font-size:11.5px}.fmeta .fpct{font-size:14.5px;top:8px}
+ .funnel-empty{padding:16px 6px}
+ main{padding:20px 14px 40px}
+ .topbar{margin-bottom:18px;padding-bottom:14px}
+ .panel{padding:16px}
+ h2{font-size:20px}
+ .grid2{grid-template-columns:1fr}
+ .kpis{grid-template-columns:1fr 1fr;gap:10px}
+ .kpi{padding:14px 15px 13px}
+ .kpi .n{font-size:37px}
+ .row{grid-template-columns:minmax(0,1fr) auto}
+ .row .meta:nth-child(3){display:none}
+ .bar-row{grid-template-columns:minmax(92px,124px) 1fr 30px;gap:9px;font-size:11.5px}
+ .aval{grid-template-columns:1fr}
+ .refresh{align-items:flex-start}
+ .updated{text-align:left}
+ .ring{width:132px;height:132px}
+ .ringwrap{gap:16px}
+ .mapwrap{grid-template-columns:1fr;gap:12px}
+ .map-legend{grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+}
+/* telas baixas: menu compacto (e o menu continua rolável se não couber) */
+@media(min-width:861px) and (max-height:780px){
+ aside{padding:14px 16px;gap:10px}
+ aside.right{padding:10px 8px}
+ .brand{padding-bottom:9px}
+ nav{gap:6px}
+ .nav-group{gap:3px}
+ nav button{padding:8px 12px}
+ .nav-ico{width:28px;height:28px}
+ nav button.sub{min-height:32px;padding-top:5px;padding-bottom:5px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ============================================================
+   ESTILO "CUSTOMER HEALTH" (referência do Tiago, 2026-12-20)
+   Fundo marrom/preto quente, título serifado claro, rótulos
+   pequenos espaçados em maiúsculas, botões pill de borda fina,
+   KPIs em colunas separadas por linhas finas, número enorme
+   claro, detalhe coral embaixo, seções separadas por linhas
+   horizontais finas, muito respiro. Sem vidro, sem brilho,
+   sem sombra pesada. Mesma estrutura, mesmos dados e regras:
+   esta camada só troca o visual por cima do CSS anterior.
+   ============================================================ */
+:root{--bg:#16100c;--bg-soft:#1d140e;--ink:#f4ede1;--muted:#b3a48f;--faint:#8a7a68;
+ --coral:#e07a52;--coral-soft:#eda07c;--yellow-soft:#eec27a;
+ --hair:rgba(244,237,225,.16);--line:rgba(244,237,225,.16);
+ --panel:none;--shadow:none;
+ --serif:"Newsreader",Georgia,"Times New Roman",serif}
+html,body{background:var(--bg)}
+body{font-weight:500}
+::selection{background:rgba(224,122,82,.4)}
+button:focus-visible,input:focus-visible{outline-color:var(--coral)}
+aside{scrollbar-color:rgba(244,237,225,.25) transparent}
+
+/* letreiro: faixa fina escura quente, texto pequeno espaçado */
+.top-marquee{background:var(--bg-soft);border-bottom:1px solid var(--hair);box-shadow:none}
+.top-marquee::before{display:none}
+.marquee-text{font-family:Archivo,sans-serif;font-size:11px;font-weight:600;letter-spacing:.3em;color:var(--muted);text-shadow:none}
+.marquee-text b{color:var(--coral);font-weight:600}
+
+/* colunas laterais e centro no mesmo fundo quente, divididos por linha fina */
+.layout{background:var(--bg)}
+aside.left{background:var(--bg);border-right:1px solid var(--hair)}
+aside.right{background:var(--bg);border-left:1px solid var(--hair)}
+main{background:var(--bg);background-image:none;padding:clamp(22px,2.4vw,38px) clamp(18px,2.6vw,42px) 48px}
+
+/* marca: eyebrow espaçado + nome serifado */
+.brand{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.32em;color:var(--muted);border-bottom:0;padding-bottom:4px}
+.brand::after{display:none}
+.brand strong{font-family:var(--serif);font-size:clamp(20px,8.6cqw,26px);font-weight:450;letter-spacing:0;line-height:1.15;white-space:normal;text-transform:none;color:var(--ink);margin-top:6px}
+.brand strong span{color:var(--coral);font-style:italic}
+
+/* menu: pills de borda fina; ativo creme, como o botão LIGHT da referência */
+nav button{border:1px solid var(--hair);background:transparent;color:var(--ink);border-radius:24px;padding:9px 16px;font-weight:600}
+nav button small{color:var(--faint);font-weight:500}
+nav button:hover{border-color:rgba(244,237,225,.45);background:transparent}
+nav button.active{background:var(--ink);color:#211712;border-color:var(--ink);box-shadow:none}
+nav button.active small{color:#7a6753}
+nav button.parent{border-color:rgba(224,122,82,.6);background:rgba(224,122,82,.08)}
+.nav-ico{background:transparent;border:0;color:var(--coral)}
+nav button.active .nav-ico{background:transparent;border:0;color:#211712}
+nav button.sub{border:1px solid transparent;color:var(--muted);border-radius:99px}
+nav button.sub::before{background:rgba(244,237,225,.3)}
+nav button.sub:hover{color:var(--ink);background:transparent;border-color:var(--hair)}
+nav button.sub.active{background:rgba(224,122,82,.12);color:var(--ink);border-color:rgba(224,122,82,.55);box-shadow:none}
+nav button.sub.active::before{background:var(--coral);box-shadow:none}
+
+/* calendário: sem caixa, linhas finas, dia selecionado creme */
+.cal{border-top:1px solid var(--hair);padding-top:20px}
+.cal-label{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.24em;color:var(--muted);padding-left:0}
+.cal-label::before{display:none}
+.cal-label span{color:var(--coral)}
+.cal-mode{font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:9.5px}
+.cal-mode.live{color:#7fd8a4;border-color:rgba(127,216,164,.45);background:transparent}
+.cal-mode.hist{color:var(--yellow-soft);border-color:rgba(238,194,122,.5);background:transparent}
+.cal-head{background:transparent;border:0;border-radius:0;padding:2px 0 8px;box-shadow:none;overflow:visible}
+.cal-head::after{display:none}
+.cal-month{font-family:var(--serif);font-size:21px;font-weight:450;letter-spacing:0;text-transform:none;color:var(--ink)}
+.cal-month span{color:var(--coral);font-style:italic}
+.cal-nav{border:1px solid var(--hair);background:transparent;color:var(--muted);border-radius:99px;font-weight:500}
+.cal-nav:hover:not(:disabled){border-color:rgba(244,237,225,.5);color:var(--ink)}
+.cal-week span{font-family:Archivo,sans-serif;font-size:9.5px;font-weight:600;letter-spacing:.18em;color:var(--faint)}
+.cal-week span:first-child{color:var(--coral-soft)}
+.cal-day{background:transparent;color:var(--ink);border-radius:99px;font-weight:500}
+.cal-day:hover:not(:disabled){border-color:rgba(244,237,225,.45)}
+.cal-day .cal-dot{background:var(--coral)}
+.cal-day.today{border-color:var(--coral);color:var(--coral-soft);font-weight:600}
+.cal-day.selected{background:var(--ink);color:#211712;font-weight:700;box-shadow:none}
+.cal-day.selected .cal-dot{background:#211712}
+.cal-live{border-radius:99px;font-weight:600;letter-spacing:.14em;font-size:12px}
+.cal-live.on{border:1px solid rgba(127,216,164,.5);background:transparent;color:#7fd8a4}
+.cal-live.off{border:1px solid var(--ink);background:var(--ink);color:#211712;box-shadow:none}
+.cal-live.off small{color:#7a6753}
+.cal-hint{color:var(--faint)}
+.cal-hint b{color:var(--muted);font-weight:600}
+
+/* acompanhando agora: sem caixa, número serifado grande */
+.presence{background:transparent;border:0;border-top:1px solid var(--hair);border-radius:0;padding:18px 2px 2px;box-shadow:none}
+.presence::after{display:none}
+.presence-label{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.22em;color:var(--muted)}
+.presence-dot{background:#7fd8a4;box-shadow:none}
+.presence-dot.off{background:#e0655f;box-shadow:none}
+.presence-num{font-family:var(--serif);font-size:46px;font-weight:400;color:var(--ink)}
+.presence-sub{color:var(--faint)}
+.presence-sub b{color:var(--muted);font-weight:600}
+
+/* topo do centro: eyebrow espaçado, título serifado grande */
+.topbar{border-bottom:0;margin-bottom:10px;padding-bottom:16px}
+.eyebrow{color:var(--muted);font-weight:600;letter-spacing:.26em;font-size:10.5px}
+.eyebrow::before{width:6px;height:6px;background:#7fd8a4;box-shadow:none}
+.eyebrow.hist{color:var(--yellow-soft)}
+.eyebrow.hist::before{background:var(--yellow);box-shadow:none}
+.dot{background:#7fd8a4;box-shadow:none}
+.dot.off{background:#e0655f;box-shadow:none}
+h1{font-family:var(--serif);font-size:clamp(36px,3.8vw,56px);font-weight:400;letter-spacing:-.01em;line-height:1.05;text-transform:none;color:var(--ink);margin:10px 0 10px;padding-bottom:0}
+h1::after{display:none}
+.sub{color:var(--muted);font-size:13.5px}
+.sub b{color:var(--ink);font-weight:600}
+.btn-refresh{border:1px solid rgba(244,237,225,.45);border-radius:99px;padding:0 22px;font-weight:600;letter-spacing:.18em;font-size:11.5px;color:var(--ink);background:transparent;box-shadow:none}
+.btn-refresh:hover{background:var(--ink);color:#211712;filter:none}
+.updated{color:var(--faint)}
+.updated b{color:var(--muted);font-weight:600}
+
+/* KPIs: colunas separadas por linhas finas verticais, sem caixas */
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:0;margin-bottom:8px;
+ border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+body main .kpi{background:transparent;border:0;border-left:1px solid var(--hair);border-radius:0;
+ box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:20px 18px 18px}
+body main .kpi:first-child{border-left:0;padding-left:2px}
+.kpi::before{display:none}
+.kpi.red{--kc:#e0655f}.kpi.green{--kc:#7fd8a4}.kpi.purple{--kc:#c4a3e8}.kpi.white{--kc:var(--muted)}
+.kpi .l{font-size:10px;font-weight:600;letter-spacing:.2em;color:var(--muted);margin-bottom:10px}
+.kpi .n{font-family:var(--serif);font-size:clamp(36px,3.2vw,52px);font-weight:400;color:var(--ink)}
+.kpi .d{font-size:12.5px;color:var(--kc,var(--coral));margin-top:auto;padding-top:9px}
+.kpi:not(.red):not(.green):not(.purple):not(.white) .d{color:var(--coral)}
+
+/* seções: linha fina em cima, muito respiro, sem caixa nem vidro */
+.stack{gap:4px;margin-bottom:4px}
+.grid2{gap:4px 44px}
+body main .panel{background:transparent;border:0;border-top:1px solid var(--hair);border-radius:0;
+ box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:26px 2px 22px}
+@media(min-width:1081px){
+ .grid2>.panel:nth-child(2){border-left:1px solid var(--hair);padding-left:30px}
+}
+h2{font-family:Archivo,sans-serif;font-size:11px;font-weight:600;letter-spacing:.24em;color:var(--muted);
+ margin:0 0 20px;padding:0;border-bottom:0}
+h2::before,h2::after{display:none}
+h2 span{color:var(--coral)}
+h2 .hint{font-size:11.5px;letter-spacing:.02em;color:var(--faint);font-weight:500;padding-top:0}
+
+/* rosca: traço mais fino, percentual serifado */
+.ring svg circle{stroke-width:9}
+.ring svg circle:first-child{stroke:rgba(244,237,225,.14)}
+.ring .pct b{font-family:var(--serif);font-weight:400;color:var(--ink)}
+.ring .pct small{font-weight:600;letter-spacing:.22em;color:var(--muted)}
+.ring-txt{color:var(--muted)}
+.ring-txt b{color:var(--ink);font-family:var(--serif);font-weight:500}
+.ringwrap.center .ring-txt{color:var(--ink);font-weight:500}
+.ringwrap.center.big .ring-txt{font-weight:500}
+.ringwrap.center.big .ring-txt b{font-family:var(--serif);font-size:24px;font-weight:500}
+
+/* barras por status: fio fino, cor do status sem brilho */
+.bar-row{margin:13px 0;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--muted)}
+.track{height:3px;background:rgba(244,237,225,.14);border-radius:0;box-shadow:none}
+.fill{border-radius:0;background:var(--c2);box-shadow:none}
+.bar-row .v{font-family:var(--serif);font-size:23px;font-weight:400;color:var(--ink)}
+
+/* listas e linhas: só linha fina embaixo de cada item */
+.list,.top3,.rows{gap:0}
+body main .mini,body main .rank,body main .row,body main .map-item,
+body main .rows .row:nth-child(even){
+ background:transparent;border:0;border-bottom:1px solid rgba(244,237,225,.09);border-radius:0;
+ box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:13px 2px}
+.row:hover{border-bottom-color:rgba(224,122,82,.5)}
+.mini b{font-weight:600}
+.mini span{color:var(--coral);font-weight:600}
+.rank .who b{font-weight:600}
+.rank .who div{color:var(--muted)}
+.rank .prod{font-family:var(--serif);font-size:38px;font-weight:400;color:var(--ink)}
+.rank .prod small{font-weight:600;letter-spacing:.2em;color:var(--faint)}
+.medal{box-shadow:none;font-family:var(--serif);font-weight:500}
+.medal.g{background:#d9a441}.medal.s{background:#c9c2b4}.medal.b{background:#c07a4a}
+.row .name{font-weight:600}
+.row .meta{color:var(--faint)}
+.row .meta b{color:var(--ink);font-weight:600}
+.row-tempos .tempo{font-family:var(--serif);font-size:32px;font-weight:400;color:var(--ink)}
+.row-prod .num{font-family:var(--serif);font-size:30px;font-weight:400}
+.row-prod .num small{font-weight:600;letter-spacing:.16em;color:var(--faint)}
+.rows .row.row-prod-total{background:transparent;border-bottom:1px solid rgba(224,122,82,.55)}
+.count{color:var(--faint)}
+.backlink{border:1px solid var(--hair);background:transparent;color:var(--muted);border-radius:99px;font-weight:600;letter-spacing:.1em;font-size:11.5px;text-transform:uppercase;padding:0 18px}
+.backlink:hover{border-color:rgba(244,237,225,.5);color:var(--ink);background:transparent}
+.partbar{height:3px;background:rgba(244,237,225,.14);border-radius:0}
+.partbar i{border-radius:0;background:var(--coral);box-shadow:none}
+
+/* nomes e tempos em destaque */
+.big-name{font-family:var(--serif);font-size:32px;font-weight:450;letter-spacing:0;color:var(--ink)}
+.big-time{font-family:var(--serif);font-size:44px;font-weight:400;color:var(--coral)}
+.meta-line{color:var(--muted)}
+.meta-line b{color:var(--ink);font-weight:600}
+.empty{color:var(--faint);border:0;border-top:1px solid rgba(244,237,225,.09);border-radius:0;background:transparent;padding:20px 2px;text-align:left}
+
+/* avisos e alertas em linha */
+.alert{border:1px solid rgba(224,101,95,.5);background:rgba(224,101,95,.07);border-radius:14px}
+.alert b{color:#f0a49e}
+.alert button{border:1px solid var(--hair);background:transparent;border-radius:99px;font-weight:600}
+.alert button:hover{border-color:rgba(244,237,225,.5)}
+.notice{border:1px solid var(--hair);background:transparent;border-radius:14px;color:var(--muted)}
+.notice b{color:var(--yellow-soft);font-weight:600}
+
+/* busca e filtros: pill de borda fina */
+.tools input{border:1px solid var(--hair);background:transparent;color:var(--ink);border-radius:99px;padding:0 18px}
+.tools input::placeholder{color:var(--faint)}
+.tools input:focus{border-color:rgba(244,237,225,.5)}
+.chip{border:1px solid var(--hair);background:transparent;color:var(--muted);font-weight:600;letter-spacing:.08em}
+.chip:hover{color:var(--ink);border-color:rgba(244,237,225,.5)}
+.chip.active{background:var(--ink);color:#211712;border-color:var(--ink)}
+
+/* selos de status: só contorno fino e texto na cor */
+.pill{background:transparent;font-weight:600;letter-spacing:.12em}
+.pill.green{background:transparent;border-color:rgba(127,216,164,.55);color:#7fd8a4}
+.pill.red{background:transparent;border-color:rgba(224,101,95,.6);color:#f0a49e}
+.pill.black{background:transparent;border-color:rgba(244,237,225,.4);color:var(--ink)}
+.pill.yellow{background:transparent;border-color:rgba(238,194,122,.55);color:var(--yellow-soft)}
+.pill.amber{background:transparent;border-color:rgba(238,180,106,.55);color:#eeb46a}
+.pill.orange{background:transparent;border-color:rgba(224,122,82,.6);color:var(--coral-soft)}
+.pill.purple{background:transparent;border-color:rgba(196,163,232,.55);color:#c4a3e8}
+.pill.gray{background:transparent;border-color:rgba(244,237,225,.3);color:var(--muted)}
+.pill.blue{background:transparent;border-color:rgba(147,183,216,.55);color:#93b7d8}
+.pill.pink{background:transparent;border-color:rgba(232,180,196,.55);color:#e8b4c4}
+.pill.bdv{background:transparent;border-color:rgba(238,220,150,.55);color:#eedc96}
+.frio{background:transparent;border:1px solid var(--hair);border-radius:99px;font-weight:600;letter-spacing:.08em;color:var(--ink);padding:8px 16px}
+.frio.green{border-color:rgba(127,216,164,.55);color:#7fd8a4;background:transparent}
+.frio.red{border-color:rgba(224,101,95,.6);color:#f0a49e;background:transparent}
+.frio.gray{border-color:rgba(244,237,225,.3);color:var(--muted);background:transparent}
+.frio small{color:var(--faint);font-weight:500}
+
+/* tabela por conferente: cabeçalho espaçado, linhas finas */
+.conf-table th{font-family:Archivo,sans-serif;font-size:10px;font-weight:600;letter-spacing:.18em;color:var(--muted);border-bottom:1px solid var(--hair)}
+.conf-table td{font-weight:500;color:var(--ink);border-bottom:1px solid rgba(244,237,225,.08)}
+.conf-table tbody tr:nth-child(even){background:transparent}
+.conf-table td.zero{color:var(--faint);font-weight:500}
+.conf-table td.v-lib{color:#7fd8a4}
+.conf-table td.v-bdv{color:#c4a3e8}
+.conf-table td.v-pend{color:#f0a49e}
+.conf-table tr.sem td{color:var(--muted)}
+.conf-table tfoot td{border-top:1px solid rgba(244,237,225,.4);background:transparent;font-weight:600}
+.conf-table tfoot td.conf-name{color:var(--coral);letter-spacing:.14em}
+
+/* chegadas por hora: colunas coral finas */
+.hourchart{border-bottom:1px solid var(--hair)}
+.hour .col{max-width:26px;border-radius:0;background:var(--coral);box-shadow:none}
+.hour .hv{font-weight:600;color:var(--muted)}
+.hour .hl{color:var(--faint);font-weight:600}
+
+/* mapa por região: sem sombra, legenda em linhas finas */
+.map-svg path{stroke:var(--bg);filter:none}
+.map-svg text{fill:var(--ink);stroke:rgba(22,16,12,.85)}
+.map-svg .mn{font-weight:600;letter-spacing:.14em}
+.map-svg .mp{font-family:var(--serif);font-weight:500}
+.map-svg .ms{font-weight:600}
+.map-chip{border:0;border-radius:3px}
+.map-item .rn{font-weight:600;letter-spacing:.16em}
+.map-item .rd{color:var(--muted)}
+.map-item .rp{font-family:var(--serif);font-size:30px;font-weight:400}
+
+/* tempo da operação: etapas alinhadas, cores da operação
+   suavizadas no fundo quente, valor serifado, sem giro nem brilho */
+.side-funnel{background:transparent;border:0;border-radius:0;box-shadow:none;padding:14px 10px 10px}
+.side-funnel h2{font-family:var(--serif);font-size:clamp(19px,3dvh,27px);font-weight:450;letter-spacing:0;
+ text-transform:none;color:var(--ink);margin:0;padding:0 0 clamp(4px,.7dvh,8px)}
+.side-funnel h2 span{color:var(--coral);font-style:italic}
+.side-funnel h2::after{display:none}
+.side-funnel .fsub{color:var(--faint);font-weight:600;letter-spacing:.18em}
+.funnel-wrap::after{display:none}
+.funnel{padding:6px 6px 2px}
+.funit:nth-child(odd) .fcube,.funit:nth-child(even) .fcube{transform:none}
+.fcube{filter:none}
+.fc-base{display:none}
+.fc-front{background:linear-gradient(rgba(22,16,12,.42),rgba(22,16,12,.55)),
+ linear-gradient(168deg,var(--c1) 0%,var(--c2) 52%,var(--c3) 100%);color:var(--ink)}
+.fcube .fv{font-family:var(--serif);font-weight:450;letter-spacing:0;color:var(--ink);text-shadow:none}
+.funit:last-child .fcube .fv{color:var(--yellow-soft)}
+.fcube .fl{font-weight:600;letter-spacing:.2em;opacity:.85}
+.fmeta .fs{font-weight:600;letter-spacing:.18em;color:var(--muted)}
+.fmeta .fd{font-weight:500;letter-spacing:.08em;color:var(--faint)}
+.fmeta .fpct{font-weight:600;color:var(--coral)}
+.funnel-foot{background:transparent;border:0;border-top:1px solid var(--hair);border-radius:0;color:var(--muted);padding:8px 2px 2px}
+.funnel-foot b{color:var(--yellow-soft);font-weight:600}
+.funnel-empty{color:var(--muted)}
+
+/* popups: cartão escuro quente, borda fina coral/verde */
+.time-alert{border:1px solid rgba(224,122,82,.6);border-radius:14px;background:#211712;box-shadow:0 18px 42px rgba(0,0,0,.5)}
+.time-alert::before{display:none}
+.time-alert-tag{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.22em;color:var(--coral-soft)}
+.time-alert-kind{font-weight:600;letter-spacing:.12em;color:#f0a49e;border-color:rgba(224,101,95,.55);background:transparent}
+.time-alert-close{border:1px solid var(--hair);background:transparent;border-radius:99px;font-weight:500}
+.time-alert-close:hover{border-color:rgba(244,237,225,.5);color:var(--ink)}
+.time-alert .over{font-family:var(--serif);font-size:26px;font-weight:450;color:var(--coral-soft)}
+.time-alert .elapsed{color:var(--muted)}
+.time-alert .elapsed b{color:var(--yellow-soft);font-weight:600}
+.time-alert.arrival{border-color:rgba(127,216,164,.55)}
+.time-alert.arrival .time-alert-tag{color:#7fd8a4}
+.time-alert.arrival .time-alert-kind{color:#a8e6c2;border-color:rgba(127,216,164,.5);background:transparent}
+.time-alert.arrival .time-alert-close:hover{border-color:rgba(244,237,225,.5);color:var(--ink)}
+.time-alert.arrival .elapsed b{color:#7fd8a4}
+.alert-stack{scrollbar-color:rgba(244,237,225,.25) transparent}
+
+.loading{color:var(--muted)}
+.spin{border-color:rgba(244,237,225,.18);border-top-color:var(--coral)}
+footer{color:var(--faint);border-top:1px solid var(--hair)}
+
+/* celular: mesmo padrão, KPIs em 2 colunas com linhas finas */
+@media(max-width:860px){
+ .brand{background:var(--bg);padding:16px 16px 10px}
+ .brand strong{font-size:clamp(26px,7vw,32px)}
+ nav{background:var(--bg);border-bottom:1px solid var(--hair);box-shadow:none;padding:10px 14px 12px}
+ nav button{padding:9px 6px;border-radius:20px}
+ nav button.sub{background:transparent;border-color:var(--hair)}
+ nav button.sub.active{background:rgba(224,122,82,.12);border-color:rgba(224,122,82,.55)}
+ #calendar{background:var(--bg);padding:2px 16px 18px}
+ #presence{background:var(--bg);padding:0 16px 18px;border-bottom:1px solid var(--hair)}
+ .presence{max-width:420px}
+ aside.right{border-top:1px solid var(--hair);padding:8px 14px 20px}
+ main{padding:24px 16px 44px}
+ h1{font-size:clamp(34px,9vw,44px)}
+ body main .panel{padding:24px 2px 20px}
+ .kpis{grid-template-columns:1fr 1fr}
+ body main .kpi{padding:18px 14px 16px}
+ body main .kpi:nth-child(odd){border-left:0;padding-left:2px}
+ body main .kpi:nth-child(n+3){border-top:1px solid var(--hair)}
+ .kpi .n{font-size:40px}
+ .side-funnel{padding:16px 4px 8px}
+ .side-funnel h2{font-size:30px}
+ .funnel{gap:12px;padding:8px 4px 2px}
+ .fcube .fv,.funnel.s4 .fcube .fv{font-size:calc(40px*var(--fvs,1))}
+ .fcube .fl{font-size:10.5px}
+ .fmeta .fs{font-size:11px}
+ .fmeta .fd{font-size:10.5px}
+ .fmeta .fpct{font-size:13px}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17100c">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.svg">
+</head>
+<body>
+<div class="top-marquee" aria-label="Novo Atacarejo, o Melhor Disparado!!!"><span class="marquee-text" aria-hidden="true"><b>Novo Atacarejo</b>, o Melhor Disparado!!!</span></div>
+<div class="layout">
+<aside class="left">
+  <div class="brand">Novo Atacarejo<strong>Torre de Controle <span>998</span></strong></div>
+  <nav id="nav" aria-label="Telas do dash"></nav>
+  <div id="calendar"></div>
+  <div id="presence"><div class="presence" aria-live="polite">
+    <div class="presence-top">
+      <span class="presence-label"><span class="presence-dot off" id="presence-dot"></span>Acompanhando agora</span>
+      <span class="presence-num" id="presence-num">…</span>
+    </div>
+    <p class="presence-sub" id="presence-sub">Contando quem está no link…</p>
+  </div></div>
+</aside>
+<main id="app" tabindex="-1"></main>
+<aside class="right" aria-label="Tempo da operação">
+  <div id="side-funnel"></div>
+</aside>
+</div>
+<div class="alert-stack" id="alert-stack" aria-live="polite"></div>
+<script>
+var SHEETS = {
+  flv:{label:'Recebimento FLV',short:'Recebimento FLV',title:'Status de Recebimento FLV',
+    sheetId:'17SqfX2JPU5rf0FNTc40-wzfhThPUkM3aYVl4WC9Vdeo',sheetName:'FLV'},
+  pereciveis:{label:'Recebimento Perecíveis',short:'Recebimento Perecíveis',title:'Status de Recebimento Perecíveis',
+    sheetId:'10ZkRJczC-Yxx2aq7NmVB5FSgysF54SDmhFNZgkLiuHU',sheetName:'Perecíveis'},
+  expedicao:{label:'Expedição FLV',short:'Expedição FLV',title:'Status Expedição de FLV',
+    sheetId:'1EzngMLvRLyUgfcEVASOSDYTiRvXuwrkGxSvS-1nQ8a0',sheetName:'Status Expedição'}
+};
+var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao'};
+var live={flv:null,pereciveis:null,expedicao:null};       // {cars, at:Date, dateStr}
+var liveErr={flv:'',pereciveis:'',expedicao:''};
+var loading={flv:false,pereciveis:false,expedicao:false};
+var nav=document.getElementById('nav'),app=document.getElementById('app');
+/* histórico: selDate = 'dd/mm/aaaa' de um dia passado escolhido no
+   calendário; null = ao vivo (hoje, tempo real, padrão ao abrir).
+   As planilhas não guardam os dias passados, então cada dia tem uma
+   cópia guardada ao lado da página, em historico/AAAA-MM-DD.json
+   (índice em historico/index.json). Se a planilha ao vivo ainda tiver
+   linhas da data escolhida, usa as linhas ao vivo; senão, a cópia. */
+var selDate=null;
+var calCursor=null;          /* {y,m} mês exibido no calendário */
+var histCache={};
+var histIndex={datas:{},sig:''};  /* datas com cópia guardada (chave aaaammdd) */
+var histIndexLoading=false;
+var histDays={};             /* 'aaaa-mm-dd' -> {status,rows,at} da cópia do dia */
+function isHist(){return !!selDate}
+
+/* ---------- utilidades ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim()}
+function pad(n){return (n<10?'0':'')+n}
+function spParts(d){var p={};new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(function(x){p[x.type]=x.value});return p}
+function todaySP(){var p=spParts(new Date());return p.day+'/'+p.month+'/'+p.year}
+function nowMinSP(){var p=spParts(new Date());return (+p.hour)*60+(+p.minute)}
+function clockSP(d){var p=spParts(d);return p.hour+':'+p.minute+':'+p.second}
+function parseHM(s){if(!s)return null;var m=String(s).trim().replace(';',':').match(/^(\d{1,2}):(\d{2})/);if(!m)return null;var h=+m[1],mi=+m[2];if(h>23||mi>59)return null;return h*60+mi}
+function fmtDur(mins){if(mins==null||mins<0)return '—';return Math.floor(mins/60)+'h'+pad(mins%60)}
+function fmtClock(mins){if(mins==null||mins<0)return '—';return pad(Math.floor(mins/60))+':'+pad(mins%60)}
+function dateKeyFromStr(s){var p=String(s||'').split('/');return (+p[2])*10000+(+p[1])*100+(+p[0])}
+function keyToDateStr(k){return pad(k%100)+'/'+pad(Math.floor(k/100)%100)+'/'+Math.floor(k/10000)}
+function todayKeySP(){var p=spParts(new Date());return (+p.year)*10000+(+p.month)*100+(+p.day)}
+function parseDateStr(s){s=String(s||'').trim();var m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m){var y=+m[3];if(y<100)y+=2000;return pad(+m[1])+'/'+pad(+m[2])+'/'+y}
+  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return pad(+m[3])+'/'+pad(+m[2])+'/'+m[1];return ''}
+function isoFromDateStr(s){var p=String(s||'').split('/');return p[2]+'-'+p[1]+'-'+p[0]}
+function dateSP(d){var p=spParts(d);return p.day+'/'+p.month+'/'+p.year}
+/* "atualizado_em" da cópia guardada: aceita ISO (com ou sem fuso) e
+   dd/mm/aaaa hh:mm; sem horário reconhecível, fica sem hora conhecida */
+function parseAtualizadoEm(s){
+  if(s==null||s==='')return null;
+  var txt=String(s).trim(),m=txt.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if(m)return new Date(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0));
+  var d=new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(txt)?txt.replace(' ','T'):txt);
+  return isNaN(d.getTime())||d.getFullYear()<2020?null:d;
+}
+
+/* resposta gviz (table.cols/table.rows) -> linhas de texto, mesmo formato que o CSV dava:
+   1ª linha = rótulos das colunas; célula pode ser null; prefere c.f (formatado:
+   dd/MM/yyyy, hh:mm) e cai para c.v (datas/horários vêm como "Date(...)") */
+function gvizCell(c){
+  if(!c)return '';
+  if(c.f!=null&&c.f!=='')return String(c.f);
+  var v=c.v;
+  if(v==null)return '';
+  if(typeof v==='string'){
+    var m=v.match(/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+)(?:,(\d+))?)?\)$/);
+    if(m){
+      var y=+m[1],date=pad(+m[3])+'/'+pad(+m[2]+1)+'/'+y;
+      if(m[4]==null)return date;
+      var hh=pad(+m[4])+':'+pad(+m[5]);
+      if(y<=1900)return hh; /* só horário: época 1899 */
+      if(+m[4]===0&&+m[5]===0)return date;
+      return date+' '+hh;
+    }
+    return v;
+  }
+  return String(v);
+}
+function gvizRows(table){
+  var cols=(table&&table.cols)||[];
+  var rows=[cols.map(function(c){return c&&c.label?String(c.label):''})];
+  ((table&&table.rows)||[]).forEach(function(r){
+    var cells=(r&&r.c)||[],out=[],n=Math.max(cols.length,cells.length);
+    for(var i=0;i<n;i++)out.push(gvizCell(cells[i]));
+    rows.push(out);
+  });
+  return rows;
+}
+function headerIndex(header,names){var H=header.map(norm);for(var i=0;i<names.length;i++){var j=H.indexOf(norm(names[i]));if(j>-1)return j}return -1}
+function cell(r,i){return i>=0&&i<r.length?String(r[i]||'').trim():''}
+
+/* nome resumido dos blocos (maiúsculo, sem numeração); tabela mantém o completo */
+function resumo(nome){
+  var n=norm(nome);
+  if(n.indexOf('KAIO')>-1)return 'KAIO';
+  if(n.indexOf('TRIELO')>-1)return 'TRIELO';
+  if(n.indexOf('QDELICIA')>-1)return 'QDELICIA';
+  if(n.indexOf('SITIO BARREIRA')>-1)return 'SITIO BARREIRAS';
+  if(n.indexOf('POMARE')>-1)return 'POMARE';
+  if(n.indexOf('RW COMERCIO')>-1)return 'RW';
+  if(n.indexOf('DA LARANJA')>-1||n.indexOf('DALARANJA')>-1)return 'DA LARANJA';
+  if(n.indexOf('OURO DO CAMPO')>-1)return 'OURO DO CAMPO';
+  if(n.indexOf('KUARA')>-1)return 'KUARA';
+  if(n.indexOf('INTERNACIONAL')>-1||n.indexOf('INTERNATIONAL')>-1)return 'INTERNACIONAL';
+  if(n.indexOf('VERDAO')>-1)return 'VERDÃO';
+  if(n.indexOf('CIA SANTOS DIST')>-1)return 'VERDÃO';
+  if(n.indexOf('G F DO SANTOS')>-1||n.indexOf('GF DO SANTOS')>-1)return 'GF DOS SANTOS';
+  return String(nome||'').replace(/^\d+\s*-\s*/,'').trim().toUpperCase();
+}
+var COLD=['KUARA','AGRIVALE','CITRUS NARDELLI','TRIELO','SCHIO','TREBESCHI','MAKOTO','PETERFRUT','SILVESTRIN','CRIS IMPORT','INTERNACIONAL','INTERNATIONAL','FAMOSA'];
+var COLD_DISP={'INTERNATIONAL':'INTERNACIONAL'};
+function coldMatch(forn){var n=norm(forn);
+  if(n.indexOf('FONSECA')>-1&&(n.indexOf('AFV')>-1||n.indexOf('A F V')>-1))return 'AFV';
+  for(var i=0;i<COLD.length;i++)if(n.indexOf(COLD[i])>-1)return COLD_DISP[COLD[i]]||COLD[i];
+  return null}
+function normStatus(raw){
+  var s=norm(raw);
+  if(!s)return 'SEM STATUS';
+  if(s.indexOf('QUALIDADE')>-1||s.indexOf('AVALIA')>-1)return 'AG QUALIDADE';
+  if(s==='NAO LIBERADO')return 'NÃO LIBERADO';
+  if(s==='EM CONFERENCIA')return 'EM CONFERÊNCIA';
+  if(s.indexOf('DEVOLV')>-1)return 'DEVOLVIDO';
+  if(s.indexOf('FINALIZAD')>-1)return 'FINALIZADA';
+  if(s==='NO SHOW')return 'NO SHOW';
+  return String(raw).trim().toUpperCase();
+}
+var STATUS_ORDER=['NÃO LIBERADO','ENCAMINHADO P/ PORTARIA','AG MOTORISTA','AG QUALIDADE','EM CONFERÊNCIA','FINALIZADA','DEVOLVIDO','NO SHOW'];
+function statusColors(s){s=norm(s);
+  if(s.indexOf('FINALIZADA')>-1||s==='LIBERADO')return['#0a7a45','#39e58c'];
+  if(s.indexOf('NAO LIBERADO')>-1)return['#7a0208','#ff5964'];
+  if(s.indexOf('QUALIDADE')>-1)return['#6d28d9','#c084fc'];
+  if(s==='BDV')return['#c62828','#ff5a5a'];
+  if(s.indexOf('EM CONFERENCIA')>-1)return['#b36a00','#ffd600'];
+  if(s.indexOf('ENCAMINHADO')>-1)return['#b36a00','#f9a825'];
+  if(s.indexOf('AG MOTORISTA')>-1)return['#a34a00','#ff8a3d'];
+  if(s.indexOf('DEVOLVIDO')>-1)return['#3d3d3d','#9a9a9a'];
+  if(s.indexOf('NO SHOW')>-1)return['#111','#666'];
+  if(s.indexOf('PARA CONFERIR')>-1)return['#2f6fb3','#78aae6'];
+  if(s.indexOf('AGUARDANDO')>-1)return['#55565e','#8c8c9b'];
+  return['#8a5a00','#FFB300']}
+function pillClass(s){s=norm(s);
+  if(s.indexOf('FINALIZADA')>-1||s==='LIBERADO')return'green';
+  if(s.indexOf('NAO LIBERADO')>-1)return'red';
+  if(s.indexOf('NO SHOW')>-1)return'black';
+  if(s.indexOf('QUALIDADE')>-1)return'purple';
+  if(s==='BDV')return'bdv';
+  if(s.indexOf('EM CONFERENCIA')>-1)return'yellow';
+  if(s.indexOf('ENCAMINHADO')>-1)return'amber';
+  if(s.indexOf('AG MOTORISTA')>-1)return'orange';
+  if(s.indexOf('DEVOLVIDO')>-1)return'gray';
+  if(s.indexOf('PARA CONFERIR')>-1)return'pink';
+  if(s.indexOf('AGUARDANDO')>-1)return'pink';
+  return'amber'}
+
+/* ---------- leitura das planilhas ---------- */
+function mapFLV(rows,alvo){
+  var today=alvo||todaySP(),cars=[];
+  for(var i=1;i<rows.length;i++){var r=rows[i];
+    var forn=cell(r,2);if(!forn)continue;
+    if(parseDateStr(cell(r,0))!==today)continue;
+    var statusRaw=cell(r,9);
+    cars.push({fornecedor:forn,data:cell(r,0),rm:cell(r,1),carro:cell(r,3),chegada:cell(r,4),
+      qntd_nfs:cell(r,5),doca:cell(r,6),motorista:cell(r,7),placa:cell(r,8),status_raw:statusRaw,status:normStatus(statusRaw),
+      conferente:cell(r,10).toUpperCase().replace(/\s+/g,' '),termo:cell(r,11),docado:cell(r,12),
+      termo_qualidade:cell(r,13),destino:''});
+  }
+  return cars;
+}
+function mapPereciveis(rows,alvo){
+  var today=alvo||todaySP(),cars=[],h=rows[0]||[];
+  var ix={data:0,forn:headerIndex(h,['FORNECEDOR']),rm:headerIndex(h,['RM']),
+    qntd:headerIndex(h,['QNTD DE NFS']),motorista:headerIndex(h,['MOTORISTA']),
+    chegada:headerIndex(h,['HR CHEGADA','CHEGADA']),
+    docado:headerIndex(h,['HR DOCA','DOCADO']),doca:headerIndex(h,['INFO DOCA','DOCA']),
+    termo:headerIndex(h,['TERMO']),destino:headerIndex(h,['DESTINO']),placa:headerIndex(h,['PLACA']),
+    conferente:headerIndex(h,['CONF','CONFERENTE'])};
+  if(ix.forn<0)ix.forn=1;if(ix.rm<0)ix.rm=2;if(ix.qntd<0)ix.qntd=3;if(ix.motorista<0)ix.motorista=4;
+  if(ix.chegada<0)ix.chegada=5;if(ix.docado<0)ix.docado=6;
+  if(ix.doca<0)ix.doca=7;if(ix.termo<0)ix.termo=9;if(ix.destino<0)ix.destino=10;
+  if(ix.placa<0)ix.placa=15;if(ix.conferente<0)ix.conferente=16;
+  for(var i=1;i<rows.length;i++){var r=rows[i];
+    var forn=cell(r,ix.forn);if(!forn)continue;
+    if(parseDateStr(cell(r,0))!==today)continue;
+    var statusRaw=cell(r,13); /* STATUS = coluna N, índice 13 */
+    cars.push({fornecedor:forn,data:cell(r,0),rm:cell(r,ix.rm),carro:'—',chegada:cell(r,ix.chegada),
+      qntd_nfs:cell(r,ix.qntd),doca:cell(r,ix.doca),motorista:cell(r,ix.motorista),
+      placa:cell(r,ix.placa),status_raw:statusRaw,status:normStatus(statusRaw),
+      conferente:cell(r,ix.conferente).toUpperCase().replace(/\s+/g,' '),termo:cell(r,ix.termo),
+      docado:cell(r,ix.docado),termo_qualidade:'',destino:cell(r,ix.destino)});
+  }
+  return cars;
+}
+function parseTimeLoose(s){if(!s)return null;var m=String(s).match(/(\d{1,2}):(\d{2})/);
+  if(!m)return null;var h=+m[1],mi=+m[2];if(h>23||mi>59)return null;return h*60+mi}
+function duracaoMin(ini,fim){if(ini==null||fim==null)return null;
+  var d=fim-ini;if(d<0)d+=1440;return d<=960?d:null}
+/* Expedição ao vivo: A data, B loja, E placa, H conferente, L status,
+   M hr inicial, N hr final. Dia monitorado = dia mais recente com linhas
+   (operação das 14:00 às 06:00 do dia seguinte); ano errado (<2020) vira
+   o ano corrente. Carregamento = placa distinta (vazia/#REF! não conta). */
+function mapExpedicao(rows,targetKey){
+  var nowP=spParts(new Date()),anoAtual=+nowP.year;
+  var todayKey=anoAtual*10000+(+nowP.month)*100+(+nowP.day);
+  /* HR INICIAL e HR FINAL pelo cabeçalho (fallback M/N): a hora finalizada
+     vem SOMENTE da HR FINAL — HR INICIAL nunca entra como final */
+  var hExp=rows[0]||[];
+  var ixIni=headerIndex(hExp,['HR INICIAL']);if(ixIni<0)ixIni=12;
+  var ixFin=headerIndex(hExp,['HR FINAL']);if(ixFin<0)ixFin=13;
+  var all=[];
+  for(var i=1;i<rows.length;i++){var r=rows[i];
+    var ds=parseDateStr(cell(r,0));if(!ds)continue;
+    var dp=ds.split('/'),dd=+dp[0],mm=+dp[1],yy=+dp[2];
+    if(yy<2020)yy=anoAtual;
+    var conf=cell(r,7).toUpperCase().replace(/\s+/g,' ');
+    if(conf==='ARKIMEDON')conf='ARKIMEDSON';
+    all.push({key:yy*10000+mm*100+dd,data:pad(dd)+'/'+pad(mm)+'/'+yy,
+      loja:cell(r,1),placa:cell(r,4).toUpperCase(),conferente:conf,
+      status_norm:norm(cell(r,11)),
+      hr_inicial:parseTimeLoose(cell(r,ixIni)),hr_final:parseTimeLoose(cell(r,ixFin))});
+  }
+  function disp(s){return s==='EM CONFERENCIA'?'EM CONFERÊNCIA':
+    s==='AGUARDANDO VEICULO'?'AGUARDANDO VEÍCULO':(s||'—')}
+  function plateOk(p){return !!p&&p.charAt(0)!=='#'}
+  var keys=[];all.forEach(function(x){if(keys.indexOf(x.key)<0)keys.push(x.key)});
+  keys.sort(function(a,b){return a-b});
+  var past=keys.filter(function(k){return k<=todayKey});
+  /* ao vivo: dia mais recente com linhas; histórico: a data clicada,
+     mesmo sem nenhuma linha (mostra sem programação daquele dia) */
+  var monitored=targetKey||(past.length?past[past.length-1]:(keys.length?keys[0]:todayKey));
+  var day=all.filter(function(x){return x.key===monitored});
+  var my=Math.floor(monitored/10000),mm2=Math.floor(monitored/100)%100,md=monitored%100;
+  var dateStr=pad(md)+'/'+pad(mm2)+'/'+my;
+  var byPlate={};
+  day.forEach(function(x){if(plateOk(x.placa))(byPlate[x.placa]=byPlate[x.placa]||[]).push(x)});
+  var ORDER={'AGUARDANDO VEICULO':0,'PARA CONFERIR':1,'EM CONFERENCIA':2,'LIBERADO':3};
+  var loadings={};
+  Object.keys(byPlate).forEach(function(p){
+    var sts=byPlate[p].map(function(x){return x.status_norm});
+    if(sts.length&&sts.every(function(s){return s==='LIBERADO'}))loadings[p]='LIBERADO';
+    else if(sts.indexOf('BDV')>-1)loadings[p]='BDV';
+    else loadings[p]=sts.slice().sort(function(a,b){
+      return (ORDER[a]==null?1:ORDER[a])-(ORDER[b]==null?1:ORDER[b])})[0]||'';
+  });
+  var counts={},countsCarr={};
+  day.forEach(function(x){var k=disp(x.status_norm);counts[k]=(counts[k]||0)+1});
+  Object.keys(loadings).forEach(function(p){var k=disp(loadings[p]);countsCarr[k]=(countsCarr[k]||0)+1});
+  ['LIBERADO','EM CONFERÊNCIA','PARA CONFERIR','AGUARDANDO VEÍCULO','BDV'].forEach(function(k){
+    if(!(k in counts))counts[k]=0;if(!(k in countsCarr))countsCarr[k]=0});
+  /* KPI geral de pendentes: carregamento que ninguém pegou
+     (PARA CONFERIR / AGUARDANDO VEÍCULO) — regra mantida */
+  var pendentes=Object.keys(loadings).filter(function(p){
+    return loadings[p]==='PARA CONFERIR'||loadings[p]==='AGUARDANDO VEICULO'}).length;
+  /* Pendentes POR CONFERENTE (Tiago, 2026-12-19): quantidade faltante de
+     carros que o conferente pegou e ainda não deu para fazer o BDV —
+     placas em que ele tem loja EM CONFERÊNCIA / PARA CONFERIR /
+     AGUARDANDO e o carregamento ainda não está BDV nem LIBERADO.
+     SEM CONFERENTE continua contando o que ninguém pegou
+     (só PARA CONFERIR / AGUARDANDO). */
+  var porConf={};
+  day.forEach(function(x){
+    var nome=x.conferente||'SEM CONFERENTE';
+    var e=porConf[nome]=porConf[nome]||{conferente:nome,lojas:0,placas:{},placasPendentes:{}};
+    e.lojas++;
+    if(plateOk(x.placa)){
+      e.placas[x.placa]=1;
+      var pendenteDele=(nome==='SEM CONFERENTE'
+        ?(x.status_norm==='PARA CONFERIR'||x.status_norm==='AGUARDANDO VEICULO')
+        :(x.status_norm==='EM CONFERENCIA'||x.status_norm==='PARA CONFERIR'
+          ||x.status_norm==='AGUARDANDO VEICULO'));
+      if(pendenteDele)e.placasPendentes[x.placa]=1;
+    }
+  });
+  var porConferente=Object.keys(porConf).map(function(nome){
+    var e=porConf[nome],placas=Object.keys(e.placas);
+    return {conferente:nome,lojas:e.lojas,carregamentos:placas.length,
+      liberados:placas.filter(function(p){return loadings[p]==='LIBERADO'}).length,
+      /* BDV do conferente: placas distintas dele com status do carregamento BDV */
+      bdv:placas.filter(function(p){return loadings[p]==='BDV'}).length,
+      pendentes:Object.keys(e.placasPendentes).filter(function(p){
+        return loadings[p]!=='BDV'&&loadings[p]!=='LIBERADO'}).length};
+  });
+  var regioes={};
+  ['PERNAMBUCO','PARAÍBA','ALAGOAS'].forEach(function(reg){
+    regioes[reg]={regiao:reg,lojas:0,placas:{}}});
+  day.forEach(function(x){
+    var reg=regiaoDe(x.loja);
+    var e=regioes[reg]=regioes[reg]||{regiao:reg,lojas:0,placas:{}};
+    e.lojas++;
+    if(plateOk(x.placa))(e.placas[x.placa]=e.placas[x.placa]||[]).push(x.status_norm);
+  });
+  var porRegiao=['PERNAMBUCO','PARAÍBA','ALAGOAS','OUTRAS']
+    .filter(function(reg){return regioes[reg]&&(reg!=='OUTRAS'||regioes[reg].lojas>0)})
+    .map(function(reg){
+      var e=regioes[reg],placas=Object.keys(e.placas);
+      var lib=placas.filter(function(p){
+        return e.placas[p].length&&e.placas[p].every(function(s){return s==='LIBERADO'})}).length;
+      return {regiao:reg,lojas:e.lojas,carregamentos:placas.length,liberados:lib,
+        pct:placas.length?Math.round(100*lib/placas.length):0};
+    });
+  /* BDV fora daqui: o tempo do BDV não usa HR INICIAL → HR FINAL
+     (incluía a conferência antes do BDV); é cronometrado pelas
+     leituras ao vivo da sessão, em cronometrarBdv() */
+  var durs={'EM CONFERENCIA':[],'LIBERADO':[]};
+  Object.keys(byPlate).forEach(function(p){
+    var inis=byPlate[p].map(function(x){return x.hr_inicial}).filter(function(v){return v!=null});
+    var fins=byPlate[p].map(function(x){return x.hr_final}).filter(function(v){return v!=null});
+    if(!inis.length||!fins.length)return;
+    var d=duracaoMin(Math.min.apply(null,inis),Math.max.apply(null,fins));
+    if(d!=null&&durs[loadings[p]])durs[loadings[p]].push(d);
+  });
+  var allLib=day.length>0&&day.every(function(x){return x.status_norm==='LIBERADO'});
+  /* Tempo Total da Operação (Tiago, 2026-12-20): das 14:00 do dia da
+     operação até o último carregamento ficar LIBERADO, mesmo sem
+     HR FINAL lançada e mesmo virando para o dia seguinte
+     (14:00 → 03:02 = 13h02). Enquanto não liberar tudo, conta até
+     agora, atravessando a meia-noite (o dia monitorado continua
+     sendo o da operação, então start é o 14:00 dele e "agora" já
+     cai no dia seguinte). Com tudo LIBERADO, aqui o relógio para na
+     última HR FINAL lançada — é o caso de abrir a página já com tudo
+     liberado (e o do histórico). Se a virada para tudo LIBERADO for
+     observada com a página aberta, congelarTempoTotalExpedicao()
+     sobrescreve total_min/total_desc com o momento da leitura em
+     que o último virou LIBERADO e congela ali, mesmo que HR FINAL
+     seja lançada depois. */
+  var finalizada=allLib;
+  var start=Date.UTC(my,mm2-1,md,14,0);
+  var nowPseudo=Date.UTC(anoAtual,+nowP.month-1,+nowP.day,+nowP.hour,+nowP.minute);
+  var end=nowPseudo;
+  if(finalizada||targetKey){
+    /* tudo liberado ou histórico: o relógio para na última HR FINAL
+       lançada, nunca no "agora" */
+    var finsDay=day.map(function(x){return x.hr_final}).filter(function(v){return v!=null});
+    if(finsDay.length){
+      /* última HR FINAL na linha do tempo da operação: hora menor
+         que 14:00 é madrugada do dia seguinte (+1440) — sem isso, o
+         max cru pararia num 23:49 mesmo havendo final às 03:00 */
+      var ultimaFinal=Math.max.apply(null,finsDay.map(function(v){
+        return v<840?v+1440:v}));
+      end=Date.UTC(my,mm2-1,md,0,0)+ultimaFinal*60000;
+    }else end=start; /* sem hora final: total fica "—" abaixo */
+  }
+  var totalMin=day.length&&end>start?Math.round((end-start)/60000):null;
+  return {
+    data:dateStr,dia_anterior:monitored<todayKey,
+    total_lojas:day.length,total_carregamentos:Object.keys(byPlate).length,
+    counts:counts,counts_carr:countsCarr,loadings:loadings,por_conferente:porConferente,
+    por_regiao:porRegiao,liberado:counts['LIBERADO']||0,
+    carr_liberado:countsCarr['LIBERADO']||0,
+    carr_em_conf:countsCarr['EM CONFERÊNCIA']||0,carr_pendentes:pendentes,
+    all_liberado:allLib,
+    funil:{meio_media_min:avg(durs['EM CONFERENCIA']),meio_n:durs['EM CONFERENCIA'].length,
+      fim_media_min:avg(durs['LIBERADO']),fim_n:durs['LIBERADO'].length,
+      /* preenchidos por cronometrarBdv() na leitura ao vivo; no
+         Histórico não há leituras do dia, então fica "— · 0 feitos" */
+      bdv_media_min:null,bdv_total_min:null,
+      bdv_feitos:0,bdv_em_andamento:countsCarr['BDV']||0,
+      total_min:totalMin,
+      total_desc:!day.length?'sem programação':(totalMin==null
+        ?((targetKey||finalizada)?'sem hora final lançada':'começa às 14:00')
+        :(targetKey?'14:00 → última hora final':(finalizada?'14:00 → último liberado'
+          :'14:00 → agora')))},
+    cars:day.map(function(x){return {data:x.data,loja:x.loja,placa:x.placa,
+      conferente:x.conferente,status_raw:disp(x.status_norm),
+      hr_inicial:x.hr_inicial==null?'':fmtClock(x.hr_inicial),
+      hr_final:x.hr_final==null?'':fmtClock(x.hr_final),
+      tempo_min:duracaoMin(x.hr_inicial,x.hr_final)}})
+  };
+}
+/* ---------- cópia guardada de cada dia (pasta historico/) ----------
+   Ao lado da página no GitHub Pages:
+   - historico/index.json: {"datas":["2026-12-19",...],"atualizado_em":"..."}
+   - historico/AAAA-MM-DD.json: {"data":"2026-12-19","atualizado_em":"...",
+     "planilhas":{"flv":{"header":[...],"rows":[[...]]},...}}
+   rows são as células na ordem das colunas da planilha e header é a
+   primeira linha — remontando [header].concat(rows), a leitura fica
+   idêntica à ao vivo (mapFLV/mapPereciveis/mapExpedicao). */
+function fetchHistoricoJSON(path){
+  if(!window.fetch)return Promise.reject(new Error('fetch indisponível'));
+  return fetch(path,{cache:'no-store'}).then(function(r){
+    if(!r.ok){var e=new Error('HTTP '+r.status);e.status=r.status;throw e}
+    return r.json();
+  });
+}
+function fetchHistIndex(){
+  if(histIndexLoading)return;
+  histIndexLoading=true;
+  fetchHistoricoJSON('historico/index.json').then(function(data){
+    var datas=(data&&Array.isArray(data.datas))?data.datas:[];
+    var set={},lista=[];
+    datas.forEach(function(iso){
+      var m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return;
+      set[(+m[1])*10000+(+m[2])*100+(+m[3])]=1;lista.push(iso);
+    });
+    var sig=lista.sort().join(',');
+    if(sig!==histIndex.sig){histIndex={datas:set,sig:sig};renderCalendar()}
+  }).catch(function(){
+    /* sem pasta historico ao lado da página (ex.: prévia): o calendário
+       segue só com os dias que ainda estão nas planilhas */
+  }).then(function(){histIndexLoading=false});
+}
+function snapshotRows(sheet){
+  if(!sheet||!Array.isArray(sheet.rows))return null;
+  function txt(v){return v==null?'':String(v)}
+  var header=Array.isArray(sheet.header)?sheet.header:[];
+  var rows=[header.map(txt)];
+  sheet.rows.forEach(function(r){if(Array.isArray(r))rows.push(r.map(txt))});
+  return rows;
+}
+function loadHistDay(iso,force){
+  var cur=histDays[iso];
+  if(cur&&(cur.status==='loading'||cur.status==='ok'))return;
+  if(cur&&!force)return;   /* missing/error: só tenta de novo se pedido */
+  histDays[iso]={status:'loading'};
+  fetchHistoricoJSON('historico/'+iso+'.json').then(function(data){
+    if(!data||!data.planilhas||typeof data.planilhas!=='object')
+      throw new Error('cópia guardada em formato inesperado');
+    var rows={};
+    Object.keys(SHEETS).forEach(function(id){rows[id]=snapshotRows(data.planilhas[id])});
+    histDays[iso]={status:'ok',rows:rows,at:parseAtualizadoEm(data.atualizado_em)};
+  }).catch(function(e){
+    histDays[iso]={status:(e&&e.status===404)?'missing':'error'};
+  }).then(function(){
+    if(selDate&&isoFromDateStr(selDate)===iso)renderKeepSearch();
+  });
+}
+/* conjunto exibido na tela: ao vivo = última leitura de hoje; histórico =
+   linhas da data escolhida ainda na planilha ao vivo, ou a cópia guardada
+   daquele dia; sem linhas e sem cópia = dia vazio (sem programação).
+   Retorna null enquanto a cópia do dia (ou a planilha) ainda está vindo. */
+function buildHistDataset(id,rows,at,fonte,atKnown){
+  var out;
+  if(id==='expedicao'){
+    var e=mapExpedicao(rows||[],dateKeyFromStr(selDate));
+    out={cars:e.cars,exp:e};
+  }else{
+    out={cars:(id==='flv'?mapFLV(rows||[],selDate):mapPereciveis(rows||[],selDate))};
+  }
+  out.at=at;out.dateStr=selDate;out.hist=true;out.fonte=fonte;out.atKnown=!!atKnown;
+  return out;
+}
+function dataset(id){
+  var d=live[id];
+  if(!selDate)return d||null;
+  var iso=isoFromDateStr(selDate),day=histDays[iso];
+  if(!day){loadHistDay(iso);day=histDays[iso]}
+  var ck=id+'|'+selDate+'|'+(d?d.at.getTime():0)+'|'
+    +(day?day.status+(day.at?day.at.getTime():''):'-');
+  if(histCache[ck])return histCache[ck];
+  var out=null;
+  if(d&&d.rows){
+    var daPlanilha=buildHistDataset(id,d.rows,d.at,'planilha',true);
+    var temLinhas=(id==='expedicao'?daPlanilha.exp.total_lojas>0:daPlanilha.cars.length>0);
+    if(temLinhas)out=daPlanilha;
+  }
+  if(!out&&day&&day.status==='ok'&&day.rows&&day.rows[id])
+    out=buildHistDataset(id,day.rows[id],day.at||(d?d.at:new Date()),'historico',!!day.at);
+  if(!out&&day&&day.status!=='loading'){
+    /* sem cópia deste dia (ou cópia sem esta planilha) e sem linhas
+       da data na planilha: sem programação neste dia */
+    if(d)out=buildHistDataset(id,[],d.at,'sem-dados',true);
+    else if(liveErr[id]&&day.status==='ok')
+      out=buildHistDataset(id,[],day.at||new Date(),'sem-dados',!!day.at);
+    /* sem leitura ao vivo ainda (e sem erro): espera a planilha,
+       que pode ainda ter as linhas da data */
+  }
+  if(out){
+    if(Object.keys(histCache).length>24)histCache={};
+    histCache[ck]=out;
+  }
+  return out;
+}
+function expData(){var d=dataset('expedicao');return d?d.exp:null}
+/* leitura ao vivo via JSONP (script tag + gviz out:json): fetch direto para
+   docs.google.com é bloqueado por CORS na origem pública; script tag não sofre CORS.
+   Callback global único por leitura, timeout de 15s, script e callback removidos ao concluir. */
+var jsonpSeq=0;
+function loadSheetJSONP(id){
+  return new Promise(function(resolve,reject){
+    var cb='__dashSheetCb_'+id+'_'+(++jsonpSeq)+'_'+Date.now();
+    var script=document.createElement('script');
+    var done=false;
+    var timer=setTimeout(function(){
+      finish(new Error('tempo esgotado (15s) sem resposta da planilha'));
+    },15000);
+    function finish(err,resp){
+      if(done)return;done=true;
+      clearTimeout(timer);
+      try{delete window[cb]}catch(e){window[cb]=undefined}
+      if(script.parentNode)script.parentNode.removeChild(script);
+      if(err)reject(err);else resolve(resp);
+    }
+    window[cb]=function(resp){
+      if(!resp||resp.status==='error'){
+        var msg='a planilha retornou erro';
+        if(resp&&resp.errors&&resp.errors[0])
+          msg=resp.errors[0].detailed_message||resp.errors[0].message||msg;
+        finish(new Error(msg));return;
+      }
+      if(!resp.table){finish(new Error('resposta da planilha sem dados'));return}
+      finish(null,resp);
+    };
+    script.onerror=function(){finish(new Error('falha de rede ao carregar a planilha'))};
+    script.src='https://docs.google.com/spreadsheets/d/'+SHEETS[id].sheetId
+      +'/gviz/tq?tqx=out:json;responseHandler:'+cb
+      +'&sheet='+encodeURIComponent(SHEETS[id].sheetName)
+      +'&headers=1&_cb='+Date.now();
+    document.head.appendChild(script);
+  });
+}
+/* ---------- tempo do BDV cronometrado pelas leituras (sessão) ----------
+   Igual ao painel do WhatsApp: a planilha não tem a hora da mudança
+   para BDV, então o cronômetro é pelas leituras ao vivo nesta sessão:
+   registra quando o carregamento (placa) entra em BDV e fecha a
+   duração quando ele sai para LIBERADO. Média = soma das durações
+   fechadas / quantidade de BDV feitos; tempo total = soma. Quem
+   ainda está em BDV não entra na média — só conta quando liberar.
+   A primeira leitura da operação só semeia a base: quem já estava em
+   BDV ao abrir o site não teve a entrada observada, então não entra
+   na média ao liberar (mesmo padrão do popup de chegada). Virada da
+   operação (a data monitorada muda) zera o cronômetro. */
+var bdvSessao={data:null,base:true,emBdv:{},semEntrada:{},duracoes:[]};
+function cronometrarBdv(exp,agora){
+  if(!exp||!exp.funil)return;
+  if(bdvSessao.data!==exp.data)
+    bdvSessao={data:exp.data,base:true,emBdv:{},semEntrada:{},duracoes:[]};
+  var loadings=exp.loadings||{};
+  Object.keys(loadings).forEach(function(p){
+    var st=loadings[p];
+    if(st==='BDV'){
+      if(bdvSessao.base)bdvSessao.semEntrada[p]=1;
+      else if(!(p in bdvSessao.emBdv)&&!bdvSessao.semEntrada[p])
+        bdvSessao.emBdv[p]=agora.getTime();
+    }else if(st==='LIBERADO'){
+      if(p in bdvSessao.emBdv){
+        bdvSessao.duracoes.push(Math.round((agora.getTime()-bdvSessao.emBdv[p])/60000));
+        delete bdvSessao.emBdv[p];
+      }
+      delete bdvSessao.semEntrada[p];
+    }else{
+      /* saiu do BDV para outro status (correção na planilha):
+         cancela o cronômetro; se voltar ao BDV, a entrada é de novo */
+      delete bdvSessao.emBdv[p];
+      delete bdvSessao.semEntrada[p];
+    }
+  });
+  bdvSessao.base=false;
+  var total=bdvSessao.duracoes.reduce(function(a,b){return a+b},0);
+  exp.funil.bdv_feitos=bdvSessao.duracoes.length;
+  exp.funil.bdv_total_min=bdvSessao.duracoes.length?total:null;
+  exp.funil.bdv_media_min=bdvSessao.duracoes.length
+    ?Math.round(total/bdvSessao.duracoes.length):null;
+}
+/* ---------- tempo total da Expedição congelado no último LIBERADO ----------
+   Tiago, 2026-12-20: "pare quando eles colocarem Liberados no último".
+   A planilha nem sempre tem HR FINAL nos últimos, então o fim da
+   operação é o momento em que a leitura ao vivo vê tudo LIBERADO
+   pela primeira vez — congela ali (14:00 → 03:02 = 13h02) e não anda
+   mais, mesmo que HR FINAL seja lançada depois. A primeira leitura
+   com lojas da operação só semeia a base (mesmo padrão do BDV): se
+   ao abrir a página já estiver tudo LIBERADO, não congela no "agora"
+   — fica o valor de mapExpedicao(), parado na última HR FINAL
+   lançada. Se depois do congelamento algum carregamento sair de
+   LIBERADO (correção ou carregamento novo), descongela e volta a
+   contar até agora; a próxima virada para tudo LIBERADO congela de
+   novo. Virada da operação (a data monitorada muda) zera a sessão. */
+var totalExpSessao={data:null,base:true,congeladoMin:null,congeladoDesc:''};
+function congelarTempoTotalExpedicao(exp,agora){
+  if(!exp||!exp.funil)return;
+  if(totalExpSessao.data!==exp.data)
+    totalExpSessao={data:exp.data,base:true,congeladoMin:null,congeladoDesc:''};
+  /* sem programação ainda: segue semeando a base, para a primeira
+     leitura com lojas já tudo LIBERADO cair na última HR FINAL */
+  if(!exp.total_lojas)return;
+  if(exp.all_liberado){
+    if(!totalExpSessao.base&&totalExpSessao.congeladoMin==null){
+      var dp=exp.data.split('/'),p=spParts(agora);
+      var start=Date.UTC(+dp[2],+dp[1]-1,+dp[0],14,0);
+      var end=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
+      var min=Math.round((end-start)/60000);
+      if(min>0){
+        totalExpSessao.congeladoMin=min;
+        totalExpSessao.congeladoDesc='14:00 → '+p.hour+':'+p.minute+' · último liberado';
+      }
+    }
+    if(totalExpSessao.congeladoMin!=null){
+      exp.funil.total_min=totalExpSessao.congeladoMin;
+      exp.funil.total_desc=totalExpSessao.congeladoDesc;
+    }
+  }else{
+    /* ainda não liberou tudo (ou reabriu depois de congelar):
+       relógio correndo até agora, como mapExpedicao() calculou */
+    totalExpSessao.congeladoMin=null;
+    totalExpSessao.congeladoDesc='';
+  }
+  totalExpSessao.base=false;
+}
+function fetchSheet(id){
+  if(loading[id])return Promise.resolve();
+  loading[id]=true;renderNav();
+  return loadSheetJSONP(id).then(function(resp){
+    var rows=gvizRows(resp.table);
+    if(id==='expedicao'){
+      var d=mapExpedicao(rows),at=new Date();
+      cronometrarBdv(d,at);   /* tempo do BDV pelas leituras da sessão */
+      congelarTempoTotalExpedicao(d,at); /* tempo total para no último LIBERADO */
+      live[id]={cars:d.cars,exp:d,at:at,dateStr:d.data,rows:rows};
+    }else{
+      var cars=(id==='flv'?mapFLV(rows):mapPereciveis(rows));
+      live[id]={cars:cars,at:new Date(),dateStr:todaySP(),rows:rows};
+      detectarChegadas(id,cars);   /* popup de chegada nova (FLV/Perecíveis) */
+    }
+    liveErr[id]='';
+  }).catch(function(e){
+    liveErr[id]='Não consegui ler a planilha agora ('+(e&&e.message?e.message:e)+').';
+  }).then(function(){
+    loading[id]=false;
+    renderKeepSearch();
+  });
+}
+/* render sem perder o foco/cursor da busca, quando ela está em uso */
+function renderKeepSearch(){
+  var ae=document.activeElement,wasQ=ae&&ae.id==='q',pos=wasQ?ae.selectionStart:0;
+  render();
+  if(wasQ){var n=document.getElementById('q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
+}
+
+/* ---------- cálculos do recebimento ---------- */
+function compute(cars,refMin){
+  var counts={},order=STATUS_ORDER.slice();
+  cars.forEach(function(c){counts[c.status]=(counts[c.status]||0)+1;
+    if(order.indexOf(c.status)<0)order.push(c.status)});
+  order.forEach(function(s){if(!(s in counts))counts[s]=0});
+  var presentes=cars.filter(function(c){return !!c.chegada||(c.status_raw&&norm(c.status_raw)!=='NO SHOW')}).length;
+  var recebidos=(counts['FINALIZADA']||0)+(counts['DEVOLVIDO']||0);
+  var nowM=refMin!=null?refMin:nowMinSP();
+  function oldest(status){var cand=cars.filter(function(c){return c.status===status&&parseHM(c.chegada)!=null})
+    .sort(function(a,b){return parseHM(a.chegada)-parseHM(b.chegada)});return cand[0]||null}
+  var dem=oldest('NÃO LIBERADO'),emc=oldest('EM CONFERÊNCIA');
+  var fastest=null;
+  cars.forEach(function(c){if(c.status!=='FINALIZADA')return;
+    var ch=parseHM(c.chegada),te=parseHM(c.termo);if(ch==null||te==null||te<ch)return;
+    if(!fastest||te-ch<fastest.total_min)fastest={car:c,total_min:te-ch}});
+  var prod={};
+  cars.forEach(function(c){if(!c.conferente)return;
+    var p=prod[c.conferente]=prod[c.conferente]||{conferente:c.conferente,producao:0,finalizada:0,devolvido:0,em_processo:0};
+    if(c.status==='FINALIZADA'){p.finalizada++;p.producao++}
+    else if(c.status==='DEVOLVIDO'){p.devolvido++;p.producao++}
+    else if(c.status!=='NO SHOW')p.em_processo++});
+  var produtividade=Object.keys(prod).map(function(k){return prod[k]})
+    .sort(function(a,b){return b.producao-a.producao||b.finalizada-a.finalizada||a.conferente.localeCompare(b.conferente)});
+  return {counts:counts,order:order,presentes:presentes,recebidos:recebidos,nowM:nowM,
+    demorando:dem,emConferencia:emc,fastest:fastest,produtividade:produtividade,
+    semConferente:cars.filter(function(c){return !c.conferente}).length};
+}
+/* relógio dos blocos "demorando": ao vivo = agora; histórico = último
+   horário registrado naquele dia (tempos finais do dia) */
+function refMinFor(cars){
+  if(!isHist())return nowMinSP();
+  var mx=null;
+  cars.forEach(function(x){
+    [x.chegada,x.docado,x.termo,x.termo_qualidade].forEach(function(t){
+      var m=parseHM(t);if(m!=null&&(mx==null||m>mx))mx=m});
+  });
+  return mx==null?1439:mx;
+}
+function avg(list){if(!list.length)return null;return Math.round(list.reduce(function(a,b){return a+b},0)/list.length)}
+
+/* ---------- peças visuais ---------- */
+function kpis(items){return '<section class="kpis">'+items.map(function(x){
+  return '<div class="kpi '+(x[2]||'')+'"><div class="n">'+x[1]+'</div><div class="l">'+x[0]+'</div>'+(x[3]?'<div class="d">'+x[3]+'</div>':'')+'</div>'}).join('')+'</section>'}
+function bars(items,max){max=max||Math.max.apply(null,items.map(function(x){return x[1]}).concat([1]));
+  return items.map(function(x){var c=statusColors(x[0]);
+    return '<div class="bar-row"><div>'+esc(x[0])+'</div><div class="track"><div class="fill" style="width:'+(max?x[1]/max*100:0)+'%;--c1:'+c[0]+';--c2:'+c[1]+'"></div></div><div class="v">'+x[1]+'</div></div>'}).join('')}
+function ring(pct,label,txt,center,big){
+  /* degrade ao longo do arco preenchido: amarelo -> laranja -> vermelho,
+     igual ao painel estatico (segmentos interpolados, nao gradiente diagonal) */
+  var r=72,circ=2*Math.PI*r,p=Math.max(0,Math.min(100,pct));
+  var stops=[[255,179,0],[255,106,0],[227,6,19]];
+  function cor(t){
+    var a=t<.5?stops[0]:stops[1],b=t<.5?stops[1]:stops[2],u=t<.5?t*2:(t-.5)*2;
+    return 'rgb('+a.map(function(v,i){return Math.round(v+(b[i]-v)*u)}).join(',')+')';
+  }
+  var arc='';
+  if(p>0){
+    var steps=Math.max(2,Math.round(p*1.8)),seg=circ*p/100/steps;
+    for(var i=0;i<steps;i++){
+      arc+='<circle cx="84" cy="84" r="'+r+'" fill="none" stroke="'+cor(steps>1?i/(steps-1):0)
+        +'" stroke-width="15" stroke-dasharray="'+(seg+0.9)+' '+(circ-seg-0.9)
+        +'" stroke-dashoffset="'+(-i*seg)+'"/>';
+    }
+    var ang=p/100*2*Math.PI;
+    arc+='<circle cx="'+(84+r)+'" cy="84" r="7.5" fill="'+cor(0)+'"/>'
+       +'<circle cx="'+(84+r*Math.cos(ang))+'" cy="'+(84+r*Math.sin(ang))+'" r="7.5" fill="'+cor(1)+'"/>';
+  }
+  return '<div class="ringwrap'+(center?' center':'')+(big?' big':'')+'"><div class="ring"><svg width="168" height="168" viewBox="0 0 168 168">'
+   +'<circle cx="84" cy="84" r="'+r+'" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="15"/>'
+   +arc+'</svg>'
+   +'<div class="pct"><b>'+pct+'%</b><small>'+label+'</small></div></div>'
+   +'<div class="ring-txt">'+txt+'</div></div>';
+}
+function demorandoBlock(title,car,nowM,emptyTxt){
+  if(!car)return '<section class="panel"><h2>'+title+'</h2><div class="empty">'+emptyTxt+'</div></section>';
+  var mins=nowM-parseHM(car.chegada);
+  return '<section class="panel"><h2>'+title+'</h2><div class="big-name">'+esc(resumo(car.fornecedor))+'</div>'
+   +'<div class="big-time">'+fmtDur(mins)+'</div>'
+   +'<div class="meta-line">Chegada <b>'+esc(car.chegada)+'</b> · <span class="pill '+pillClass(car.status)+'">'+esc(car.status)+'</span></div></section>';
+}
+function top3Block(prod){
+  var top=prod.slice(0,3),medals=['g','s','b'];
+  var body=top.length?'<div class="top3">'+top.map(function(p,i){
+    return '<div class="rank"><div class="medal '+medals[i]+'">'+(i+1)+'</div><div class="who"><b>'+esc(p.conferente)+'</b>'
+     +'<div>'+p.finalizada+' finalizada'+(p.finalizada===1?'':'s')+(p.devolvido?' · '+p.devolvido+' devolvido'+(p.devolvido===1?'':'s'):'')
+     +(p.em_processo?' · '+p.em_processo+' em processo':'')+'</div></div>'
+     +'<div class="prod">'+p.producao+'<small>carros</small></div></div>'}).join('')+'</div>'
+    :'<div class="empty">Nenhum conferente com carro concluído '+(isHist()?'neste dia.':'ainda.')+'</div>';
+  var rest=prod.slice(3);
+  if(rest.length)body+='<div class="list" style="margin-top:12px">'+rest.map(function(p){
+    return '<div class="mini"><b>'+esc(p.conferente)+'</b><span>'+p.producao+' carro'+(p.producao===1?'':'s')+'</span></div>'}).join('')+'</div>';
+  return '<section class="panel"><h2>Top 3 — <span>Produção dos Conferentes</span></h2>'+body+'</section>';
+}
+function hourChart(cars){
+  var byHour={};
+  cars.forEach(function(c){var m=parseHM(c.chegada);if(m==null)return;var h=Math.floor(m/60);byHour[h]=(byHour[h]||0)+1});
+  var hours=Object.keys(byHour).map(Number).sort(function(a,b){return a-b});
+  if(!hours.length)return '';
+  var max=Math.max.apply(null,hours.map(function(h){return byHour[h]}));
+  return '<section class="panel"><h2>Chegadas <span>por hora</span></h2><div class="hourchart">'
+   +hours.map(function(h){return '<div class="hour"><div class="hv">'+byHour[h]+'</div><div class="col" style="height:'+Math.max(4,byHour[h]/max*78)+'px"></div><div class="hl">'+pad(h)+'h</div></div>'}).join('')
+   +'</div></section>';
+}
+function funnelFoot(){
+  if(isHist())return '<div class="funnel-foot"><b>Histórico · '+selDate+'</b><br>sem atualização automática — toque em <b>Ao vivo</b> no calendário para voltar ao tempo real</div>';
+  var anyErr=liveErr.flv||liveErr.pereciveis||liveErr.expedicao;
+  return '<div class="funnel-foot"><span class="dot'+(anyErr?' off':'')+'"></span><b>FLV, Perecíveis e Expedição ao vivo</b><br>atualiza sozinho a cada 60s</div>';
+}
+/* etapa: [etapa, número grande, rótulo dentro do bloco, descrição fora, % fora] */
+function funnelBlock(sub,steps){
+  var widths=[100,95,90,84,80];
+  /* amarelo INÍCIO, laranja MEIO, vermelho FIM, roxo BDV/QUALIDADE, vinho TEMPO TOTAL */
+  var cols=[
+    '--c1:#ffe259;--c2:#ffb300;--c3:#c77400;--cink:#2e1a00;--glow:rgba(255,179,0,.40)',
+    '--c1:#ffb257;--c2:#f4761b;--c3:#9c2f08;--cink:#fff;--glow:rgba(244,118,27,.38)',
+    '--c1:#ff7a72;--c2:#e30613;--c3:#6e060e;--cink:#fff;--glow:rgba(227,6,19,.42)',
+    '--c1:#b78cff;--c2:#7c3aed;--c3:#2e0a57;--cink:#fff;--glow:rgba(124,58,237,.44)',
+    '--c1:#93273c;--c2:#5c1220;--c3:#1d0209;--cink:#fff;--cval:#FFB300;--glow:rgba(227,6,19,.32)'];
+  return '<section class="panel side-funnel"><h2>Tempo da<br><span>Operação</span></h2><div class="fsub">'+esc(sub)+'</div>'
+   +'<div class="funnel-wrap"><div class="funnel s'+steps.length+'">'
+   +steps.map(function(st,i){
+     var last=(i===steps.length-1);
+     var w=last?widths[4]:widths[Math.min(i,3)];
+     var col=last?cols[4]:cols[Math.min(i,3)];
+     /* fonte do valor encolhe com o nº de caracteres (19h47 = 5)
+        para caber numa linha só dentro do cubo, mesmo no último,
+        que é o mais estreito */
+     var vl=String(st[1]).length;
+     var fvs=vl<=2?1:(vl===3?.94:(vl===4?.80:(vl===5?.66:.56)));
+     return '<div class="funit"><div class="fcube" style="--w:'+w+'%;--fvs:'+fvs+';'+col+'">'
+     +'<div class="fc-front"><div class="fv">'+esc(st[1])+'</div>'
+     +'<div class="fl">'+esc(st[2])+'</div></div><i class="fc-base"></i></div>'
+     +'<div class="fmeta"><span class="fs">'+esc(st[0])+'</span>'
+     +(st[3]?'<span class="fd">'+esc(st[3])+'</span>':'')
+     +(st[4]?'<span class="fpct">'+esc(st[4])+'</span>':'')
+     +'</div></div>'}).join('')
+   +'</div></div></section>'+funnelFoot();
+}
+/* tempos da tela ativa, para o funil da lateral */
+function funnelSteps(id){
+  if(id==='expedicao'){
+    var d=expData();if(!d)return null;
+    var c=d.counts_carr,f=d.funil||{};
+    var pct=function(n){return d.total_carregamentos?Math.round(n/d.total_carregamentos*100)+'%':''};
+    var totalDesc=f.total_desc||'14:00 → agora';
+    if(totalDesc.indexOf('agora')>=0)totalDesc+=' • em andamento';
+    return [
+      ['Início',String(d.total_carregamentos),'carregamentos',d.total_lojas+' lojas no dia',pct(d.total_carregamentos)],
+      ['Meio',String(c['EM CONFERÊNCIA']||0),'em conferência','tempo médio: '+(f.meio_media_min!=null?fmtDur(f.meio_media_min):'—'),pct(c['EM CONFERÊNCIA']||0)],
+      ['Fim',String(c['LIBERADO']||0),'liberados','média total: '+(f.fim_media_min!=null?fmtDur(f.fim_media_min):'—'),pct(c['LIBERADO']||0)],
+      ['BDV',f.bdv_media_min==null?'—':fmtDur(f.bdv_media_min),'média do BDV',
+        'tempo total: '+(f.bdv_total_min==null?'—':fmtDur(f.bdv_total_min))+' • '+(f.bdv_feitos||0)+' BDV feitos',''],
+      ['Tempo Total da Operação',f.total_min==null?'—':fmtDur(f.total_min),'tempo total',totalDesc,'']
+    ];
+  }
+  var dd=dataset(id);if(!dd)return null;
+  var cars=dd.cars,c=compute(cars,refMinFor(cars));
+  var meio=avg(cars.map(function(x){var ch=parseHM(x.chegada),dc=parseHM(x.docado);
+    return ch!=null&&dc!=null&&dc>=ch?dc-ch:null}).filter(function(v){return v!=null}));
+  var fim=avg(cars.filter(function(x){return x.status==='FINALIZADA'}).map(function(x){
+    var ch=parseHM(x.chegada),te=parseHM(x.termo);return ch!=null&&te!=null&&te>=ch?te-ch:null})
+    .filter(function(v){return v!=null}));
+  var chegadas=cars.map(function(x){return parseHM(x.chegada)}).filter(function(v){return v!=null});
+  var termos=cars.map(function(x){return parseHM(x.termo)}).filter(function(v){return v!=null});
+  var encerrada=c.presentes>0&&c.recebidos>=c.presentes;
+  var totalOp=chegadas.length?(((encerrada||isHist())&&termos.length?Math.max.apply(null,termos):c.nowM)-Math.min.apply(null,chegadas)):null;
+  var steps=[
+    ['Início',String(c.presentes),'carros','presentes no CD',c.presentes?'100%':''],
+    ['Meio',meio==null?'—':fmtDur(meio),'média até docar','chegada → docado',''],
+    ['Fim',fim==null?'—':fmtDur(fim),'média até finalizar','chegada → termo','']
+  ];
+  if(id==='flv'){
+    var qual=avg(cars.filter(function(x){return parseHM(x.termo_qualidade)!=null}).map(function(x){
+      var ini=parseHM(x.termo_qualidade),te=parseHM(x.termo);
+      var ff=(x.status==='FINALIZADA'||x.status==='DEVOLVIDO')&&te!=null?te:c.nowM;
+      return ff>=ini?ff-ini:null}).filter(function(v){return v!=null}));
+    steps.push(['Qualidade',qual==null?'—':fmtDur(qual),'média da avaliação','tempo na qualidade','']);
+  }
+  steps.push(['Tempo Total da Operação',totalOp==null?'—':fmtDur(totalOp),'tempo total',
+    encerrada?'operação encerrada':(isHist()?'fim do dia · histórico':'em andamento'),'']);
+  return steps;
+}
+function renderSideFunnel(){
+  var el=document.getElementById('side-funnel');if(!el)return;
+  var id=state.screen;
+  var sub=isHist()?SHEETS[id].label+' · histórico · '+selDate
+    :SHEETS[id].label+' · ao vivo'+(id==='expedicao'&&expData()?' · '+expData().data:'');
+  var steps=funnelSteps(id);
+  if(steps){el.innerHTML=funnelBlock(sub,steps);return}
+  el.innerHTML='<section class="panel side-funnel"><h2>Tempo da<br><span>Operação</span></h2><div class="fsub">'+esc(sub)+'</div>'
+   +'<div class="funnel-empty">'+(liveErr[id]
+      ?'<div><b>Erro de leitura.</b><br>'+esc(liveErr[id])+'</div>'
+      :'<div class="spin"></div><div>'+(isHist()?'Buscando o histórico guardado…':'Lendo a planilha…')+'</div>')
+   +'</div></section>'+funnelFoot();
+}
+function tools(statuses,placeholder){
+  return '<div class="tools"><input id="q" type="search" placeholder="'+placeholder+'" value="'+esc(state.q)+'" aria-label="Buscar">'
+   +['TODOS'].concat(statuses).map(function(s){return '<button class="chip'+(state.filter===s?' active':'')+'" data-filter="'+esc(s)+'">'+esc(s)+'</button>'}).join('')+'</div>';
+}
+function bindTools(){
+  var q=document.getElementById('q');
+  if(q)q.addEventListener('input',function(){state.q=q.value;var pos=q.selectionStart;render();
+    var n=document.getElementById('q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}});
+  app.querySelectorAll('[data-filter]').forEach(function(b){b.addEventListener('click',function(){state.filter=b.dataset.filter;render()})});
+  app.querySelectorAll('[data-retry]').forEach(function(b){b.addEventListener('click',function(){
+    fetchSheet(b.dataset.retry);
+    if(isHist())loadHistDay(isoFromDateStr(selDate),true);
+  })});
+  app.querySelectorAll('[data-sort-tempos]').forEach(function(b){b.addEventListener('click',function(){state.sortTempos=b.dataset.sortTempos;render()})});
+  app.querySelectorAll('[data-sort-prod]').forEach(function(b){b.addEventListener('click',function(){state.sortProd=b.dataset.sortProd;render()})});
+  app.querySelectorAll('[data-geral]').forEach(function(b){b.addEventListener('click',function(){state.view='geral';state.q='';render();window.scrollTo(0,0)})});
+  var rb=document.getElementById('btn-refresh');
+  if(rb)rb.addEventListener('click',function(){fetchSheet(state.screen)});
+  var lb=document.getElementById('btn-live');
+  if(lb)lb.addEventListener('click',goLive);
+}
+function filtered(rows,fields,statusField){
+  var q=norm(state.q);
+  return rows.filter(function(r){
+    if(state.filter!=='TODOS'&&norm(r[statusField])!==norm(state.filter))return false;
+    if(!q)return true;
+    return fields.some(function(f){return norm(r[f]).indexOf(q)>-1});
+  });
+}
+function topbar(id,subHtml,titleOverride){
+  var s=SHEETS[id],d=live[id];
+  var right=isHist()
+    ?'<button class="btn-refresh" id="btn-live">● Ao vivo</button>'
+     +'<div class="updated">Histórico de <b>'+selDate+'</b>'
+     +'<br>sem atualização automática</div>'
+    :'<button class="btn-refresh" id="btn-refresh" '+(loading[id]?'disabled':'')+'>'+(loading[id]?'Atualizando…':'↻ Atualizar')+'</button>'
+     +'<div class="updated">'+(d?'Atualizado às <b>'+clockSP(d.at)+'</b>':'Ainda sem leitura')
+     +'<br>atualiza sozinho a cada 60s</div>';
+  var dia=(id==='expedicao'&&expData())?expData().data:todaySP();
+  return '<div class="topbar"><div><div class="eyebrow'+(isHist()?' hist':'')+'">'
+   +(isHist()?'Histórico · '+selDate:'Ao vivo da planilha · '+dia)+'</div>'
+   +'<h1>'+esc(titleOverride||s.title)+'</h1><p class="sub">'+subHtml+'</p></div>'
+   +'<div class="refresh">'+right+'</div></div>';
+}
+
+function leituraTxt(dd){
+  if(!isHist())return 'leitura de '+todaySP()+' às '+clockSP(dd.at);
+  if(dd.fonte==='historico')return 'cópia guardada de '+selDate
+    +(dd.atKnown?' · guardada em '+dateSP(dd.at)+' às '+clockSP(dd.at):'');
+  if(dd.fonte==='planilha')return 'linhas de '+selDate+' ainda na planilha · lido às '+clockSP(dd.at);
+  return 'sem cópia guardada e sem linhas de '+selDate+' na planilha';
+}
+function footerTxt(dd,extra){
+  if(isHist())return '<footer>Histórico de '+selDate+(extra?' · '+extra:'')
+    +' · '+(dd.fonte==='historico'
+      ?'dados da cópia guardada deste dia'+(dd.atKnown?', guardada em '+dateSP(dd.at)+' às '+clockSP(dd.at):'')
+      :dd.fonte==='planilha'?'linhas deste dia ainda na planilha'
+      :'sem cópia guardada e sem linhas deste dia na planilha')
+    +', sem atualização automática. Toque em <b>Ao vivo</b> para voltar ao tempo real.</footer>';
+  return '<footer>Lendo ao vivo da planilha a cada 60s.'+(extra?' '+extra+' ·':'')
+    +' Última leitura: '+todaySP()+' às '+clockSP(dd.at)+'.</footer>';
+}
+
+/* ---------- telas de recebimento (FLV / Perecíveis) ---------- */
+function renderRecebimento(id){
+  var d=dataset(id),isFLV=(id==='flv');
+  if(!d){
+    app.innerHTML=topbar(id,isHist()?'Buscando o histórico guardado…':'Lendo a planilha…')
+     +(liveErr[id]
+       ?'<div class="alert"><div><b>Erro de leitura.</b> '+esc(liveErr[id])
+         +(isHist()?' E não achei cópia guardada de '+selDate+'.':'')
+         +'</div><button data-retry="'+id+'">Tentar de novo</button></div>'
+       :'<section class="panel"><div class="loading"><div class="spin"></div>'
+         +(isHist()?'Buscando a cópia guardada de '+selDate+'…':'Buscando o último preenchimento da planilha…')
+         +'</div></section>');
+    bindTools();return;
+  }
+  var cars=d.cars,c=compute(cars,refMinFor(cars)),counts=c.counts;
+  var pct=c.presentes?Math.round(c.recebidos/c.presentes*100):0;
+  var foraLim=isFLV?540:900;
+  var fora=cars.filter(function(x){var m=parseHM(x.chegada);return m!=null&&m>foraLim});
+  var html=topbar(id,'<b>'+c.presentes+' carros presentes</b> de '+cars.length+' programados · '+c.recebidos+' recebidos.');
+  if(liveErr[id])html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr[id])+' Mostrando a leitura das '+clockSP(d.at)+'.</div><button data-retry="'+id+'">Tentar de novo</button></div>';
+  if(!cars.length)html+=isHist()
+    ?'<div class="notice"><b>Sem programação neste dia.</b> Nenhum carro com data de '+selDate+' na cópia guardada nem na planilha.</div>'
+    :'<div class="notice"><b>Sem programação hoje.</b> Nenhum carro com data de hoje ('+todaySP()+') na planilha até agora.</div>';
+
+  var kpiItems=[['Total Programado',cars.length],['Carros Presentes',c.presentes],
+    ['Carros Recebidos',c.recebidos,'green','Finalizada + devolvido'],
+    ['Em Conferência',counts['EM CONFERÊNCIA']||0],
+    ['Não Liberado',counts['NÃO LIBERADO']||0,(counts['NÃO LIBERADO']?'red':'white')]];
+  if(!isFLV){
+    var drop=cars.filter(function(x){return norm(x.destino).indexOf('DROP')>-1});
+    kpiItems.push(['Carro Drop',drop.length,'purple']);
+  }else if(counts['AG QUALIDADE']){
+    kpiItems.push(['AG Qualidade',counts['AG QUALIDADE'],'purple']);
+  }
+  html+=kpis(kpiItems);
+
+  /* coluna principal + funil (FLV) */
+  var mainCol='<div class="stack">';
+  mainCol+='<div class="grid2"><section class="panel"><h2>Carros <span>por status</span></h2>'
+    +bars(c.order.map(function(s){return[s,counts[s]]}),cars.length)+'</section>'
+    +'<section class="panel"><h2>% <span>Finalizadas</span></h2>'
+    +ring(pct,'Finalizadas','<b>'+c.recebidos+' de '+c.presentes+'</b> carros finalizados<br>sobre os carros presentes',true,true)
+    +'</section></div>';
+  mainCol+='<div class="grid2">'
+    +demorandoBlock('Demorando Mais <span>- Liberação</span>',c.demorando,c.nowM,'Nenhum carro aguardando liberação.')
+    +demorandoBlock('Demorando em <span>Conferência</span>',c.emConferencia,c.nowM,'Nenhum em conferência.')
+    +'</div>';
+
+  if(isFLV){
+    var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'&&parseHM(x.termo_qualidade)!=null})
+      .map(function(x){return{car:x,mins:c.nowM-parseHM(x.termo_qualidade)}})
+      .sort(function(a,b){return b.mins-a.mins});
+    if(aval.length)mainCol+='<section class="panel"><h2>Carga em <span>Avaliação</span> <span class="hint">AG qualidade · tempo desde a coluna N</span></h2>'
+      +'<div class="aval">'+aval.map(function(a){
+        return '<div class="mini"><b>'+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtClock(a.mins)+' minutos</span></div>'}).join('')+'</div></section>';
+    var topQ=cars.filter(function(x){return parseHM(x.termo_qualidade)!=null})
+      .map(function(x){var ini=parseHM(x.termo_qualidade),te=parseHM(x.termo);
+        var fim=(x.status==='FINALIZADA'||x.status==='DEVOLVIDO')&&te!=null?te:c.nowM;
+        return{car:x,mins:fim-ini}})
+      .filter(function(a){return a.mins>=0}).sort(function(a,b){return b.mins-a.mins}).slice(0,5);
+    if(topQ.length)mainCol+='<section class="panel"><h2>Top 5 — <span>Demoraram na Qualidade</span></h2><div class="list">'
+      +topQ.map(function(a,i){return '<div class="mini"><b>'+(i+1)+'. '+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtDur(a.mins)+' · '+esc(a.car.status)+'</span></div>'}).join('')
+      +'</div></section>';
+    /* carros frios agrupados, contorno vermelho > cinza > verde */
+    var frios={};
+    cars.forEach(function(x){if(x.status==='NO SHOW')return;var m=coldMatch(x.fornecedor);if(!m)return;
+      var f=frios[m]=frios[m]||{nome:m,n:0,cls:''};f.n++;
+      var cls=x.status==='NÃO LIBERADO'?'red':(x.status==='DEVOLVIDO'?'gray':(x.status==='FINALIZADA'?'green':''));
+      var pri={red:3,gray:2,green:1,'':0};
+      if(pri[cls]>pri[f.cls])f.cls=cls});
+    var friosList=Object.keys(frios).map(function(k){return frios[k]}).sort(function(a,b){return a.nome.localeCompare(b.nome)});
+    var friosTotal=friosList.reduce(function(a,f){return a+f.n},0);
+    mainCol+='<section class="panel"><h2>Carros Frios <span>'+friosTotal+'</span></h2>'
+      +(friosList.length?'<div class="chips">'+friosList.map(function(f){
+          return '<div class="frio '+f.cls+'">'+esc(f.nome)+(f.n>1?' <small>('+f.n+')</small>':'')+'</div>'}).join('')+'</div>'
+        :'<div class="empty">Nenhum carro frio na programação '+(isHist()?'deste dia':'de hoje')+'.</div>')+'</section>';
+  }else{
+    var dropCars=cars.filter(function(x){return norm(x.destino).indexOf('DROP')>-1});
+    mainCol+='<section class="panel"><h2>Carro <span>Drop</span> <span class="hint">'+dropCars.length+' carro'+(dropCars.length===1?'':'s')+'</span></h2>'
+      +(dropCars.length?'<div class="list">'+dropCars.map(function(x){
+          return '<div class="mini"><b>'+esc(resumo(x.fornecedor))+'</b><span>'+esc(x.chegada||'—')+' · '+esc(x.status)+'</span></div>'}).join('')+'</div>'
+        :'<div class="empty">Nenhum carro DROP '+(isHist()?'neste dia':'hoje')+'.</div>')+'</section>';
+  }
+
+  mainCol+='<div class="grid2"><section class="panel"><h2>Carros <span>Fora de Hora</span> <span class="hint">chegada após '+(isFLV?'09:00':'15:00')+'</span></h2>'
+    +(fora.length?'<div class="list">'+fora.map(function(x){
+        return '<div class="mini"><b>'+esc(resumo(x.fornecedor))+'</b><span>'+esc(x.chegada)+'</span></div>'}).join('')+'</div>'
+      :'<div class="empty">Nenhum carro fora de hora.</div>')+'</section>'
+    +(c.fastest?'<section class="panel"><h2>Carro Mais Rápido <span>Top One</span></h2><div class="big-name">'+esc(resumo(c.fastest.car.fornecedor))+'</div>'
+        +'<div class="big-time">'+fmtDur(c.fastest.total_min)+'</div><div class="meta-line">Chegada <b>'+esc(c.fastest.car.chegada)+'</b> → termo <b>'+esc(c.fastest.car.termo)+'</b></div></section>'
+      :'<section class="panel"><h2>Carro Mais Rápido <span>Top One</span></h2><div class="empty">Nenhum finalizado com chegada e termo ainda.</div></section>')
+    +'</div>';
+  mainCol+=top3Block(c.produtividade);
+  mainCol+=hourChart(cars);
+  mainCol+='</div>';
+
+  html+=mainCol;
+
+  var statuses=c.order.filter(function(s){return counts[s]>0});
+  var rows=filtered(cars,['fornecedor','placa','conferente','status','destino'],'status');
+  html+='<section class="panel"><h2>Tabela completa <span>'+cars.length+' carros</span></h2>'
+   +tools(statuses,'Buscar fornecedor, placa ou conferente…')
+   +'<p class="count">Mostrando '+rows.length+' de '+cars.length+' carros · '+leituraTxt(d)+'</p>'
+   +(rows.length?'<div class="rows">'+rows.map(function(x){
+      return '<div class="row"><div><div class="name">'+esc(x.fornecedor)+'</div><div class="meta">'
+       +esc(x.placa||'Sem placa')+(x.doca?' · Doca '+esc(x.doca):'')+(x.destino?' · '+esc(x.destino):'')+'</div></div>'
+       +'<div class="meta">Chegada<br><b>'+esc(x.chegada||'—')+'</b></div>'
+       +'<div class="meta">Conferente<br><b>'+esc(x.conferente||'—')+'</b></div>'
+       +'<div><span class="pill '+pillClass(x.status)+'">'+esc(x.status)+'</span></div></div>'}).join('')+'</div>'
+     :'<div class="empty">Nenhum carro encontrado com esse filtro.</div>')
+   +'</section>'
+   +footerTxt(d);
+  app.innerHTML=html;
+  bindTools();
+}
+
+/* ---------- tela de expedição ---------- */
+/* contornos PE/PB/AL (mesmas coordenadas do painel estático, projeção lon/lat) */
+var MAP_ESTADOS={"PERNAMBUCO": {"d": "M24.8,274.0L46.4,273.6L56.9,286.6L66.5,285.8L76.0,308.6L89.0,314.0L90.5,318.4L81.2,342.5L95.0,346.1L109.8,340.3L114.5,333.9L120.5,336.2L131.6,306.2L142.0,311.4L158.7,305.4L166.5,295.3L164.7,285.2L183.6,282.6L184.2,269.6L213.7,257.7L222.6,260.6L227.6,273.7L246.8,276.6L254.5,283.0L268.4,281.4L284.8,299.9L291.0,285.3L296.6,285.4L300.6,288.7L297.3,299.4L306.9,304.6L314.5,300.2L317.8,304.5L314.3,308.7L322.7,331.8L336.7,317.2L347.5,314.9L359.5,301.2L362.1,290.8L368.8,286.8L378.1,300.5L390.8,297.7L401.2,301.8L419.1,322.3L424.8,325.9L432.3,324.0L435.4,330.7L447.0,336.2L452.4,326.8L482.3,331.9L481.8,328.4L495.2,320.9L511.1,316.6L511.0,310.6L525.8,302.8L524.2,297.2L544.9,288.2L556.0,287.0L560.5,293.4L580.4,284.5L617.3,293.2L648.4,204.3L647.8,166.2L635.7,165.3L625.2,152.3L608.2,150.0L584.7,160.2L578.5,176.6L536.2,190.8L515.7,186.2L511.2,192.5L498.3,190.5L493.9,200.3L481.8,199.2L478.0,203.4L476.4,218.5L441.8,236.3L425.7,224.0L425.7,207.9L407.5,203.4L426.4,187.7L422.0,174.2L425.3,168.6L442.4,159.4L439.6,152.7L418.6,140.6L393.6,149.1L390.5,158.4L378.3,163.8L367.7,176.3L365.9,173.4L359.1,175.8L349.5,186.4L341.6,184.7L338.1,192.4L329.8,187.7L319.1,192.7L311.5,178.2L306.3,183.1L288.7,185.3L277.2,173.0L255.7,185.7L253.2,193.8L241.5,192.6L235.9,181.9L225.8,180.7L204.7,168.4L205.9,159.0L197.8,160.2L182.5,146.6L142.2,150.7L129.3,143.1L116.8,149.4L104.4,144.8L102.1,151.7L86.2,159.9L95.0,176.3L90.1,186.0L103.1,194.9L98.1,221.0L79.6,232.5L76.2,241.7L65.9,249.6L61.1,245.3L55.2,248.3L38.5,268.0L26.8,274.0Z", "x": 370.0, "y": 247.0}, "PARAÍBA": {"d": "M390.8,152.2L398.1,140.7L408.6,140.0L420.5,132.2L444.1,144.3L446.9,151.0L434.2,156.4L426.5,165.8L430.9,179.3L412.0,195.0L430.2,199.5L430.2,215.6L446.3,227.9L480.9,210.1L482.5,195.0L486.3,190.8L498.4,191.9L502.8,182.1L515.7,184.1L520.2,177.8L540.7,182.4L583.0,168.2L589.2,151.8L612.7,141.6L629.7,143.9L640.2,156.9L652.3,157.8L656.2,121.2L649.9,109.5L639.5,59.0L630.9,62.9L627.3,60.1L622.5,65.2L573.0,55.3L546.3,59.6L533.6,51.5L519.3,54.1L513.1,50.6L512.8,40.9L503.2,41.1L499.6,47.5L493.2,47.0L490.2,55.8L499.1,72.2L491.9,69.0L487.6,79.6L492.7,83.9L492.2,89.8L483.3,100.3L470.6,104.2L467.7,100.8L471.2,91.5L461.2,81.7L449.4,86.6L445.1,79.8L427.0,90.6L421.1,89.2L415.5,77.8L399.1,79.8L401.0,63.3L407.6,61.2L410.8,43.7L430.5,27.9L428.8,18.2L423.3,16.4L401.6,27.2L374.6,31.3L372.4,40.9L338.5,62.3L322.4,60.8L303.8,49.9L306.2,44.4L296.3,46.9L293.3,48.9L298.6,52.9L285.8,79.4L291.3,86.5L276.9,98.5L276.9,106.2L286.0,111.2L284.8,124.1L298.9,133.7L281.7,164.6L293.2,176.9L310.8,174.7L316.0,169.8L323.6,184.3L334.3,179.3L342.6,184.0L346.1,176.3L354.0,178.0L363.6,167.4L370.4,165.0L372.2,167.9L386.2,155.7Z", "x": 495.0, "y": 133.0}, "ALAGOAS": {"d": "M349.7,324.1L342.1,325.6L328.1,340.2L331.5,348.6L343.4,350.6L391.7,378.3L413.2,383.1L440.1,400.8L446.7,399.9L461.2,420.1L473.1,427.2L481.5,426.0L487.2,431.9L488.2,441.2L497.6,440.6L504.8,449.0L517.0,427.1L537.6,409.4L559.6,377.5L569.7,371.4L605.0,331.0L621.0,299.4L585.8,292.9L565.9,301.8L561.4,295.4L550.3,296.6L529.6,305.6L531.2,311.2L516.4,319.0L516.5,325.0L500.6,329.3L487.2,336.8L487.7,340.3L457.8,335.2L452.4,344.6L440.8,339.1L437.7,332.4L430.2,334.3L424.5,330.7L406.6,310.2L396.2,306.1L383.5,308.9L374.2,295.2L367.5,299.2L364.9,309.5L352.9,323.3Z", "x": 473.0, "y": 367.0}};
+function regiaoDe(loja){
+  var cod=String(loja||'').split('-')[0].trim();
+  while(cod.length<3)cod='0'+cod;
+  if(['055','056','057','058','059','064','065','067','068'].indexOf(cod)>-1)return 'PARAÍBA';
+  if(['060','061','062','063','066'].indexOf(cod)>-1)return 'ALAGOAS';
+  var n=parseInt(cod,10);
+  if(!isNaN(n)&&(n<=54||n===71))return 'PERNAMBUCO';
+  return 'OUTRAS';
+}
+/* mapa PE/PB/AL em quebra-cabeça, igual ao painel estático:
+   0–49% vermelho, 50–99% laranja, 100% verde, sem programação translúcido */
+function mapaRegioes(porRegiao){
+  var regs={};(porRegiao||[]).forEach(function(r){regs[r.regiao]=r});
+  function cor(r){
+    if(!r||!r.carregamentos)return '#90909d';
+    if(r.pct>=100)return '#4fca80';
+    if(r.pct>=50)return '#ef993e';
+    return '#ef5f5f';
+  }
+  var paths=['ALAGOAS','PERNAMBUCO','PARAÍBA'].map(function(nome){
+    var r=regs[nome],m=MAP_ESTADOS[nome],sem=!r||!r.carregamentos;
+    return '<path d="'+m.d+'" fill="'+cor(r)+'"'+(sem?' class="sem-prog"':'')+'/>'
+     +'<text class="mn" x="'+m.x+'" y="'+(m.y-16)+'">'+nome+'</text>'
+     +(sem?'<text class="ms" x="'+m.x+'" y="'+(m.y+16)+'">sem programação</text>'
+          :'<text class="mp" x="'+m.x+'" y="'+(m.y+26)+'">'+r.pct+'%</text>');
+  }).join('');
+  var legend=['PERNAMBUCO','PARAÍBA','ALAGOAS','OUTRAS']
+    .filter(function(nome){return regs[nome]&&(nome!=='OUTRAS'||regs[nome].lojas>0)})
+    .map(function(nome){
+      var r=regs[nome],sem=!r.carregamentos;
+      return '<div class="map-item"><span class="map-chip" style="background:'+cor(r)+(sem?';opacity:.5':'')+'"></span>'
+       +'<div><div class="rn">'+nome+'</div><div class="rd">'
+       +(sem?'sem programação':r.liberados+' de '+r.carregamentos+' carregamentos<br>'+r.lojas+' lojas')
+       +'</div></div><div class="rp" style="color:'+cor(r)+'">'+(sem?'—':r.pct+'%')+'</div></div>';
+    }).join('');
+  return '<div class="mapwrap"><svg class="map-svg" viewBox="0 0 680 470" role="img" '
+   +'aria-label="Mapa de Pernambuco, Paraíba e Alagoas com o percentual de carregamentos liberados por região">'
+   +paths+'</svg><div class="map-legend">'+legend+'</div></div>';
+}
+/* carregamento = placa: conjugado (2+ lojas na mesma placa) fica num bloco
+   só em todas as listas da Expedição — "Loja 01 / Loja 02 / Loja 03 - Placa XXX",
+   lojas em ordem de código. Sem placa válida, cada loja é um bloco.
+   Hora finalizada vem SOMENTE da HR FINAL (a maior das lojas); tempo total
+   só com HR INICIAL e HR FINAL lançadas. Status do bloco = status do
+   carregamento (100% liberado / BDV / menos avançado), igual aos KPIs. */
+function agruparCarregamentos(cars){
+  var map={},ordem=[];
+  cars.forEach(function(x,idx){
+    var placaOk=!!x.placa&&x.placa.charAt(0)!=='#';
+    var key=placaOk?'P:'+norm(x.placa):'S:'+idx;
+    var g=map[key];
+    if(!g){g=map[key]={placa:placaOk?x.placa:'',lojas:[],lojasVistas:{},
+      conferentes:{},regioes:{},statuses:{},todasLiberadas:true,
+      data:x.data||'',inis:[],finais:[]};ordem.push(g)}
+    if(norm(x.status_raw)!=='LIBERADO')g.todasLiberadas=false;
+    g.statuses[x.status_raw]=(g.statuses[x.status_raw]||0)+1;
+    var lk=norm(x.loja);
+    if(x.loja&&!g.lojasVistas[lk]){g.lojasVistas[lk]=1;g.lojas.push(x.loja)}
+    if(x.conferente)g.conferentes[x.conferente]=1;
+    g.regioes[regiaoDe(x.loja)]=1;
+    var ini=parseHM(x.hr_inicial),fin=parseHM(x.hr_final);
+    if(ini!=null)g.inis.push(ini);
+    if(fin!=null)g.finais.push(fin);
+  });
+  function codLoja(nome){var m=String(nome||'').match(/^\s*(\d+)/);return m?+m[1]:9999}
+  var ORDER={'AGUARDANDO VEICULO':0,'PARA CONFERIR':1,'EM CONFERENCIA':2,'LIBERADO':3};
+  function ordSt(st){var o=ORDER[norm(st)];return o==null?1:o}
+  return ordem.filter(function(g){return g.lojas.length}).map(function(g){
+    g.lojas.sort(function(a,b){return codLoja(a)-codLoja(b)||a.localeCompare(b)});
+    /* operação vira a meia-noite: horário pequeno junto de horário
+       grande é do dia seguinte */
+    function ajusta(lista){
+      var temGrande=lista.some(function(o){return o>=720});
+      return lista.map(function(v){return v<720&&temGrande?v+1440:v});
+    }
+    var inisAdj=ajusta(g.inis);
+    var iniMin=inisAdj.length?Math.min.apply(null,inisAdj):null;
+    var finsAdj=g.finais.map(function(fin){
+      var a=fin;
+      if(iniMin!=null){while(a<iniMin)a+=1440}
+      else if(fin<720&&g.finais.some(function(o){return o>=720}))a+=1440;
+      return a});
+    var finAdj=finsAdj.length?Math.max.apply(null,finsAdj):null;
+    var tempo=(iniMin!=null&&finAdj!=null&&finAdj-iniMin<=960)?finAdj-iniMin:null;
+    var sts=Object.keys(g.statuses),status;
+    if(g.todasLiberadas)status='LIBERADO';
+    else if(sts.some(function(st){return norm(st)==='BDV'}))status='BDV';
+    else status=sts.slice().sort(function(a,b){return ordSt(a)-ordSt(b)})[0]||'—';
+    return {titulo:g.lojas.join(' / ')+' - Placa '+(g.placa||'—'),
+      lojas:g.lojas,placa:g.placa,conjugado:g.lojas.length>1,
+      conferentes:Object.keys(g.conferentes).join(' / '),
+      regioes:Object.keys(g.regioes).join(' / '),data:g.data,
+      status:status,statuses:g.statuses,todasLiberadas:g.todasLiberadas,
+      iniMin:iniMin,hr_inicial:iniMin==null?'':fmtClock(iniMin%1440),
+      hr_final:finAdj==null?'':fmtClock(finAdj%1440),tempo_min:tempo};
+  });
+}
+/* ---------- popup de chegada (Recebimento FLV e Perecíveis) ----------
+   Mesmo estilo compacto do popup da Expedição e texto no padrão do
+   alerta de chegada do WhatsApp: "🚛 Chegada FLV — FORNECEDOR ·
+   07:10 · STATUS", com placa/motorista quando estão na planilha.
+   Entrada = carro com HR CHEGADA lançada (NO SHOW não conta),
+   detectada comparando a leitura atual com a anterior na mesma
+   sessão. A primeira leitura de cada planilha só semeia a base:
+   quem já estava lá ao abrir o site não sobe popup. O popup fica
+   até fechar no ×, vários empilham sem travar a tela e o mesmo
+   carro/chegada não repete na sessão. Só no modo Ao vivo: leitura
+   que chega no Histórico é absorvida sem popup. */
+var arrivalBaseline={flv:null,pereciveis:null};  /* assinaturas dos que já chegaram */
+var arrivalBaselineDay={flv:'',pereciveis:''};
+var arrivalShown={};    /* chave da chegada -> já subiu popup nesta sessão */
+var arrivalPopups=[];   /* fila de popups de chegada aguardando o × */
+function txtOk(v){
+  v=String(v||'').trim();
+  return (!v||v==='—'||v==='-'||v.charAt(0)==='#')?'':v;
+}
+function assinaturaChegada(c){
+  return {forn:norm(c.fornecedor),placa:norm(txtOk(c.placa)),
+    motorista:norm(txtOk(c.motorista)),rm:norm(txtOk(c.rm)),
+    chegada:fmtClock(parseTimeLoose(c.chegada))};
+}
+function detectarChegadas(id,cars){
+  if(id!=='flv'&&id!=='pereciveis')return;
+  var hoje=todaySP();
+  var atuais=cars.filter(function(c){
+    return parseTimeLoose(c.chegada)!=null&&c.status!=='NO SHOW'});
+  var base=arrivalBaseline[id];
+  /* virada do dia com o site aberto: base nova, sem popup retroativo
+     e sem casar a chegada de hoje com a assinatura de ontem */
+  if(arrivalBaselineDay[id]!==hoje)base=null;
+  arrivalBaseline[id]=atuais.map(assinaturaChegada);
+  arrivalBaselineDay[id]=hoje;
+  if(!base)return;   /* primeira leitura: só semeia, quem já chegou não avisa */
+  var livres=base.slice();
+  atuais.forEach(function(c){
+    var a=assinaturaChegada(c),idx=-1,melhor=-1;
+    for(var i=0;i<livres.length;i++){
+      var b=livres[i],score=-99;
+      var mesmaPlaca=!!(a.placa&&b.placa&&a.placa===b.placa);
+      if(a.forn===b.forn||mesmaPlaca){
+        score=0;
+        if(a.forn===b.forn)score+=4;
+        if(mesmaPlaca)score+=6;
+        if(a.motorista&&a.motorista===b.motorista)score+=2;
+        if(a.rm&&a.rm===b.rm)score+=1;
+        if(a.chegada===b.chegada)score+=1;
+        /* placa diferente dos dois lados = outro carro do mesmo
+           fornecedor; exceção: mesmo motorista e mesma hora de
+           chegada é correção de placa do mesmo carro */
+        if(a.placa&&b.placa&&!mesmaPlaca){
+          score-=10;
+          if(a.forn===b.forn&&a.motorista&&a.motorista===b.motorista
+            &&a.chegada===b.chegada)score+=10;
+        }
+      }
+      if(score>melhor){melhor=score;idx=i}
+    }
+    if(idx>-1&&melhor>=4){livres.splice(idx,1);return}   /* já estava na leitura anterior */
+    var key=id+'|'+hoje+'|'+a.forn+'|'+a.placa+'|'+a.motorista+'|'+a.chegada;
+    if(arrivalShown[key])return;   /* mesmo carro/chegada não repete na sessão */
+    arrivalShown[key]=1;
+    if(isHist())return;            /* histórico: absorve sem popup */
+    arrivalPopups.push({key:key,id:id,fornecedor:resumo(c.fornecedor),
+      chegada:a.chegada,status:c.status||'SEM STATUS',
+      placa:txtOk(c.placa).toUpperCase(),motorista:txtOk(c.motorista)});
+  });
+}
+
+/* ---------- popup de tempo estourado (Expedição) ----------
+   Conferente pegou o carregamento e ainda não chegou em BDV/LIBERADO:
+   single loja (1 loja na placa) estoura ao passar de 01:00; conjugado
+   (2+ lojas na mesma placa) ao passar de 01:30. O cronômetro começa na
+   HR INICIAL da planilha (a menor das lojas da placa, via
+   agruparCarregamentos); sem HR INICIAL, não cronometra. Só conta
+   carregamento EM CONFERÊNCIA / PARA CONFERIR / AGUARDANDO com
+   conferente lançado. O aviso repete de hora em hora até entregar:
+   single nos marcos 01:00, 02:00, 03:00...; conjugado em 01:30,
+   02:30, 03:30... Fechar no X dispensa só o aviso daquele marco;
+   no marco seguinte o popup sobe de novo. Some de vez quando o
+   carregamento chega em BDV/LIBERADO. */
+var alertDismissed={};   /* chave do carregamento -> marco dispensado (min, só nesta sessão) */
+function alertasTempoExpedicao(){
+  if(isHist())return [];   /* histórico: sem popup de tempo estourado */
+  var d=expData();if(!d||!d.cars)return [];
+  var nowM=nowMinSP(),out=[];
+  agruparCarregamentos(d.cars).forEach(function(g){
+    var st=norm(g.status);
+    if(st!=='EM CONFERENCIA'&&st!=='PARA CONFERIR'
+      &&st!=='AGUARDANDO VEICULO'&&st!=='AGUARDANDO')return;
+    if(!g.conferentes)return;          /* ninguém pegou: sem popup */
+    if(g.iniMin==null)return;          /* sem HR INICIAL: não cronometra */
+    var iniClock=((g.iniMin%1440)+1440)%1440;
+    var elapsed=nowM-iniClock;
+    if(elapsed<0)elapsed+=1440;        /* operação vira a meia-noite */
+    if(elapsed>960)return;             /* HR INICIAL no futuro ou operação antiga */
+    var limite=g.conjugado?90:60;
+    if(elapsed<=limite)return;
+    /* marco atual: limite + 1h a cada hora cheia passada dele
+       (single 60,120,180...; conjugado 90,150,210...) */
+    var marco=limite+60*Math.floor((elapsed-limite-1)/60);
+    out.push({key:(d.data||g.data)+'|'+(g.placa||g.titulo),
+      conferente:g.conferentes,lojas:g.lojas,placa:g.placa,
+      conjugado:g.conjugado,marco:marco,elapsed:elapsed,
+      hr_inicial:g.hr_inicial});
+  });
+  out.sort(function(a,b){return b.elapsed-a.elapsed});
+  return out;
+}
+/* pilha única de popups: chegadas do Recebimento (qualquer tela, só
+   ao vivo, mais nova no topo) + tempo estourado da Expedição (só na
+   tela da Expedição, como antes). No Histórico, nenhum popup: os de
+   chegada ficam guardados na fila e voltam ao retornar ao Ao vivo. */
+var popupSig='';
+function chegadaPopupHtml(a){
+  var rotulo=(a.id==='flv'?'Chegada FLV':'Chegada Perecíveis');
+  var extra='';
+  if(a.placa)extra+='<span>Placa: <b>'+esc(a.placa)+'</b></span>';
+  if(a.motorista)extra+='<span>Motorista: <b>'+esc(a.motorista)+'</b></span>';
+  return '<article class="time-alert arrival" role="alert" aria-label="'
+   +esc(rotulo)+': '+esc(a.fornecedor)+' às '+esc(a.chegada)+', '+esc(a.status)+'">'
+   +'<div class="time-alert-head"><span class="time-alert-tag">🚛 '+esc(rotulo)+'</span>'
+   +'<span class="time-alert-kind">'+esc(a.status)+'</span>'
+   +'<button class="time-alert-close" data-dismiss-arrival="'+esc(a.key)+'" '
+   +'aria-label="Fechar aviso de chegada de '+esc(a.fornecedor)+'">×</button></div>'
+   +'<p><b>'+esc(a.fornecedor)+'</b> · '+esc(a.chegada)+' · '+esc(a.status)+'</p>'
+   +(extra?'<div class="elapsed">'+extra+'</div>':'')
+   +'</article>';
+}
+function tempoPopupHtml(a){
+  var carregamento=a.conjugado
+    ?a.lojas.join(' / ')+' - Placa '+(a.placa||'—')
+    :a.lojas[0];
+  return '<article class="time-alert" role="alert" aria-label="Tempo estourado: '
+   +esc(a.conferente)+', '+esc(carregamento)+'">'
+   +'<div class="time-alert-head"><span class="time-alert-tag">🚨 Tempo estourado</span>'
+   +'<span class="time-alert-kind">'+(a.conjugado?'Conjugado':'Single loja')+'</span>'
+   +'<button class="time-alert-close" data-dismiss-alert="'+esc(a.key)+'" '
+   +'data-dismiss-marco="'+a.marco+'" '
+   +'aria-label="Dispensar alerta de '+esc(a.conferente)+'">×</button></div>'
+   +'<p>Conferente: <b>&quot;'+esc(a.conferente)+'&quot;</b></p>'
+   +'<p>Carregamento <b>&quot;'+esc(carregamento)+'&quot;</b></p>'
+   +'<p class="over">🚨 Passou '+fmtClock(a.marco)+' hora.</p>'
+   +'<div class="elapsed"><span>Tempo decorrido: <b data-elapsed-key="'+esc(a.key)+'">'
+   +fmtClock(a.elapsed)+'</b></span>'
+   +(a.hr_inicial?'<span>Início (HR INICIAL): <b>'+esc(a.hr_inicial)+'</b></span>':'')
+   +'</div></article>';
+}
+function renderPopups(){
+  var stack=document.getElementById('alert-stack');if(!stack)return;
+  var chegadas=isHist()?[]:arrivalPopups.slice().reverse();
+  var visible=[];
+  if(state.screen==='expedicao'&&!isHist()){
+    var overdue=alertasTempoExpedicao();
+    /* carregamento que saiu do estouro (BDV/LIBERADO) limpa a dispensa:
+       se estourar de novo, o popup volta a subir */
+    var overdueKeys={};
+    overdue.forEach(function(a){overdueKeys[a.key]=1});
+    Object.keys(alertDismissed).forEach(function(k){
+      if(!overdueKeys[k])delete alertDismissed[k]});
+    /* dispensado no X some só até o próximo marco: quando o marco
+       avança (mais 1h sem entregar), o popup volta a subir */
+    visible=overdue.filter(function(a){
+      return !(alertDismissed[a.key]>=a.marco)});
+  }
+  /* marco na assinatura: ao virar a hora do marco, remonta o popup
+     (texto "Passou HH:MM hora." novo + animação de entrada) */
+  var sig=chegadas.map(function(a){return 'C:'+a.key}).join('\n')
+    +'||'+visible.map(function(a){return a.key+'@'+a.marco}).join('\n');
+  if(sig===popupSig){
+    /* mesmos popups: só atualiza o tempo decorrido, sem remontar
+       (não rouba o foco do botão fechar a cada checagem) */
+    var byKey={};
+    visible.forEach(function(a){byKey[a.key]=a});
+    stack.querySelectorAll('[data-elapsed-key]').forEach(function(el){
+      var a=byKey[el.getAttribute('data-elapsed-key')];
+      if(a)el.textContent=fmtClock(a.elapsed)});
+    return;
+  }
+  popupSig=sig;
+  stack.innerHTML=chegadas.map(chegadaPopupHtml).join('')
+    +visible.map(tempoPopupHtml).join('');
+  stack.querySelectorAll('[data-dismiss-arrival]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var k=b.getAttribute('data-dismiss-arrival');
+      arrivalPopups=arrivalPopups.filter(function(a){return a.key!==k});
+      renderPopups();
+    })});
+  stack.querySelectorAll('[data-dismiss-alert]').forEach(function(b){
+    b.addEventListener('click',function(){
+      alertDismissed[b.getAttribute('data-dismiss-alert')]
+        =+b.getAttribute('data-dismiss-marco');
+      renderPopups();
+    })});
+}
+/* Tabela compacta POR CONFERENTE, igual ao painel estático do WhatsApp:
+   CONFERENTE | CARREG. | LOJAS | LIBERADOS | BDV | PENDENTES, medalhas
+   1/2/3 ao lado do nome, linha SEM CONFERENTE (se houver) e TOTAL no fim.
+   O TOTAL do dia segue o estático: carregamentos = placas distintas do
+   dia, liberados/BDV/pendentes = carregamentos por status (não é a soma
+   da coluna, pois uma placa pode aparecer em dois conferentes). */
+function tabelaConferentesExp(rows,total){
+  var medals=['g','s','b'];
+  function num(v,cls){return '<td class="'+(v?cls:'zero')+'">'+v+'</td>'}
+  function linha(x,i){
+    var sem=x.conferente==='SEM CONFERENTE';
+    return '<tr'+(sem?' class="sem"':'')+'><td class="conf-name"><span class="conf-who">'
+     +(i<3&&!sem?'<span class="medal '+medals[i]+'">'+(i+1)+'</span>':'')
+     +'<span class="nm">'+esc(x.conferente)+'</span></span></td>'
+     +num(x.carregamentos,'')+num(x.lojas,'')
+     +num(x.liberados,'v-lib')+num(x.bdv,'v-bdv')+num(x.pendentes,'v-pend')
+     +'</tr>';
+  }
+  return '<table class="conf-table"><colgroup><col class="c-name">'
+   +'<col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>'
+   +'<thead><tr><th>Conferente</th><th>Carreg.</th><th>Lojas</th>'
+   +'<th><span class="lbl-full">Liberados</span><span class="lbl-short">Liber.</span></th><th>BDV</th>'
+   +'<th><span class="lbl-full">Pendentes</span><span class="lbl-short">Pend.</span></th>'
+   +'</tr></thead>'
+   +'<tbody>'+rows.map(linha).join('')+'</tbody>'
+   +'<tfoot><tr><td class="conf-name">Total</td><td>'+total.carregamentos+'</td><td>'+total.lojas+'</td>'
+   +'<td>'+total.liberados+'</td><td>'+total.bdv+'</td><td>'+total.pendentes+'</td>'
+   +'</tr></tfoot></table>';
+}
+function totalConferentesExp(d){
+  return {carregamentos:d.total_carregamentos,lojas:d.total_lojas,
+    liberados:d.carr_liberado,bdv:d.counts_carr['BDV']||0,pendentes:d.carr_pendentes};
+}
+function renderExpedicao(){
+  if(liveGate('expedicao'))return;
+  var dd=dataset('expedicao'),d=dd.exp,c=d.counts_carr;
+  var pct=d.total_carregamentos?Math.round((c['LIBERADO']||0)/d.total_carregamentos*100):0;
+  var html=topbar('expedicao','<b>'+d.total_lojas+' lojas</b> em '+d.total_carregamentos+' carregamentos · operação de '+esc(d.data)+'.');
+  if(liveErr.expedicao)html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr.expedicao)+' Mostrando a leitura das '+clockSP(dd.at)+'.</div><button data-retry="expedicao">Tentar de novo</button></div>';
+  if(!d.total_lojas)html+='<div class="notice"><b>Sem programação'+(isHist()?' neste dia':'')+'.</b> Nenhuma loja lançada para a operação de '+esc(d.data)+(isHist()?' na cópia guardada nem na planilha.':' na planilha até agora. A operação começa às 14:00.')+'</div>';
+  html+=kpis([['Carregamentos',d.total_carregamentos],['Total de Lojas',d.total_lojas],
+    ['Liberados',c['LIBERADO']||0,'green'],['Em Conferência',c['EM CONFERÊNCIA']||0],
+    ['Pendentes',d.carr_pendentes,d.carr_pendentes?'red':'white','Para conferir / aguardando'],
+    ['BDV',c['BDV']||0,'purple','Carregamentos']]);
+  var mainCol='<div class="stack">';
+  var barStatuses=['LIBERADO','BDV','EM CONFERÊNCIA','PARA CONFERIR','AGUARDANDO VEÍCULO'];
+  mainCol+='<div class="grid2"><section class="panel"><h2>Carregamentos <span>por status</span></h2>'
+    +bars(barStatuses.map(function(s){return[s,c[s]||0]}))
+    +'</section><section class="panel"><h2>% <span>Liberado</span></h2>'
+    +ring(pct,'liberados','<b>'+(c['LIBERADO']||0)+' de '+d.total_carregamentos+' carregamentos liberados</b>',true)
+    +'</section></div>';
+  mainCol+='<section class="panel"><h2>Liberado <span>por região</span></h2>'
+    +mapaRegioes(d.por_regiao)+'</section>';
+  var conf=d.por_conferente.slice().sort(function(a,b){
+    var as=a.conferente==='SEM CONFERENTE'?1:0,bs=b.conferente==='SEM CONFERENTE'?1:0;
+    return as-bs||b.carregamentos-a.carregamentos||b.lojas-a.lojas||a.conferente.localeCompare(b.conferente)});
+  var ativos=conf.filter(function(x){return x.conferente!=='SEM CONFERENTE'}).length;
+  mainCol+='<section class="panel"><h2>Por Conferente <span>'+ativos+' ativos</span></h2>'
+    +(conf.length?tabelaConferentesExp(conf,totalConferentesExp(d))
+      :'<div class="empty">Nenhum conferente lançado ainda.</div>')
+    +'</section></div>';
+  html+=mainCol;
+  var statuses=['LIBERADO','EM CONFERÊNCIA','PARA CONFERIR','AGUARDANDO VEÍCULO','BDV']
+    .filter(function(s){return (d.counts[s]||0)>0});
+  /* um bloco por carregamento: conjugado junto, no mesmo bloco */
+  var grupos=agruparCarregamentos(d.cars),qExp=norm(state.q);
+  var rows=grupos.filter(function(g){
+    if(state.filter!=='TODOS'&&!Object.keys(g.statuses).some(function(s){return norm(s)===norm(state.filter)}))return false;
+    if(!qExp)return true;
+    return norm(g.titulo).indexOf(qExp)>-1||norm(g.placa).indexOf(qExp)>-1
+      ||norm(g.conferentes).indexOf(qExp)>-1
+      ||Object.keys(g.statuses).some(function(s){return norm(s).indexOf(qExp)>-1});
+  });
+  html+='<section class="panel"><h2>Carregamentos <span>da expedição</span></h2>'
+   +tools(statuses,'Buscar loja, placa ou conferente…')
+   +'<p class="count">Mostrando '+rows.length+' de '+grupos.length+' carregamentos · '+d.cars.length+' lojas · operação de '+esc(d.data)+' · '+leituraTxt(dd)+'</p>'
+   +(rows.length?'<div class="rows">'+rows.map(function(g){
+      var sts=Object.keys(g.statuses);
+      var pills=sts.length>1
+        ?sts.map(function(s){return '<span class="pill '+pillClass(s)+'">'+esc(s)+' ×'+g.statuses[s]+'</span>'}).join('')
+        :'<span class="pill '+pillClass(g.status)+'">'+esc(g.status)+'</span>';
+      var finTxt=g.hr_final?' · Finalizado às '+esc(g.hr_final)
+        :(g.todasLiberadas?' · sem hora final lançada':'');
+      return '<div class="row"><div><div class="name">'+esc(g.titulo)+'</div>'
+       +'<div class="meta">'+esc(g.regioes)
+       +(g.conjugado?' · Conjugado '+g.lojas.length+' lojas':'')+finTxt+'</div></div>'
+       +'<div class="meta">Conferente<br><b>'+esc(g.conferentes||'—')+'</b></div>'
+       +'<div class="meta">'+esc(g.data)+'</div>'
+       +'<div style="display:flex;flex-wrap:wrap;gap:6px">'+pills+'</div></div>'}).join('')+'</div>'
+     :'<div class="empty">Nenhum carregamento encontrado com esse filtro.</div>')
+   +'</section>'+footerTxt(dd,'operação de '+esc(d.data));
+  app.innerHTML=html;
+  bindTools();
+}
+
+
+/* ---------- subtemas: tempos e produtividade ---------- */
+function liveGate(id,title){
+  if(dataset(id))return false;
+  app.innerHTML=topbar(id,isHist()?'Buscando o histórico guardado…':'Lendo a planilha…',title)
+   +(liveErr[id]
+     ?'<div class="alert"><div><b>Erro de leitura.</b> '+esc(liveErr[id])
+       +(isHist()?' E não achei cópia guardada de '+selDate+'.':'')
+       +'</div><button data-retry="'+id+'">Tentar de novo</button></div>'
+     :'<section class="panel"><div class="loading"><div class="spin"></div>'
+       +(isHist()?'Buscando a cópia guardada de '+selDate+'…':'Buscando o último preenchimento da planilha…')
+       +'</div></section>');
+  bindTools();return true;
+}
+function sortChips(attr,opts,cur){
+  return opts.map(function(o){return '<button class="chip'+(cur===o[0]?' active':'')+'" data-'+attr+'="'+o[0]+'">'+o[1]+'</button>'}).join('');
+}
+function renderTempos(id){
+  var isExp=(id==='expedicao');
+  var title=isExp?'Liberados e seus Tempos':'Fornecedores Recebidos e seus Tempos';
+  if(liveGate(id,title))return;
+  var html=topbar(id,'<b>'+esc(SHEETS[id].label)+'</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),title);
+  html+='<button class="backlink" data-geral="1">← Tela geral</button>';
+  if(isExp){
+    var dd=dataset('expedicao'),d=dd.exp,f=d.funil||{};
+    if(liveErr.expedicao)html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr.expedicao)+' Mostrando a leitura das '+clockSP(dd.at)+'.</div><button data-retry="expedicao">Tentar de novo</button></div>';
+    /* agrupado por carregamento (placa) via agruparCarregamentos: conjugado
+       no mesmo bloco. Só entra carregamento com 100% das lojas liberadas;
+       sem HR FINAL lançada, mostra "sem hora final lançada" e NÃO calcula
+       tempo — a HR INICIAL aparece separada, rotulada como início. */
+    var grupos=agruparCarregamentos(d.cars).filter(function(g){return g.todasLiberadas});
+    var totalLojasLib=grupos.reduce(function(a,g){return a+g.lojas.length},0);
+    var conjugados=grupos.filter(function(g){return g.conjugado}).length;
+    var temposLib=grupos.map(function(g){return g.tempo_min}).filter(function(v){return v!=null});
+    var semHoraFinal=grupos.filter(function(g){return !g.hr_final}).length;
+    html+=kpis([['Carregamentos Liberados',grupos.length,'green'],['Lojas Liberadas',totalLojasLib,'green'],
+      ['Tempo Médio até Liberar',temposLib.length?fmtDur(avg(temposLib)):'—','white',temposLib.length?temposLib.length+' com início e hora final lançados':'sem hora final lançada'],
+      ['Em Conferência',d.counts_carr['EM CONFERÊNCIA']||0],['BDV',d.counts_carr['BDV']||0,'purple','média '+(f.bdv_media_min!=null?fmtDur(f.bdv_media_min):'—')]]);
+    var q=norm(state.q);
+    var rows=grupos.filter(function(g){return !q||norm(g.titulo).indexOf(q)>-1||norm(g.placa).indexOf(q)>-1||norm(g.conferentes).indexOf(q)>-1});
+    rows.sort(function(a,b){
+      if(state.sortTempos==='menor')return (a.tempo_min==null?1e9:a.tempo_min)-(b.tempo_min==null?1e9:b.tempo_min);
+      if(state.sortTempos==='chegada')return (a.iniMin==null?1e9:a.iniMin)-(b.iniMin==null?1e9:b.iniMin);
+      return (b.tempo_min==null?-1:b.tempo_min)-(a.tempo_min==null?-1:a.tempo_min);
+    });
+    html+='<section class="panel"><h2>Carregamentos <span>Liberados</span>'
+     +(conjugados?'<span class="hint">'+conjugados+' conjugado'+(conjugados===1?'':'s')+'</span>':'')+'</h2>'
+     +'<div class="tools"><input id="q" type="search" placeholder="Buscar loja, placa ou conferente…" value="'+esc(state.q)+'" aria-label="Buscar">'
+     +sortChips('sort-tempos',[['maior','Maior tempo'],['menor','Menor tempo'],['chegada','Início']],state.sortTempos)+'</div>'
+     +'<p class="count">Mostrando '+rows.length+' de '+grupos.length+' carregamentos liberados · '+totalLojasLib+' lojas'
+     +(semHoraFinal?' · '+semHoraFinal+' sem hora final lançada':'')
+     +' · operação de '+esc(d.data)+' · '+leituraTxt(dd)+'</p>'
+     +(rows.length?'<div class="rows">'+rows.map(function(g){
+        var finTxt=g.hr_final?'Finalizado às <b>'+esc(g.hr_final)+'</b>':'sem hora final lançada';
+        var iniTxt=g.hr_inicial?'Início <b>'+esc(g.hr_inicial)+'</b>':'sem hora inicial lançada';
+        return '<div class="row row-tempos row-carr"><div><div class="name">'+esc(g.titulo)+'</div>'
+         +'<div class="meta">'+(g.conjugado?'Conjugado · '+g.lojas.length+' lojas · ':'')+esc(g.regioes)+' · '+esc(g.conferentes||'Sem conferente')+'</div>'
+         +'<div class="fin">'+iniTxt+' · '+finTxt+'</div></div>'
+         +'<div class="meta">Início<br>'+(g.hr_inicial?'<b>'+esc(g.hr_inicial)+'</b>':'sem hora inicial lançada')+'</div>'
+         +'<div class="meta">Finalizado<br>'+(g.hr_final?'<b>'+esc(g.hr_final)+'</b>':'sem hora final lançada')+'</div>'
+         +'<div class="tempo">'+(g.tempo_min==null?'—':fmtDur(g.tempo_min))+'</div><div><span class="pill green">Liberado</span></div></div>'}).join('')+'</div>'
+       :'<div class="empty">Nenhum carregamento liberado encontrado.</div>')
+     +'</section>'+footerTxt(dd,'operação de '+esc(d.data));
+    app.innerHTML=html;bindTools();return;
+  }
+  var dd=dataset(id),cars=dd.cars;
+  if(liveErr[id])html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr[id])+' Mostrando a leitura das '+clockSP(dd.at)+'.</div><button data-retry="'+id+'">Tentar de novo</button></div>';
+  var rec=cars.filter(function(x){return x.status==='FINALIZADA'||x.status==='DEVOLVIDO'})
+    .map(function(x){var ch=parseHM(x.chegada),te=parseHM(x.termo);
+      return{car:x,tempo:(ch!=null&&te!=null&&te>=ch)?te-ch:null}});
+  var comTempo=rec.filter(function(r){return r.tempo!=null});
+  var media=avg(comTempo.map(function(r){return r.tempo}));
+  var ordenado=comTempo.slice().sort(function(a,b){return a.tempo-b.tempo});
+  html+=kpis([['Fornecedores Recebidos',rec.length,'green','Finalizada + devolvido'],
+    ['Tempo Médio',media==null?'—':fmtDur(media)],
+    ['Mais Rápido',ordenado.length?fmtDur(ordenado[0].tempo):'—','green',ordenado.length?esc(resumo(ordenado[0].car.fornecedor)):''],
+    ['Mais Demorado',ordenado.length?fmtDur(ordenado[ordenado.length-1].tempo):'—','red',ordenado.length?esc(resumo(ordenado[ordenado.length-1].car.fornecedor)):'']]);
+  var q2=norm(state.q);
+  var rows2=rec.filter(function(r){return !q2||norm(r.car.fornecedor).indexOf(q2)>-1||norm(r.car.placa).indexOf(q2)>-1||norm(r.car.conferente).indexOf(q2)>-1});
+  rows2.sort(function(a,b){
+    if(state.sortTempos==='menor')return (a.tempo==null?1e9:a.tempo)-(b.tempo==null?1e9:b.tempo);
+    if(state.sortTempos==='chegada')return (parseHM(a.car.chegada)==null?1e9:parseHM(a.car.chegada))-(parseHM(b.car.chegada)==null?1e9:parseHM(b.car.chegada));
+    return (b.tempo==null?-1:b.tempo)-(a.tempo==null?-1:a.tempo);
+  });
+  html+='<section class="panel"><h2>Recebidos <span>com seus tempos</span></h2>'
+   +'<div class="tools"><input id="q" type="search" placeholder="Buscar fornecedor, placa ou conferente…" value="'+esc(state.q)+'" aria-label="Buscar">'
+   +sortChips('sort-tempos',[['maior','Maior tempo'],['menor','Menor tempo'],['chegada','Chegada']],state.sortTempos)+'</div>'
+   +'<p class="count">Mostrando '+rows2.length+' de '+rec.length+' recebidos · '+leituraTxt(dd)+'</p>'
+   +(rows2.length?'<div class="rows">'+rows2.map(function(r){var x=r.car;
+      return '<div class="row row-tempos"><div><div class="name">'+esc(x.fornecedor)+'</div><div class="meta">'
+       +esc(x.placa||'Sem placa')+(x.conferente?' · '+esc(x.conferente):'')+(x.doca?' · Doca '+esc(x.doca):'')+'</div></div>'
+       +'<div class="meta">Chegada<br><b>'+esc(x.chegada||'—')+'</b></div>'
+       +'<div class="meta">Termo<br><b>'+esc(x.termo||'—')+'</b></div>'
+       +'<div class="tempo">'+(r.tempo==null?'—':fmtDur(r.tempo))+'</div>'
+       +'<div><span class="pill '+pillClass(x.status)+'">'+esc(x.status)+'</span></div></div>'}).join('')+'</div>'
+     :'<div class="empty">Nenhum fornecedor recebido '+(isHist()?'neste dia':'ainda')+'.</div>')
+   +'</section>'+footerTxt(dd);
+  app.innerHTML=html;bindTools();
+}
+function renderProdutividade(id){
+  var isExp=(id==='expedicao'),title='Produtividade dos Conferentes';
+  if(liveGate(id,title))return;
+  var html=topbar(id,'<b>'+esc(SHEETS[id].label)+'</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),title);
+  html+='<button class="backlink" data-geral="1">← Tela geral</button>';
+  var medals=['g','s','b'],q=norm(state.q);
+  if(isExp){
+    var dd=dataset('expedicao'),d=dd.exp;
+    if(liveErr.expedicao)html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr.expedicao)+' Mostrando a leitura das '+clockSP(dd.at)+'.</div><button data-retry="expedicao">Tentar de novo</button></div>';
+    var conf=d.por_conferente.filter(function(x){return x.conferente!=='SEM CONFERENTE'});
+    var sem=d.por_conferente.filter(function(x){return x.conferente==='SEM CONFERENTE'})[0];
+    var totCarr=conf.reduce(function(a,x){return a+x.carregamentos},0);
+    var totLib=conf.reduce(function(a,x){return a+x.liberados},0);
+    var lider=conf.slice().sort(function(a,b){return b.carregamentos-a.carregamentos})[0];
+    html+=kpis([['Conferentes Ativos',conf.length],['Carregamentos',totCarr],['Liberados',totLib,'green'],
+      ['Líder',lider?esc(lider.conferente):'—','white',lider?lider.carregamentos+' carregamentos':'']]);
+    var rows=conf.filter(function(x){return !q||norm(x.conferente).indexOf(q)>-1});
+    rows.sort(function(a,b){
+      if(state.sortProd==='liberados')return b.liberados-a.liberados||b.carregamentos-a.carregamentos;
+      if(state.sortProd==='lojas')return b.lojas-a.lojas||b.carregamentos-a.carregamentos;
+      return b.carregamentos-a.carregamentos||b.lojas-a.lojas});
+    html+='<section class="panel"><h2>Todos os <span>Conferentes</span></h2>'
+     +'<div class="tools"><input id="q" type="search" placeholder="Buscar conferente…" value="'+esc(state.q)+'" aria-label="Buscar">'
+     +sortChips('sort-prod',[['producao','Carregamentos'],['liberados','Liberados'],['lojas','Lojas']],state.sortProd)+'</div>'
+     +'<p class="count">Mostrando '+rows.length+' de '+conf.length+' conferentes · operação de '+esc(d.data)+' · '+leituraTxt(dd)+'</p>'
+     +(function(){
+        /* mesma tabela compacta do painel estático; SEM CONFERENTE entra
+           como linha e o TOTAL é o do dia (com busca, soma os mostrados) */
+        var semRow=(sem&&(!q||norm(sem.conferente).indexOf(q)>-1))?[sem]:[];
+        if(!rows.length&&!semRow.length)return '<div class="empty">Nenhum conferente encontrado.</div>';
+        var shown=rows.concat(semRow);
+        var total=q?{carregamentos:shown.reduce(function(a,x){return a+x.carregamentos},0),
+            lojas:shown.reduce(function(a,x){return a+x.lojas},0),
+            liberados:shown.reduce(function(a,x){return a+x.liberados},0),
+            bdv:shown.reduce(function(a,x){return a+x.bdv},0),
+            pendentes:shown.reduce(function(a,x){return a+x.pendentes},0)}
+          :totalConferentesExp(d);
+        return tabelaConferentesExp(shown,total);
+      })()
+     +'</section>'+footerTxt(dd,'operação de '+esc(d.data));
+    app.innerHTML=html;bindTools();return;
+  }
+  var dd=dataset(id),c=compute(dd.cars,refMinFor(dd.cars)),prod=c.produtividade;
+  if(liveErr[id])html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr[id])+' Mostrando a leitura das '+clockSP(dd.at)+'.</div><button data-retry="'+id+'">Tentar de novo</button></div>';
+  var totProd=prod.reduce(function(a,p){return a+p.producao},0);
+  var totFin=prod.reduce(function(a,p){return a+p.finalizada},0);
+  var lider2=prod[0];
+  html+=kpis([['Conferentes',prod.length],['Carros Concluídos',totProd,'green'],['Finalizadas',totFin,'green'],
+    ['Líder',lider2?esc(lider2.conferente):'—','white',lider2?lider2.producao+' carros concluídos':'']]);
+  var rows2=prod.filter(function(p){return !q||norm(p.conferente).indexOf(q)>-1});
+  rows2=rows2.slice().sort(function(a,b){
+    if(state.sortProd==='finalizadas')return b.finalizada-a.finalizada||b.producao-a.producao;
+    if(state.sortProd==='processo')return b.em_processo-a.em_processo||b.producao-a.producao;
+    return b.producao-a.producao||b.finalizada-a.finalizada});
+  html+='<section class="panel"><h2>Todos os <span>Conferentes</span></h2>'
+   +'<div class="tools"><input id="q" type="search" placeholder="Buscar conferente…" value="'+esc(state.q)+'" aria-label="Buscar">'
+   +sortChips('sort-prod',[['producao','Produção'],['finalizadas','Finalizadas'],['processo','Em processo']],state.sortProd)+'</div>'
+   +'<p class="count">Mostrando '+rows2.length+' de '+prod.length+' conferentes · '+leituraTxt(dd)+'</p>'
+   +(rows2.length?'<div class="rows">'+rows2.map(function(p,i){
+      var part=totProd?Math.round(p.producao/totProd*100):0;
+      return '<div class="row row-prod"><div>'+(i<3&&p.producao>0?'<span class="medal '+medals[i]+'" style="width:36px;height:36px;font-size:17px">'+(i+1)+'</span>':'<span class="num" style="color:var(--muted)">'+(i+1)+'</span>')+'</div>'
+       +'<div><div class="name">'+esc(p.conferente)+'</div><div class="partbar"><i style="width:'+part+'%"></i></div></div>'
+       +'<div class="num" style="color:var(--yellow)">'+p.producao+'<small>Concluídos</small></div>'
+       +'<div class="num hide-m" style="color:#39e58c">'+p.finalizada+'<small>Finalizadas</small></div>'
+       +'<div class="num hide-m">'+p.devolvido+'<small>Devolvidos</small></div>'
+       +'<div class="num hide-m">'+p.em_processo+'<small>Em processo</small></div>'
+       +'<div class="num" style="color:var(--yellow)">'+part+'%<small>Participação</small></div></div>'}).join('')+'</div>'
+     :'<div class="empty">Nenhum conferente na planilha '+(isHist()?'neste dia':'ainda')+'.</div>')
+   +(c.semConferente?'<div class="meta-line" style="margin-top:12px">Carros sem conferente: <b>'+c.semConferente+'</b>.</div>':'')
+   +'</section>'+footerTxt(dd);
+  app.innerHTML=html;bindTools();
+}
+
+/* ---------- navegação / ciclo ---------- */
+var NAV_ICONS={
+ flv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 4 13c0-5 4.5-9 16-9 0 11.5-4 16-9 16Z"/><path d="M4 21c3.5-6 7.5-9.5 12-12"/></svg>',
+ pereciveis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7l14 10M19 7L5 17M12 3l-2 2.5M12 3l2 2.5M12 21l-2-2.5M12 21l2-2.5"/></svg>',
+ expedicao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/><path d="M8.3 18h6.9"/></svg>'
+};
+function renderNav(){
+  nav.innerHTML=Object.keys(SHEETS).map(function(id){
+    var s=SHEETS[id],small;
+    var diaHist=isHist()?histDays[isoFromDateStr(selDate)]:null;
+    if(loading[id])small='atualizando…';
+    else if(diaHist&&diaHist.status==='loading')small='buscando histórico…';
+    else if(isHist())small='histórico · '+selDate.slice(0,5);
+    else if(live[id])small='ao vivo · '+clockSP(live[id].at);
+    else if(liveErr[id])small='erro de leitura';
+    else small='ao vivo';
+    var open=(state.screen===id);
+    var temposFull=(id==='expedicao'?'Lojas/carregamentos liberados com seus tempos':'Fornecedores recebidos com seus tempos');
+    var temposShort=(id==='expedicao'?'Liberados · tempos':'Recebidos · tempos');
+    function sub(view,full,short){
+      return '<button class="sub'+(open&&state.view===view?' active':'')+'" data-screen="'+id+'" data-view="'+view+'" aria-current="'+(open&&state.view===view)+'">'
+       +'<span class="lbl-full">'+full+'</span><span class="lbl-short">'+short+'</span></button>';
+    }
+    return '<div class="nav-group'+(open?' open':'')+'">'
+     +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
+     +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span>'+esc(s.label)+'<small>'+small+'</small></span></span></button>'
+     +sub('tempos',temposFull,temposShort)
+     +sub('produtividade','Produtividade','Produtividade')
+     +'</div>'}).join('');
+  nav.querySelectorAll('[data-screen]').forEach(function(b){b.addEventListener('click',function(){
+    state.screen=b.dataset.screen;state.view=b.dataset.view||'geral';state.q='';state.filter='TODOS';render();window.scrollTo(0,0);
+    if(!isHist()||!live[state.screen])fetchSheet(state.screen);
+  })});
+}
+/* ---------- calendário de histórico ---------- */
+var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho',
+  'Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var availCache={sig:'',set:{}};
+/* dias com ponto verde no calendário: datas com cópia guardada
+   (historico/index.json) e dias que ainda têm linhas nas planilhas */
+function datasComDados(){
+  var sig=histIndex.sig+'|'+Object.keys(SHEETS).map(function(id){
+    return live[id]?live[id].at.getTime():0}).join('|');
+  if(availCache.sig===sig)return availCache.set;
+  var set={},anoAtual=+spParts(new Date()).year;
+  Object.keys(histIndex.datas).forEach(function(k){set[k]=1});
+  Object.keys(SHEETS).forEach(function(id){
+    var rows=(live[id]&&live[id].rows)||[];
+    for(var i=1;i<rows.length;i++){
+      var ds=parseDateStr(cell(rows[i],0));if(!ds)continue;
+      var k=dateKeyFromStr(ds);
+      if(Math.floor(k/10000)<2020)k=anoAtual*10000+(k%10000);
+      set[k]=1;
+    }
+  });
+  availCache={sig:sig,set:set};
+  return set;
+}
+function scrollParaDash(){
+  if(window.innerWidth>860)return;
+  /* desconta o letreiro e a faixa do menu travada no topo do celular,
+     para o começo do dash não ficar escondido atrás dela */
+  var navH=nav?nav.offsetHeight:0;
+  window.scrollTo(0,Math.max(0,app.offsetTop-52-navH));
+}
+function selecionarData(key){
+  if(key>=todayKeySP()){goLive();return}   /* hoje = ao vivo */
+  var jaSelecionada=(selDate===keyToDateStr(key));
+  selDate=keyToDateStr(key);
+  state.q='';state.filter='TODOS';
+  /* busca a cópia guardada do dia (reclicar no mesmo dia tenta de novo
+     se ela não tinha vindo) e garante as três planilhas lidas */
+  loadHistDay(isoFromDateStr(selDate),jaSelecionada);
+  fetchHistIndex();
+  Object.keys(SHEETS).forEach(function(id){if(!live[id])fetchSheet(id)});
+  render();
+  scrollParaDash();
+  if(window.innerWidth>860){
+    var b=document.querySelector('.cal-day[data-key="'+key+'"]');
+    if(b)b.focus();
+  }
+}
+function goLive(){
+  selDate=null;
+  var p=spParts(new Date());
+  calCursor={y:+p.year,m:+p.month-1};
+  state.q='';state.filter='TODOS';
+  fetchHistIndex();
+  render();
+  scrollParaDash();
+  /* volta ao ao vivo relendo as três: chegada nova no Recebimento
+     sobe popup, sem depender da tela aberta */
+  fetchSheet('flv');
+  fetchSheet('pereciveis');
+  fetchSheet('expedicao');
+}
+function renderCalendar(){
+  var el=document.getElementById('calendar');if(!el)return;
+  /* remontar o calendário não rouba o foco de quem está navegando nele */
+  var ae=document.activeElement,focoSel=null;
+  if(ae&&el.contains&&el.contains(ae)){
+    if(ae.dataset&&ae.dataset.key)focoSel='.cal-day[data-key="'+ae.dataset.key+'"]';
+    else if(ae.hasAttribute&&ae.hasAttribute('data-cal-prev'))focoSel='[data-cal-prev]';
+    else if(ae.hasAttribute&&ae.hasAttribute('data-cal-next'))focoSel='[data-cal-next]';
+    else if(ae.id==='cal-live')focoSel='#cal-live';
+  }
+  var p=spParts(new Date()),anoHoje=+p.year,mesHoje=+p.month-1;
+  if(!calCursor)calCursor={y:anoHoje,m:mesHoje};
+  var y=calCursor.y,m=calCursor.m;
+  var tk=todayKeySP(),selKey=selDate?dateKeyFromStr(selDate):tk;
+  var comDados=datasComDados();
+  var primeiroDow=new Date(Date.UTC(y,m,1)).getUTCDay();
+  var diasNoMes=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  var cells='';
+  for(var i=0;i<primeiroDow;i++)cells+='<span class="cal-blank"></span>';
+  for(var d=1;d<=diasNoMes;d++){
+    var k=y*10000+(m+1)*100+d,futuro=k>tk;
+    cells+='<button class="cal-day'+(k===tk?' today':'')+(k===selKey?' selected':'')+'"'
+     +' data-key="'+k+'"'+(futuro?' disabled':'')
+     +' aria-label="'+pad(d)+'/'+pad(m+1)+'/'+y+(k===tk?' (hoje)':(comDados[k]?' (com dados guardados)':''))+'"'
+     +' aria-pressed="'+(k===selKey)+'">'+d
+     +(comDados[k]?'<span class="cal-dot"></span>':'')+'</button>';
+  }
+  var semProximo=(y>anoHoje)||(y===anoHoje&&m>=mesHoje);
+  el.innerHTML='<div class="cal" aria-label="Calendário de histórico">'
+   +'<div class="cal-top"><span class="cal-label">Histórico</span>'
+   +(isHist()?'<span class="cal-mode hist">'+selDate+'</span>'
+             :'<span class="cal-mode live">● Ao vivo</span>')
+   +'</div>'
+   +'<div class="cal-head">'
+   +'<button class="cal-nav" data-cal-prev="1" aria-label="Mês anterior">‹</button>'
+   +'<div class="cal-month">'+MESES[m]+' <span>'+y+'</span></div>'
+   +'<button class="cal-nav" data-cal-next="1" aria-label="Mês seguinte"'+(semProximo?' disabled':'')+'>›</button>'
+   +'</div>'
+   +'<div class="cal-week"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>'
+   +'<div class="cal-grid">'+cells+'</div>'
+   +'<button class="cal-live '+(isHist()?'off':'on')+'" id="cal-live">● Ao vivo'
+   +'<small>'+(isHist()?'voltar para hoje, em tempo real':'tempo real · atualiza a cada 60s')+'</small></button>'
+   +'<p class="cal-hint">'+(isHist()
+      ?'Você está vendo <b>'+selDate+'</b>. Toque em outro dia ou em <b>Ao vivo</b>.'
+      :'Toque num dia para ver como foi a operação. <b>Ponto coral</b> = dia com histórico guardado.')
+   +'</p></div>';
+  if(focoSel){var fb=el.querySelector(focoSel);if(fb&&!fb.disabled)fb.focus()}
+  el.querySelector('[data-cal-prev]').addEventListener('click',function(){
+    calCursor.m--;if(calCursor.m<0){calCursor.m=11;calCursor.y--}
+    renderCalendar();
+    var b=el.querySelector('[data-cal-prev]');if(b)b.focus();
+  });
+  var bn=el.querySelector('[data-cal-next]');
+  if(bn)bn.addEventListener('click',function(){
+    if(bn.disabled)return;
+    calCursor.m++;if(calCursor.m>11){calCursor.m=0;calCursor.y++}
+    renderCalendar();
+    var b=document.querySelector('[data-cal-next]');if(b&&!b.disabled)b.focus();
+  });
+  el.querySelectorAll('.cal-day[data-key]').forEach(function(b){
+    b.addEventListener('click',function(){selecionarData(+b.dataset.key)});
+  });
+  document.getElementById('cal-live').addEventListener('click',goLive);
+}
+function render(){
+  renderNav();
+  renderCalendar();
+  renderSideFunnel();
+  if(state.view==='tempos')renderTempos(state.screen);
+  else if(state.view==='produtividade')renderProdutividade(state.screen);
+  else if(state.screen==='expedicao')renderExpedicao();
+  else renderRecebimento(state.screen);
+  renderPopups();
+}
+/* ---------- quantas pessoas estão acompanhando pelo link ----------
+   Site estático, sem servidor próprio: a presença usa o broker MQTT
+   público da HiveMQ (gratuito, sem cadastro) via WebSocket seguro.
+   Cada aparelho com a página aberta publica, num tópico só da Torre,
+   um sinal de vida a cada 20s com um id aleatório e o horário — nenhum
+   nome, nenhum dado da operação. Quem está no link assina o tópico e
+   conta os sinais dos últimos 90s; ao fechar a página o sinal é
+   apagado (mensagem vazia retida + last will do MQTT). O mesmo tópico
+   vale nos dois links (Muse e GitHub Pages), então a conta soma todo
+   mundo. Conta aparelhos/abas com a página aberta, não pessoas
+   identificadas. Broker público é serviço de teste, sem garantia: se
+   ele cair, o bloco mostra "—" e tenta reconectar sozinho, sem travar
+   o resto do dash. */
+var PRESENCE_TOPIC='novo-atacarejo/torre998/presenca/v1-9f27c41a';
+var PRESENCE_TTL=90000;        /* sinal vale por 90s (aba em 2º plano atrasa o timer) */
+var presenceId=(function(){
+  try{var a=new Uint8Array(8);crypto.getRandomValues(a);
+    return Array.prototype.map.call(a,function(b){return ('0'+b.toString(16)).slice(-2)}).join('')}
+  catch(e){return Math.random().toString(16).slice(2,18)}
+})();
+var presenceSeen={};           /* id -> horário do último sinal */
+var presenceState='connecting';/* connecting | online | offline */
+var presenceClient=null,presenceLibLoading=false,presenceShown='';
+function renderPresence(){
+  var num=document.getElementById('presence-num'),
+      sub=document.getElementById('presence-sub'),
+      dot=document.getElementById('presence-dot');
+  if(!num||!sub||!dot)return;
+  var agora=Date.now(),n=0;
+  Object.keys(presenceSeen).forEach(function(id){
+    if(agora-presenceSeen[id]<=PRESENCE_TTL)n++;else delete presenceSeen[id];
+  });
+  var txt,subHtml,off;
+  if(presenceState==='online'){
+    if(n<1)n=1;                /* eu mesmo, com a página aberta */
+    txt=String(n);off=false;
+    subHtml='<b>'+(n===1?'1 pessoa pelo link':n+' pessoas pelo link')+'</b> · conta aparelhos com a página aberta';
+  }else if(presenceState==='offline'){
+    txt='—';off=true;
+    subHtml='Não consegui contar agora · tentando de novo sozinho';
+  }else{
+    txt='…';off=true;
+    subHtml='Contando quem está no link…';
+  }
+  var sig=txt+'|'+subHtml+'|'+off;
+  if(sig===presenceShown)return;
+  presenceShown=sig;
+  num.textContent=txt;sub.innerHTML=subHtml;
+  dot.className='presence-dot'+(off?' off':'');
+}
+function presenceHeartbeat(){
+  if(!presenceClient||!presenceClient.connected)return;
+  presenceSeen[presenceId]=Date.now();
+  presenceClient.publish(PRESENCE_TOPIC+'/'+presenceId,
+    JSON.stringify({t:Date.now()}),{qos:0,retain:true});
+  renderPresence();
+}
+function initPresence(){
+  if(presenceClient||presenceLibLoading)return;
+  if(!window.mqtt){
+    /* biblioteca MQTT (clássica) via CDN; se ela não vier, o bloco
+       mostra "—" e tenta de novo em 30s, sem afetar o dash */
+    presenceLibLoading=true;
+    var sc=document.createElement('script');
+    sc.src='https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js';
+    sc.onload=function(){presenceLibLoading=false;initPresence()};
+    sc.onerror=function(){
+      presenceLibLoading=false;presenceState='offline';renderPresence();
+      setTimeout(initPresence,30000);
+    };
+    document.head.appendChild(sc);
+    return;
+  }
+  try{
+    presenceClient=window.mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{
+      clientId:'torre998-'+presenceId,
+      clean:true,connectTimeout:10000,reconnectPeriod:5000,keepalive:30,forceNativeWebSocket:true,
+      will:{topic:PRESENCE_TOPIC+'/'+presenceId,payload:'',qos:0,retain:true}
+    });
+  }catch(e){presenceState='offline';renderPresence();return}
+  presenceClient.on('connect',function(){
+    presenceState='online';
+    presenceClient.subscribe(PRESENCE_TOPIC+'/+',{qos:0});
+    presenceHeartbeat();
+  });
+  presenceClient.on('message',function(topic,payload){
+    var id=String(topic).split('/').pop();
+    if(!/^[a-z0-9-]{6,40}$/i.test(id))return;
+    var txt=payload?payload.toString():'';
+    if(!txt){delete presenceSeen[id];renderPresence();return}
+    var t=0;try{t=+JSON.parse(txt).t||0}catch(e){}
+    var agora=Date.now();
+    /* sinal retido de quem já saiu vem com horário velho: fora da conta */
+    if(t&&agora-t<=PRESENCE_TTL)presenceSeen[id]=Math.min(t,agora);
+    renderPresence();
+  });
+  presenceClient.on('close',function(){
+    if(presenceState==='online'){presenceState='offline';renderPresence()}
+  });
+  presenceClient.on('error',function(){
+    if(!presenceClient.connected&&presenceState!=='offline'){
+      presenceState='offline';renderPresence();
+    }
+  });
+  setInterval(presenceHeartbeat,20000);
+  setInterval(renderPresence,5000);   /* tira da conta quem parou de sinalizar */
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden)presenceHeartbeat();
+  });
+  window.addEventListener('pagehide',function(){
+    /* sai da conta na hora ao fechar; o last will cobre queda sem aviso */
+    if(presenceClient&&presenceClient.connected){
+      presenceClient.publish(PRESENCE_TOPIC+'/'+presenceId,'',{qos:0,retain:true});
+    }
+  });
+}
+render();
+initPresence();     /* contador de quem está acompanhando pelo link */
+fetchHistIndex();   /* pontos verdes dos dias com cópia guardada */
+fetchSheet('flv');
+fetchSheet('pereciveis');
+fetchSheet('expedicao');
+setInterval(function(){
+  if(document.hidden)return;
+  fetchHistIndex();   /* dia novo guardado entra no calendário sozinho */
+  if(isHist())return;   /* auto-refresh das planilhas só no ao vivo */
+  /* as três planilhas, não só a tela aberta: a chegada no
+     Recebimento sobe popup mesmo olhando a Expedição */
+  fetchSheet('flv');
+  fetchSheet('pereciveis');
+  fetchSheet('expedicao');
+},60000);
+/* popup de tempo estourado: além de cada atualização dos dados
+   (render chama renderPopups), confere a cada minuto
+   para o alerta subir na hora em que cada marco é cruzado
+   (repete de hora em hora até o carregamento chegar em BDV/LIBERADO) */
+setInterval(function(){
+  if(document.hidden)return;
+  renderPopups();
+},60000);
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)return;
+  fetchHistIndex();
+  if(!isHist()){fetchSheet('flv');fetchSheet('pereciveis');fetchSheet('expedicao')}
+});
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script></body>
+</html>

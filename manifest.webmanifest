@@ -1,0 +1,20 @@
+{
+  "name": "Torre Logística — FLV, Perecíveis e Expedição",
+  "short_name": "Torre Logística",
+  "description": "Informações de Recebimento de FLV, Recebimento de Perecíveis e Expedição de FLV",
+  "lang": "pt-BR",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2a050d",
+  "theme_color": "#2a050d",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
