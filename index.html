@@ -718,8 +718,8 @@ h2 .hint{font-size:11.5px;letter-spacing:.02em;color:var(--faint);font-weight:50
 .ringwrap.center.big .ring-txt b{font-family:var(--sans);font-size:22px;font-weight:600}
 /* percentual um pouco menor + blush de luz fraca no circulo (Tiago, 2026-12-20):
    halo quente bem suave atras/dentro da rosca e glow leve no arco */
-.ring::before{content:"";position:absolute;inset:-14%;border-radius:50%;pointer-events:none;
- background:radial-gradient(circle,rgba(53,213,242,.10) 0%,rgba(155,77,255,.07) 48%,rgba(242,75,176,.04) 66%,rgba(242,75,176,0) 76%);
+.ring::before{content:"";position:absolute;inset:-8%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle,rgba(53,213,242,.05) 0%,rgba(155,77,255,.035) 48%,rgba(242,75,176,.02) 66%,rgba(242,75,176,0) 76%);
  animation:ring-blush 7s ease-in-out infinite}
 /* blush respirando no ritmo da onda do mar da rosca (Tiago, 2026-12-20) */
 @keyframes ring-blush{0%,100%{opacity:.72;transform:scale(.97)}50%{opacity:1;transform:scale(1.04)}}
@@ -1851,12 +1851,12 @@ function bars(items,max){max=max||Math.max.apply(null,items.map(function(x){retu
     return '<div class="bar-row"><div>'+esc(x[0])+'</div><div class="track"><div class="fill" style="width:'+(max?x[1]/max*100:0)+'%;--c1:'+c[0]+';--c2:'+c[1]+'"></div></div><div class="v">'+x[1]+'</div></div>'}).join('')}
 function ring(pct,txt,center,big){
   /* anel de ondas suaves entrelacadas, tipo fita de luz (referencia
-     do Tiago, 2026-12-20): varias linhas finas ondulando ao redor do
-     circulo, cruzando umas as outras, no degrade ciano -> azul ->
-     roxo -> rosa -> verde-azulado da referencia. O anel inteiro fica
-     aceso, sem se preencher conforme o percentual: ele so se
-     movimenta devagar (ver animacao abaixo) e quem aumenta de acordo
-     com a operacao e o numero da porcentagem no meio. */
+     do Tiago, 2026-12-20): duas fitas finas de linhas espacadas, uma
+     ciano/azul e outra roxa/rosa, cruzando uma a outra, com o centro
+     bem aberto. O anel inteiro fica aceso, sem se preencher conforme
+     o percentual: ele so se movimenta devagar (ver animacao abaixo)
+     e quem aumenta de acordo com a operacao e o numero da
+     porcentagem no meio. */
   return '<div class="ringwrap'+(center?' center':'')+(big?' big':'')+'"><div class="ring">'
    +'<canvas class="ribbon" width="504" height="504" aria-hidden="true"></canvas>'
    +'<div class="pct"><b>'+pct+'%</b></div></div>'
@@ -1872,12 +1872,22 @@ function ring(pct,txt,center,big){
   var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* cores ao redor do circulo, angulo em graus na tela (0 = direita,
      -90 = topo), iguais as da referencia */
-  var STOPS=[[-180,[110,80,230]],[-135,[40,200,235]],[-90,[53,213,242]],
-    [-45,[58,123,255]],[0,[155,77,255]],[45,[242,75,176]],
-    [90,[25,200,192]],[135,[30,190,220]],[180,[110,80,230]]];
-  function cor(deg,alpha){
-    for(var i=0;i<STOPS.length-1;i++){
-      var a=STOPS[i],b=STOPS[i+1];
+  /* duas fitas entrelacadas, igual a referencia (Tiago, 2026-12-20,
+     "nao ficou igual": a versao anterior virou faixa grossa de
+     linhas): uma fita ciano/azul/verde-azulado e outra roxa/rosa,
+     cada uma um feixe de linhas finas espacadas ondulando suave
+     (3 ondas ao redor do circulo) e cruzando a outra. Fita fina,
+     centro bem aberto: raio grande, amplitude curta, sem halo
+     solido atras das linhas. */
+  var BUNDLES=[
+    {ph:0.6,stops:[[-180,[40,200,220]],[-90,[53,225,245]],[-30,[58,140,255]],
+      [45,[40,170,235]],[90,[25,205,200]],[150,[30,195,210]],[180,[40,200,220]]]},
+    {ph:0.6+Math.PI,stops:[[-180,[140,80,255]],[-90,[110,70,230]],[-20,[210,80,210]],
+      [45,[242,75,176]],[110,[215,65,175]],[180,[140,80,255]]]}
+  ];
+  function cor(stops,deg,alpha){
+    for(var i=0;i<stops.length-1;i++){
+      var a=stops[i],b=stops[i+1];
       if(deg>=a[0]&&deg<=b[0]){
         var v=(deg-a[0])/(b[0]-a[0]);
         return 'rgba('+a[1].map(function(w,j){return Math.round(w+(b[1][j]-w)*v)}).join(',')+','+alpha+')';
@@ -1885,7 +1895,7 @@ function ring(pct,txt,center,big){
     }
     return 'rgba(53,213,242,'+alpha+')';
   }
-  var NL=30,BINS=72,STEP=3,cache=[],lastScan=0,lastDraw=0;
+  var NL=24,BINS=72,STEP=2,cache=[],lastScan=0,lastDraw=0;
   function scan(){
     cache=Array.prototype.slice.call(document.querySelectorAll('.ring canvas.ribbon'));
   }
@@ -1896,47 +1906,43 @@ function ring(pct,txt,center,big){
     ctx.clearRect(0,0,168,168);
     ctx.globalCompositeOperation='lighter';
     ctx.lineCap='round';
-    /* corpo suave da fita: halo largo e bem transparente atras das
-       linhas, nas mesmas cores ao redor do circulo */
-    if(ctx.createConicGradient){
-      var g=ctx.createConicGradient(Math.PI,84,84);
-      STOPS.forEach(function(st){g.addColorStop((st[0]+180)/360,cor(st[0],0.10))});
-      ctx.beginPath();
-      ctx.arc(84,84,62,0,Math.PI*2);
-      ctx.strokeStyle=g;
-      ctx.lineWidth=25;
-      ctx.stroke();
-    }
-    /* linhas entrelacadas: cada uma e uma onda suave ao redor do
-       circulo, deslocada da vizinha; juntas elas cruzam e formam a
-       fita. A fase anda com o tempo e a amplitude respira. */
-    var amp=12+1.2*Math.sin(t*0.5),paths=[],b;
-    for(b=0;b<BINS;b++)paths.push(new Path2D());
-    for(var li=0;li<NL;li++){
-      var ph=li/NL*Math.PI*2+t*0.30,px=0,py=0;
-      for(var a=0;a<=360;a+=STEP){
-        var th=a*Math.PI/180,r=62+amp*Math.sin(th+ph);
-        var x=84+r*Math.cos(th),y=84+r*Math.sin(th);
-        if(a>0){
-          var bin=Math.floor((a-STEP/2)/360*BINS)%BINS;
-          paths[bin].moveTo(px,py);
-          paths[bin].lineTo(x,y);
+    /* cada fita: feixe de linhas finas com a fase levemente
+       deslocada entre vizinhas, ondulando 3 vezes ao redor do
+       circulo; as duas fitas estao em fases opostas, entao cruzam
+       uma a outra. Raio 66 e amplitude curta (~8) num quadro de
+       168: fita fina e centro bem aberto, sem faixa grossa. A fase
+       anda devagar com o tempo (os cruzamentos viajam como onda) e
+       a amplitude respira aos poucos. */
+    var amp=8.4*(1+0.06*Math.sin(t*0.45));
+    for(var bi=0;bi<BUNDLES.length;bi++){
+      var bundle=BUNDLES[bi],paths=[],b;
+      for(b=0;b<BINS;b++)paths.push(new Path2D());
+      for(var li=0;li<NL;li++){
+        var ph=bundle.ph+(li/(NL-1)-0.5)*1.0+t*0.28,px=0,py=0;
+        for(var a=0;a<=360;a+=STEP){
+          var th=a*Math.PI/180,r=66+amp*Math.sin(3*th+ph);
+          var x=84+r*Math.cos(th),y=84+r*Math.sin(th);
+          if(a>0){
+            var bin=Math.floor((a-STEP/2)/360*BINS)%BINS;
+            paths[bin].moveTo(px,py);
+            paths[bin].lineTo(x,y);
+          }
+          px=x;py=y;
         }
-        px=x;py=y;
       }
-    }
-    /* brilho largo e fraco, depois a linha fina acesa por cima */
-    for(b=0;b<BINS;b++){
-      var deg=b/BINS*360;if(deg>180)deg-=360;
-      ctx.strokeStyle=cor(deg,0.07);
-      ctx.lineWidth=2.6;
-      ctx.stroke(paths[b]);
-    }
-    for(b=0;b<BINS;b++){
-      var deg2=b/BINS*360;if(deg2>180)deg2-=360;
-      ctx.strokeStyle=cor(deg2,0.55);
-      ctx.lineWidth=0.8;
-      ctx.stroke(paths[b]);
+      /* brilho bem fraco e largo, depois a linha fina por cima */
+      for(b=0;b<BINS;b++){
+        var deg=b/BINS*360;if(deg>180)deg-=360;
+        ctx.strokeStyle=cor(bundle.stops,deg,0.05);
+        ctx.lineWidth=2.4;
+        ctx.stroke(paths[b]);
+      }
+      for(b=0;b<BINS;b++){
+        var deg2=b/BINS*360;if(deg2>180)deg2-=360;
+        ctx.strokeStyle=cor(bundle.stops,deg2,0.34);
+        ctx.lineWidth=0.75;
+        ctx.stroke(paths[b]);
+      }
     }
     ctx.globalCompositeOperation='source-over';
   }
