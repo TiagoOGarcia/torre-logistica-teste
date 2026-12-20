@@ -2073,8 +2073,8 @@ function mapaRegioes(porRegiao){
   /* nó (anel) de cada estado, dentro do estado maior no mapa */
   var NOS={'PERNAMBUCO':[545,307],'PARAÍBA':[548,262],'ALAGOAS':[538,352]};
   var ROTAS=[
-    {dest:'PARAÍBA',id:'rota-pb',ctrl:[630,278],ctrl2:[648,272],dur:4.6},
-    {dest:'ALAGOAS',id:'rota-al',ctrl:[628,338],ctrl2:[646,344],dur:5.2}
+    {dest:'PARAÍBA',id:'rota-pb',ctrl:[630,278],ctrl2:[648,272],dur:9.2},
+    {dest:'ALAGOAS',id:'rota-al',ctrl:[628,338],ctrl2:[646,344],dur:10.4}
   ];
   function ativa(nome){var r=regs[nome];return !!(r&&r.carregamentos)}
   function arco(de,ctrl,para){
@@ -2113,8 +2113,8 @@ function mapaRegioes(porRegiao){
     var raio=origem?10:9;
     return (!sem&&!reduz
       ?'<circle class="no-pulso" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio+'" style="--rc:'+c+'">'
-       +'<animate attributeName="r" values="'+raio+';'+(raio+11)+'" dur="2.4s" repeatCount="indefinite"/>'
-       +'<animate attributeName="opacity" values="0.55;0" dur="2.4s" repeatCount="indefinite"/></circle>'
+       +'<animate attributeName="r" values="'+raio+';'+(raio+11)+'" dur="4.8s" repeatCount="indefinite"/>'
+       +'<animate attributeName="opacity" values="0.55;0" dur="4.8s" repeatCount="indefinite"/></circle>'
       :'')
      +'<circle class="no-anel" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio
      +'" style="--rc:'+c+(sem?';opacity:.55':'')+'"/>'
