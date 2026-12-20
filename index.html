@@ -858,14 +858,14 @@ body main .rows .row:nth-child(even){
    % liberados grande na cor da regra e detalhe embaixo, ligados
    ao nó do estado por linha pontilhada fina */
 .map-svg line.reg-linha{stroke-width:1.2;stroke-dasharray:2 5;opacity:.45}
-.map-svg text.reg-nome{font-family:Archivo,sans-serif;font-size:12.5px;font-weight:700;
- letter-spacing:.14em;text-anchor:start;fill:#e8f3fb;stroke-width:3}
-.map-svg text.reg-pct{font-family:var(--serif);font-size:34px;font-weight:400;
- text-anchor:start;stroke-width:4;font-variant-numeric:tabular-nums}
-.map-svg text.reg-det{font-family:Archivo,sans-serif;font-size:11px;font-weight:600;
- text-anchor:start;fill:rgba(190,220,245,.82);stroke-width:3;font-variant-numeric:tabular-nums}
-.map-svg text.reg-outras{font-family:Archivo,sans-serif;font-size:11px;font-weight:700;
- letter-spacing:.14em;text-anchor:start;fill:rgba(190,220,245,.82);stroke-width:3;
+.map-svg text.reg-nome{font-family:Archivo,sans-serif;font-size:8.5px;font-weight:700;
+ letter-spacing:.14em;text-anchor:start;fill:#e8f3fb;stroke-width:2}
+.map-svg text.reg-pct{font-family:var(--serif);font-size:19px;font-weight:400;
+ text-anchor:start;stroke-width:2.5;font-variant-numeric:tabular-nums}
+.map-svg text.reg-det{font-family:Archivo,sans-serif;font-size:7.5px;font-weight:600;
+ text-anchor:start;fill:rgba(190,220,245,.82);stroke-width:2;font-variant-numeric:tabular-nums}
+.map-svg text.reg-outras{font-family:Archivo,sans-serif;font-size:7.5px;font-weight:700;
+ letter-spacing:.14em;text-anchor:start;fill:rgba(190,220,245,.82);stroke-width:2;
  font-variant-numeric:tabular-nums}
 
 /* tempo da operação: etapas alinhadas, cores da operação
@@ -2089,18 +2089,18 @@ function mapaRegioes(porRegiao){
     var r=regs[nome],sem=!r||!r.carregamentos,y=ROTULO_Y[nome],p=NOS[nome];
     return '<line class="reg-linha" x1="'+p[0]+'" y1="'+p[1]+'" x2="662" y2="'+(y-6)
      +'" style="stroke:'+cor(r)+'"/>'
-     +'<circle cx="662" cy="'+(y-6)+'" r="4" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'"/>'
-     +'<text class="reg-nome" x="678" y="'+(y-14)+'">'+nome+'</text>'
-     +'<text class="reg-pct" x="678" y="'+(y+20)+'" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'">'
+     +'<circle cx="662" cy="'+(y-6)+'" r="3" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'"/>'
+     +'<text class="reg-nome" x="674" y="'+(y-10)+'">'+nome+'</text>'
+     +'<text class="reg-pct" x="674" y="'+(y+9)+'" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'">'
      +(sem?'—':r.pct+'%')+'</text>'
-     +'<text class="reg-det" x="678" y="'+(y+38)+'">'
+     +'<text class="reg-det" x="674" y="'+(y+21)+'">'
      +(sem?'sem programação':r.liberados+' de '+r.carregamentos+' · '+r.lojas+' lojas')
      +'</text>';
   }).join('');
   var outras=regs['OUTRAS'];
   if(outras&&outras.lojas>0){
     var semO=!outras.carregamentos;
-    rotulos+='<text class="reg-outras" x="678" y="498">OUTRAS · '
+    rotulos+='<text class="reg-outras" x="674" y="498">OUTRAS · '
      +'<tspan style="fill:'+cor(outras)+'">'
      +(semO?'— sem programação':outras.pct+'% · '+outras.liberados+' de '+outras.carregamentos)
      +'</tspan></text>';
