@@ -310,11 +310,43 @@ h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacin
 .rank .prod{font-family:"Barlow Condensed",sans-serif;font-size:33px;font-weight:700;color:var(--yellow);line-height:1;text-align:right;font-variant-numeric:tabular-nums}
 .rank .prod small{display:block;font-family:Inter,sans-serif;font-size:9.5px;font-weight:700;letter-spacing:.13em;color:var(--faint);text-transform:uppercase;margin-top:3px}
 .aval{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.hourchart{display:flex;align-items:flex-end;gap:6px;height:clamp(96px,15vh,122px);padding-top:14px;border-bottom:1px solid var(--hair)}
-.hour{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
-.hour .col{width:100%;max-width:40px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#ffd166,var(--yellow) 55%,#b36a00);box-shadow:0 0 10px rgba(255,179,0,.28);min-height:3px}
-.hour .hv{font-weight:800;font-size:12.5px;margin-bottom:4px;font-variant-numeric:tabular-nums}
-.hour .hl{font-size:10.5px;color:var(--faint);margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+/* chegadas por hora: gráfico de LINHA igual ao painel do WhatsApp
+   (Tiago, 2026-12-20) — linha amarela #FFB300, área preenchida
+   embaixo, pontos amarelos com contorno branco, valor branco em
+   negrito acima do ponto, grade horizontal de 2 em 2 com o número
+   à esquerda e a hora embaixo, em cinza rosado */
+.hourchart{position:relative;height:clamp(200px,28vh,250px);margin-top:2px;
+ --plot-l:36px;--plot-r:18px;--plot-t:30px;--plot-b:32px}
+.hourchart svg{position:absolute;left:var(--plot-l);top:var(--plot-t);
+ width:calc(100% - var(--plot-l) - var(--plot-r));
+ height:calc(100% - var(--plot-t) - var(--plot-b));overflow:visible}
+.hour-grid{stroke:rgba(255,255,255,.14);stroke-width:1;vector-effect:non-scaling-stroke}
+.hour-area{fill:rgba(255,179,0,.18)}
+.hour-line{fill:none;stroke:#FFB300;stroke-width:3.5;stroke-linejoin:round;
+ stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hour-yl{position:absolute;left:0;width:26px;text-align:right;transform:translateY(-50%);
+ top:calc(var(--plot-t) + (100% - var(--plot-t) - var(--plot-b)) * var(--yf));
+ font-size:13px;line-height:1;color:#CDBEB9;font-variant-numeric:tabular-nums}
+.hour-pt{position:absolute;width:0;height:0;
+ left:calc(var(--plot-l) + (100% - var(--plot-l) - var(--plot-r)) * var(--xf));
+ top:calc(var(--plot-t) + (100% - var(--plot-t) - var(--plot-b)) * var(--yf))}
+.hour-dot{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;
+ background:#FFB300;border:2px solid #F5F5FA;transform:translate(-50%,-50%)}
+.hour-v{position:absolute;left:0;bottom:12px;transform:translateX(-50%);
+ font-size:15px;font-weight:800;line-height:1;color:#F5F5FA;font-variant-numeric:tabular-nums}
+.hour-xl{position:absolute;bottom:6px;transform:translateX(-50%);
+ left:calc(var(--plot-l) + (100% - var(--plot-l) - var(--plot-r)) * var(--xf));
+ font-size:13px;line-height:1;color:#CDBEB9;font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+ .hourchart{height:198px;--plot-l:30px;--plot-r:16px}
+ .hour-dot{width:13px;height:13px}
+ .hour-v{font-size:13px;bottom:10px}
+ .hour-xl{font-size:11.5px}
+ .hour-yl{font-size:11.5px;width:22px}
+ /* muitas horas no celular: valor e hora um sim, um não,
+    para não encavalar (a linha e os pontos ficam todos) */
+ .hourchart.dense .hour-xl.alt,.hourchart.dense .hour-v.alt{display:none}
+}
 #side-funnel{display:flex;flex-direction:column;flex:1;min-height:0;gap:6px}
 .side-funnel{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 8px 8px;overflow:hidden}
 .funnel-foot{flex:0 0 auto;font-size:clamp(7.5px,1.15dvh,10.5px);line-height:1.3;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 9px}
@@ -831,11 +863,9 @@ body main .rows .row:nth-child(even){
 .conf-table tfoot td{border-top:1px solid rgba(244,237,225,.4);background:transparent;font-weight:600}
 .conf-table tfoot td.conf-name{color:var(--coral);letter-spacing:.14em}
 
-/* chegadas por hora: colunas coral finas */
-.hourchart{border-bottom:1px solid var(--hair)}
-.hour .col{max-width:26px;border-radius:0;background:var(--coral);box-shadow:none}
-.hour .hv{font-weight:600;color:var(--muted)}
-.hour .hl{color:var(--faint);font-weight:600}
+/* chegadas por hora: gráfico de linha no estilo do painel do
+   WhatsApp (amarelo Novo), fora do coral desta camada — o desenho
+   inteiro está no CSS base (.hourchart/.hour-line/.hour-dot) */
 
 /* mapa por região: azul-marinho escuro (referência do Tiago,
    2026-12-20). Só a metade leste do Brasil, recortada e
@@ -1999,14 +2029,49 @@ function top3Block(prod){
     return '<div class="mini"><b>'+esc(p.conferente)+'</b><span>'+p.producao+' carro'+(p.producao===1?'':'s')+'</span></div>'}).join('')+'</div>';
   return '<section class="panel"><h2>Top 3 — <span>Produção dos Conferentes</span></h2>'+body+'</section>';
 }
+/* gráfico de linha igual ao do painel do WhatsApp (Tiago,
+   2026-12-20): horas contínuas de 05h (ou da chegada mais cedo)
+   até a hora da última chegada, inclusive as horas sem carro
+   (valor 0), grade de 2 em 2, área preenchida sob a linha */
 function hourChart(cars){
   var byHour={};
   cars.forEach(function(c){var m=parseHM(c.chegada);if(m==null)return;var h=Math.floor(m/60);byHour[h]=(byHour[h]||0)+1});
-  var hours=Object.keys(byHour).map(Number).sort(function(a,b){return a-b});
-  if(!hours.length)return '';
-  var max=Math.max.apply(null,hours.map(function(h){return byHour[h]}));
-  return '<section class="panel"><h2>Chegadas <span>por hora</span></h2><div class="hourchart">'
-   +hours.map(function(h){return '<div class="hour"><div class="hv">'+byHour[h]+'</div><div class="col" style="height:'+Math.max(4,byHour[h]/max*78)+'px"></div><div class="hl">'+pad(h)+'h</div></div>'}).join('')
+  var present=Object.keys(byHour).map(Number);
+  if(!present.length)return '';
+  var first=Math.min.apply(null,[5].concat(present));
+  var last=Math.max.apply(null,present);
+  var hours=[],vals=[];
+  for(var h=first;h<=last;h++){hours.push(h);vals.push(byHour[h]||0)}
+  var max=Math.max.apply(null,vals.concat([1]));
+  var step=max>20?Math.ceil(max/20)*2:2;
+  var pts=hours.map(function(hh,i){
+    return {h:hh,v:vals[i],
+      xf:hours.length<=1?.5:i/(hours.length-1),
+      yf:1-vals[i]/max};
+  });
+  var linePts=pts.map(function(p){return (p.xf*100).toFixed(2)+','+(p.yf*100).toFixed(2)}).join(' ');
+  var areaPts=linePts+(pts.length<=1?' 50,100':' 100,100 0,100');
+  var grid='',ylabels='';
+  for(var gv=0;gv<=max;gv+=step){
+    var gy=(1-gv/max)*100;
+    grid+='<line class="hour-grid" x1="0" x2="100" y1="'+gy.toFixed(2)+'" y2="'+gy.toFixed(2)+'"/>';
+    ylabels+='<span class="hour-yl" style="--yf:'+(gy/100).toFixed(4)+'">'+gv+'</span>';
+  }
+  var aria='Chegadas por hora: '+pts.map(function(p){
+    return pad(p.h)+'h, '+p.v+(p.v===1?' carro':' carros')}).join('; ');
+  return '<section class="panel"><h2>Chegadas <span>por hora</span></h2>'
+   +'<div class="hourchart'+(hours.length>12?' dense':'')+'" role="img" aria-label="'+esc(aria)+'">'
+   +ylabels
+   +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
+   +grid
+   +'<polygon class="hour-area" points="'+areaPts+'"/>'
+   +(pts.length>1?'<polyline class="hour-line" points="'+linePts+'"/>':'')
+   +'</svg>'
+   +pts.map(function(p,i){
+      return '<span class="hour-pt" style="--xf:'+p.xf.toFixed(4)+';--yf:'+p.yf.toFixed(4)+'">'
+       +'<span class="hour-v'+(i%2?' alt':'')+'">'+p.v+'</span><span class="hour-dot"></span></span>'
+       +'<span class="hour-xl'+(i%2?' alt':'')+'" style="--xf:'+p.xf.toFixed(4)+'">'+pad(p.h)+'h</span>';
+    }).join('')
    +'</div></section>';
 }
 function funnelFoot(){
