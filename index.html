@@ -611,6 +611,17 @@ nav button.sub::before{background:rgba(244,237,225,.3)}
 nav button.sub:hover{color:var(--ink);background:transparent;border-color:var(--hair)}
 nav button.sub.active{background:rgba(224,122,82,.12);color:var(--ink);border-color:rgba(224,122,82,.55);box-shadow:none}
 nav button.sub.active::before{background:var(--coral);box-shadow:none}
+/* estados da Expedição no menu (Tiago, 2026-12-20): Pernambuco,
+   Paraíba e Alagoas como filtro liga/desliga — clicado mostra só
+   a métrica daquele estado, sem clicar (ou clicando de novo)
+   mostra tudo. No desktop, nome inteiro empilhado como os outros
+   subtemas; no celular, uma fileira só com as siglas, para a
+   faixa travada do menu não crescer */
+.nav-estados{display:grid;gap:4px}
+nav button.sub.estado.active{background:rgba(224,122,82,.22);border-color:rgba(224,122,82,.8);color:var(--ink);font-weight:700}
+.estado-x{color:var(--coral-soft);font-weight:700}
+.notice.estado{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.notice.estado .chip{flex:0 0 auto}
 
 /* calendário: sem caixa, linhas finas, dia selecionado creme */
 .cal{border-top:1px solid var(--hair);padding-top:20px}
@@ -896,6 +907,9 @@ body main .rows .row:nth-child(even){
 .map-svg text.reg-outras{font-family:Inter,sans-serif;font-size:11.72px;font-weight:700;
  letter-spacing:.04em;text-anchor:start;fill:rgba(190,220,245,.88);stroke-width:2;
  font-variant-numeric:tabular-nums}
+/* estado filtrado no menu: os outros estados, rotas e rótulos
+   apagam no mapa e só o selecionado fica em destaque */
+.map-svg .dim{opacity:.16}
 
 /* tempo da operação: etapas alinhadas, cores da operação
    suavizadas no fundo quente, valor sem serifa, sem giro nem brilho */
@@ -951,6 +965,10 @@ footer{color:var(--faint);border-top:1px solid var(--hair)}
  nav button{padding:9px 6px;border-radius:20px}
  nav button.sub{background:transparent;border-color:var(--hair)}
  nav button.sub.active{background:rgba(224,122,82,.12);border-color:rgba(224,122,82,.55)}
+ /* estados da Expedição numa fileira só (PE/PB/AL) */
+ .nav-estados{grid-template-columns:repeat(3,minmax(0,1fr))}
+ nav button.sub.estado{padding:7px 2px;font-size:11px;letter-spacing:.04em}
+ nav button.sub.estado.active{background:rgba(224,122,82,.22);border-color:rgba(224,122,82,.8)}
  #calendar{background:var(--bg);padding:2px 16px 18px}
  #presence{background:var(--bg);padding:0 16px 18px;border-bottom:1px solid var(--hair)}
  .presence{max-width:420px}
@@ -1081,7 +1099,15 @@ var SHEETS = {
   expedicao:{label:'Expedição FLV',short:'Expedição FLV',title:'Status Expedição de FLV',
     sheetId:'1EzngMLvRLyUgfcEVASOSDYTiRvXuwrkGxSvS-1nQ8a0',sheetName:'Status Expedição'}
 };
-var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao'};
+/* expEstado: estado da Expedição filtrado no menu (Tiago,
+   2026-12-20) — 'PERNAMBUCO'/'PARAÍBA'/'ALAGOAS' mostra só a
+   métrica daquele estado; null (nenhum clicado) mostra tudo */
+var EXP_ESTADOS=['PERNAMBUCO','PARAÍBA','ALAGOAS'];
+var EXP_UF={'PERNAMBUCO':'PE','PARAÍBA':'PB','ALAGOAS':'AL'};
+function expEstadoNome(estado){
+  return estado==='PARAÍBA'?'Paraíba':estado==='ALAGOAS'?'Alagoas':'Pernambuco';
+}
+var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null};
 var live={flv:null,pereciveis:null,expedicao:null};       // {cars, at:Date, dateStr}
 var liveErr={flv:'',pereciveis:'',expedicao:''};
 var loading={flv:false,pereciveis:false,expedicao:false};
@@ -1606,7 +1632,10 @@ function cronometrarBdv(exp,agora){
         bdvSessao.emBdv[p]=agora.getTime();
     }else if(st==='LIBERADO'){
       if(p in bdvSessao.emBdv){
-        bdvSessao.duracoes.push(Math.round((agora.getTime()-bdvSessao.emBdv[p])/60000));
+        /* guarda a placa junto: com o filtro por estado no menu,
+           a média do BDV também recorta só o estado selecionado */
+        bdvSessao.duracoes.push({placa:p,
+          min:Math.round((agora.getTime()-bdvSessao.emBdv[p])/60000)});
         delete bdvSessao.emBdv[p];
       }
       delete bdvSessao.semEntrada[p];
@@ -1618,7 +1647,7 @@ function cronometrarBdv(exp,agora){
     }
   });
   bdvSessao.base=false;
-  var total=bdvSessao.duracoes.reduce(function(a,b){return a+b},0);
+  var total=bdvSessao.duracoes.reduce(function(a,b){return a+b.min},0);
   exp.funil.bdv_feitos=bdvSessao.duracoes.length;
   exp.funil.bdv_total_min=bdvSessao.duracoes.length?total:null;
   exp.funil.bdv_media_min=bdvSessao.duracoes.length
@@ -1668,6 +1697,36 @@ function congelarTempoTotalExpedicao(exp,agora){
   }
   totalExpSessao.base=false;
 }
+/* mesmo congelamento, por estado (filtro de estados no menu):
+   o tempo total de Pernambuco/Paraíba/Alagoas para no momento em
+   que a última loja daquele estado fica LIBERADO, mesmo sem HR
+   FINAL lançada e mesmo com os outros estados ainda rodando.
+   Primeira leitura com lojas só semeia a base (estado já todo
+   liberado ao abrir cai na última HR FINAL, em expFiltrado);
+   se o estado reabrir, descongela. */
+var totalEstadoSessao={data:null,base:true,congelado:{}};
+function congelarTempoTotalEstados(exp,agora){
+  if(!exp)return;
+  if(totalEstadoSessao.data!==exp.data)
+    totalEstadoSessao={data:exp.data,base:true,congelado:{}};
+  if(!exp.total_lojas)return;
+  EXP_ESTADOS.forEach(function(estado){
+    var cars=exp.cars.filter(function(x){return regiaoDe(x.loja)===estado});
+    var tudo=cars.length>0&&cars.every(function(x){
+      return norm(x.status_raw)==='LIBERADO'});
+    if(tudo){
+      if(!totalEstadoSessao.base&&!totalEstadoSessao.congelado[estado]){
+        var dp=exp.data.split('/'),p=spParts(agora);
+        var start=Date.UTC(+dp[2],+dp[1]-1,+dp[0],14,0);
+        var end=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
+        var min=Math.round((end-start)/60000);
+        if(min>0)totalEstadoSessao.congelado[estado]={min:min,
+          desc:'14:00 → '+p.hour+':'+p.minute+' · último liberado'};
+      }
+    }else delete totalEstadoSessao.congelado[estado];
+  });
+  totalEstadoSessao.base=false;
+}
 function fetchSheet(id){
   if(loading[id])return Promise.resolve();
   loading[id]=true;renderNav();
@@ -1677,6 +1736,7 @@ function fetchSheet(id){
       var d=mapExpedicao(rows),at=new Date();
       cronometrarBdv(d,at);   /* tempo do BDV pelas leituras da sessão */
       congelarTempoTotalExpedicao(d,at); /* tempo total para no último LIBERADO */
+      congelarTempoTotalEstados(d,at);   /* idem, por estado (filtro no menu) */
       live[id]={cars:d.cars,exp:d,at:at,dateStr:d.data,rows:rows};
     }else{
       var cars=(id==='flv'?mapFLV(rows):mapPereciveis(rows));
@@ -1840,7 +1900,7 @@ function funnelBlock(sub,steps){
 /* tempos da tela ativa, para o funil da lateral */
 function funnelSteps(id){
   if(id==='expedicao'){
-    var d=expData();if(!d)return null;
+    var d=expFiltrado(expData());if(!d)return null;
     var c=d.counts_carr,f=d.funil||{};
     var pct=function(n){return d.total_carregamentos?Math.round(n/d.total_carregamentos*100)+'%':''};
     var totalDesc=f.total_desc||'14:00 → agora';
@@ -1884,8 +1944,10 @@ function funnelSteps(id){
 function renderSideFunnel(){
   var el=document.getElementById('side-funnel');if(!el)return;
   var id=state.screen;
-  var sub=isHist()?SHEETS[id].label+' · histórico · '+selDate
-    :SHEETS[id].label+' · ao vivo'+(id==='expedicao'&&expData()?' · '+expData().data:'');
+  var estadoTxt=(id==='expedicao'&&state.expEstado)
+    ?' · '+expEstadoNome(state.expEstado):'';
+  var sub=isHist()?SHEETS[id].label+estadoTxt+' · histórico · '+selDate
+    :SHEETS[id].label+estadoTxt+' · ao vivo'+(id==='expedicao'&&expData()?' · '+expData().data:'');
   var steps=funnelSteps(id);
   if(steps){el.innerHTML=funnelBlock(sub,steps);return}
   el.innerHTML='<section class="panel side-funnel"><h2>Tempo da<br><span>Operação</span></h2><div class="fsub">'+esc(sub)+'</div>'
@@ -1910,6 +1972,8 @@ function bindTools(){
   app.querySelectorAll('[data-sort-tempos]').forEach(function(b){b.addEventListener('click',function(){state.sortTempos=b.dataset.sortTempos;render()})});
   app.querySelectorAll('[data-sort-prod]').forEach(function(b){b.addEventListener('click',function(){state.sortProd=b.dataset.sortProd;render()})});
   app.querySelectorAll('[data-geral]').forEach(function(b){b.addEventListener('click',function(){state.view='geral';state.q='';render();window.scrollTo(0,0)})});
+  app.querySelectorAll('[data-clear-estado]').forEach(function(b){b.addEventListener('click',function(){
+    state.expEstado=null;state.q='';state.filter='TODOS';render()})});
   var rb=document.getElementById('btn-refresh');
   if(rb)rb.addEventListener('click',function(){fetchSheet(state.screen)});
   var lb=document.getElementById('btn-live');
@@ -2114,8 +2178,12 @@ var MAP_BRASIL='M107.8,124.3L111.8,135.0L115.9,145.7L120.4,149.6L122.6,152.6L131
    Alagoas acende a vermelha só na rota dela; estouro em
    Pernambuco (origem das rotas) ou em OUTRAS acende nas
    duas. Sem estouro, nenhuma vermelha */
-function mapaRegioes(porRegiao,estouradas){
+function mapaRegioes(porRegiao,estouradas,estadoSel){
   estouradas=estouradas||{};
+  /* estado filtrado no menu: os outros apagam no mapa (contorno,
+     rota, nó e rótulo) e só o selecionado fica em destaque;
+     sem filtro, os 3 acesos como sempre */
+  function apagado(nome){return !!estadoSel&&estadoSel!==nome}
   var origemEstourada=!!(estouradas['PERNAMBUCO']||estouradas['OUTRAS']);
   var regs={};(porRegiao||[]).forEach(function(r){regs[r.regiao]=r});
   function cor(r){
@@ -2191,7 +2259,8 @@ function mapaRegioes(porRegiao,estouradas){
   function no(nome,origem){
     var r=regs[nome],sem=!r||!r.carregamentos,c=cor(r),p=NOS[nome];
     var raio=origem?10:9;
-    return (!sem&&!reduz
+    return '<g'+(apagado(nome)?' class="dim"':'')+'>'
+     +(!sem&&!reduz
       ?'<circle class="no-pulso" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio+'" style="--rc:'+c+'">'
        +'<animate attributeName="r" values="'+raio+';'+(raio+11)+'" dur="4.8s" repeatCount="indefinite"/>'
        +'<animate attributeName="opacity" values="0.55;0" dur="4.8s" repeatCount="indefinite"/></circle>'
@@ -2199,12 +2268,13 @@ function mapaRegioes(porRegiao,estouradas){
      +'<circle class="no-anel" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio
      +'" style="--rc:'+c+(sem?';opacity:.55':'')+'"/>'
      +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(origem?4.2:3.7)
-     +'" style="fill:'+c+(sem?';opacity:.55':'')+'"/>';
+     +'" style="fill:'+c+(sem?';opacity:.55':'')+'"/></g>';
   }
   var estados=['ALAGOAS','PERNAMBUCO','PARAÍBA'].map(function(nome){
     var r=regs[nome],m=MAP_ESTADOS[nome],sem=!r||!r.carregamentos;
     return '<path class="estado'+(sem?' sem-prog':'')+'" d="'+m.d
-     +'" style="--rc:'+cor(r)+';fill:'+corSuave(r)+'"/>';
+     +'" style="--rc:'+cor(r)+';fill:'+corSuave(r)
+     +(apagado(nome)?';opacity:.16':'')+'"/>';
   }).join('');
   var algumaVermelha=false,algumaLuz=false;
   var rotas=ROTAS.map(function(rota){
@@ -2224,12 +2294,16 @@ function mapaRegioes(porRegiao,estouradas){
     }
     if(luzes>0)algumaLuz=true;
     var luzesPrincipal=Math.ceil(luzes*4/6);
-    return '<path class="rota paralela'+(on?'':' inativa')+'" id="'+rota.id+'-2" d="'
+    /* rota apagada quando o destino não é o estado selecionado
+       (com Pernambuco selecionado, as duas apagam: as luzes são
+       a métrica de Paraíba/Alagoas) */
+    return '<g'+(apagado(rota.dest)?' class="dim"':'')+'>'
+     +'<path class="rota paralela'+(on?'':' inativa')+'" id="'+rota.id+'-2" d="'
      +arco(de,rota.ctrl2,para)+'"/>'
      +'<path class="rota'+(on?'':' inativa')+'" id="'+rota.id+'" d="'
      +arco(de,rota.ctrl,para)+'"/>'
      +pontos(rota,rota.ctrl2,rota.id+'-2',false,false,luzes-luzesPrincipal)
-     +pontos(rota,rota.ctrl,rota.id,true,vermelha,luzesPrincipal);
+     +pontos(rota,rota.ctrl,rota.id,true,vermelha,luzesPrincipal)+'</g>';
   }).join('');
   var nos=no('PERNAMBUCO',true)+no('PARAÍBA')+no('ALAGOAS');
   /* rótulos à direita do mapa (sem coluna de legenda): nome,
@@ -2239,7 +2313,8 @@ function mapaRegioes(porRegiao,estouradas){
   var ROTULO_Y={'PARAÍBA':210,'PERNAMBUCO':315,'ALAGOAS':420};
   var rotulos=['PARAÍBA','PERNAMBUCO','ALAGOAS'].map(function(nome){
     var r=regs[nome],sem=!r||!r.carregamentos,y=ROTULO_Y[nome],p=NOS[nome];
-    return '<line class="reg-linha" x1="'+p[0]+'" y1="'+p[1]+'" x2="662" y2="'+(y-9.36)
+    return '<g'+(apagado(nome)?' class="dim"':'')+'>'
+     +'<line class="reg-linha" x1="'+p[0]+'" y1="'+p[1]+'" x2="662" y2="'+(y-9.36)
      +'" style="stroke:'+cor(r)+'"/>'
      +'<circle cx="662" cy="'+(y-9.36)+'" r="3.4" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'"/>'
      +'<text class="reg-nome" x="674" y="'+(y-15.6)+'">'+nome+'</text>'
@@ -2247,12 +2322,13 @@ function mapaRegioes(porRegiao,estouradas){
      +(sem?'—':r.pct+'%')+'</text>'
      +'<text class="reg-det" x="674" y="'+(y+32.76)+'">'
      +(sem?'sem programação':r.liberados+' de '+r.carregamentos+' · '+r.lojas+' lojas')
-     +'</text>';
+     +'</text></g>';
   }).join('');
   var outras=regs['OUTRAS'];
   if(outras&&outras.lojas>0){
     var semO=!outras.carregamentos;
-    rotulos+='<text class="reg-outras" x="666" y="498">OUTRAS · '
+    rotulos+='<text class="reg-outras" x="666" y="498"'
+     +(estadoSel?' opacity="0.16"':'')+'>OUTRAS · '
      +'<tspan style="fill:'+cor(outras)+'">'
      +(semO?'— sem programação':outras.pct+'% · '+outras.liberados+' de '+outras.carregamentos)
      +'</tspan></text>';
@@ -2278,11 +2354,14 @@ function mapaRegioes(porRegiao,estouradas){
   return '<div class="mapwrap"><div class="map-stage">'
    +'<svg class="map-svg" viewBox="0 0 860 540" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" '
    +'aria-label="Mapa da metade leste do Brasil, apagado e desvanecendo na borda esquerda, com Pernambuco, Paraíba e Alagoas maiores e destacados no Nordeste, o percentual de carregamentos liberados por região e rotas de Pernambuco para Paraíba e Alagoas, com luzes nas rotas em quantidade proporcional aos liberados de cada região'
+   +(estadoSel?'. Somente '+expEstadoNome(estadoSel)+' em destaque':'')
    +(algumaVermelha?'. Luz vermelha na rota com carregamento em tempo estourado':'')+'">'
    +paths+'</svg>'
    +'<div class="map-cap">'+(algumaLuz?'<i class="cy"></i><i class="cg"></i>':'')
    +(algumaVermelha?'<i class="cr"></i>':'')
-   +'Rotas a partir de Pernambuco</div></div></div>';
+   +'Rotas a partir de Pernambuco'
+   +(estadoSel?' · somente '+expEstadoNome(estadoSel):'')
+   +'</div></div></div>';
 }
 /* carregamento = placa: conjugado (2+ lojas na mesma placa) fica num bloco
    só em todas as listas da Expedição — "Loja 01 / Loja 02 / Loja 03 - Placa XXX",
@@ -2434,6 +2513,10 @@ function alertasTempoExpedicao(){
     var st=norm(g.status);
     if(st!=='EM CONFERENCIA'&&st!=='PARA CONFERIR'
       &&st!=='AGUARDANDO VEICULO'&&st!=='AGUARDANDO')return;
+    /* estado filtrado no menu: popup e luz vermelha só daquele
+       estado (conjugado que atende o estado entra) */
+    if(state.expEstado
+      &&String(g.regioes||'').split(' / ').indexOf(state.expEstado)<0)return;
     if(!g.conferentes)return;          /* ninguém pegou: sem popup */
     if(g.iniMin==null)return;          /* sem HR INICIAL: não cronometra */
     var iniClock=((g.iniMin%1440)+1440)%1440;
@@ -2586,13 +2669,164 @@ function totalConferentesExp(d){
   return {carregamentos:d.total_carregamentos,lojas:d.total_lojas,
     liberados:d.carr_liberado,bdv:d.counts_carr['BDV']||0,pendentes:d.carr_pendentes};
 }
+/* ---------- filtro por estado da Expedição (menu) ----------
+   Sem estado clicado, devolve o dia inteiro (mostra tudo). Com
+   Pernambuco/Paraíba/Alagoas clicado, recorta só as lojas
+   daquele estado e recalcula TODAS as métricas com as mesmas
+   regras do dia inteiro: carregamento = placa distinta entre as
+   lojas do estado (conjugado que cruza estados conta em cada
+   estado que ele atende, igual ao Liberado por região);
+   LIBERADO só com 100% das lojas do estado na placa; BDV se
+   alguma loja do estado estiver em BDV; senão o status menos
+   avançado. Pendentes, por conferente, tempos médios, média do
+   BDV (placas do estado) e tempo total (14:00 → último liberado
+   do estado) seguem o mesmo recorte. O mapa continua com os 3
+   estados (por_regiao inteiro), só apagando os não selecionados. */
+function expFiltrado(d){
+  var estado=state.expEstado;
+  if(!estado||!d)return d;
+  var cars=d.cars.filter(function(x){return regiaoDe(x.loja)===estado});
+  function plateOk(p){return !!p&&p.charAt(0)!=='#'}
+  var byPlate={};
+  cars.forEach(function(x){
+    if(plateOk(x.placa))(byPlate[x.placa]=byPlate[x.placa]||[]).push(x)});
+  var ORDER={'AGUARDANDO VEICULO':0,'PARA CONFERIR':1,'EM CONFERENCIA':2,'LIBERADO':3};
+  var loadings={};
+  Object.keys(byPlate).forEach(function(p){
+    var sts=byPlate[p].map(function(x){return x.status_raw});
+    if(sts.length&&sts.every(function(s){return norm(s)==='LIBERADO'}))
+      loadings[p]='LIBERADO';
+    else if(sts.some(function(s){return norm(s)==='BDV'}))loadings[p]='BDV';
+    else loadings[p]=sts.slice().sort(function(a,b){
+      var oa=ORDER[norm(a)],ob=ORDER[norm(b)];
+      return (oa==null?1:oa)-(ob==null?1:ob)})[0]||'—';
+  });
+  var counts={},countsCarr={};
+  cars.forEach(function(x){counts[x.status_raw]=(counts[x.status_raw]||0)+1});
+  Object.keys(loadings).forEach(function(p){
+    countsCarr[loadings[p]]=(countsCarr[loadings[p]]||0)+1});
+  ['LIBERADO','EM CONFERÊNCIA','PARA CONFERIR','AGUARDANDO VEÍCULO','BDV']
+    .forEach(function(k){
+      if(!(k in counts))counts[k]=0;
+      if(!(k in countsCarr))countsCarr[k]=0});
+  var pendentes=Object.keys(loadings).filter(function(p){
+    return loadings[p]==='PARA CONFERIR'
+      ||loadings[p]==='AGUARDANDO VEÍCULO'}).length;
+  /* por conferente no recorte: mesma regra do dia inteiro
+     (pendente = carro que ele pegou e ainda não deu BDV;
+     SEM CONFERENTE = o que ninguém pegou) */
+  var porConf={};
+  cars.forEach(function(x){
+    var nome=x.conferente||'SEM CONFERENTE';
+    var e=porConf[nome]=porConf[nome]
+      ||{conferente:nome,lojas:0,placas:{},placasPendentes:{}};
+    e.lojas++;
+    if(plateOk(x.placa)){
+      e.placas[x.placa]=1;
+      var st=norm(x.status_raw);
+      var pendenteDele=(nome==='SEM CONFERENTE'
+        ?(st==='PARA CONFERIR'||st==='AGUARDANDO VEICULO')
+        :(st==='EM CONFERENCIA'||st==='PARA CONFERIR'
+          ||st==='AGUARDANDO VEICULO'));
+      if(pendenteDele)e.placasPendentes[x.placa]=1;
+    }
+  });
+  var porConferente=Object.keys(porConf).map(function(nome){
+    var e=porConf[nome],placas=Object.keys(e.placas);
+    return {conferente:nome,lojas:e.lojas,carregamentos:placas.length,
+      liberados:placas.filter(function(p){
+        return loadings[p]==='LIBERADO'}).length,
+      bdv:placas.filter(function(p){return loadings[p]==='BDV'}).length,
+      pendentes:Object.keys(e.placasPendentes).filter(function(p){
+        return loadings[p]!=='BDV'&&loadings[p]!=='LIBERADO'}).length};
+  });
+  /* tempos médios do funil no recorte: HR INICIAL → HR FINAL das
+     lojas do estado na placa */
+  var durs={'EM CONFERÊNCIA':[],'LIBERADO':[]};
+  Object.keys(byPlate).forEach(function(p){
+    var inis=byPlate[p].map(function(x){return parseHM(x.hr_inicial)})
+      .filter(function(v){return v!=null});
+    var fins=byPlate[p].map(function(x){return parseHM(x.hr_final)})
+      .filter(function(v){return v!=null});
+    if(!inis.length||!fins.length)return;
+    var dur=duracaoMin(Math.min.apply(null,inis),Math.max.apply(null,fins));
+    if(dur!=null&&durs[loadings[p]])durs[loadings[p]].push(dur);
+  });
+  /* BDV do recorte: durações fechadas na sessão das placas que
+     atendem o estado (no Histórico não há sessão: fica "—") */
+  var bdvDurs=(!isHist()&&bdvSessao.data===d.data)
+    ?bdvSessao.duracoes.filter(function(x){return !!byPlate[x.placa]})
+    :[];
+  var bdvTotal=bdvDurs.reduce(function(a,b){return a+b.min},0);
+  var allLib=cars.length>0&&cars.every(function(x){
+    return norm(x.status_raw)==='LIBERADO'});
+  /* tempo total do estado: 14:00 → último liberado do estado.
+     Rodando, conta até agora (mesmo relógio do dia inteiro);
+     tudo liberado, para no momento congelado da sessão ou na
+     última HR FINAL do estado; no Histórico, última HR FINAL */
+  var f=d.funil||{},totalMin=null,totalDesc='sem programação';
+  if(cars.length){
+    var congelado=(!isHist()&&totalEstadoSessao.data===d.data)
+      ?totalEstadoSessao.congelado[estado]:null;
+    var finsDay=cars.map(function(x){return parseHM(x.hr_final)})
+      .filter(function(v){return v!=null});
+    var ultimaFinal=finsDay.length?Math.max.apply(null,finsDay.map(
+      function(v){return v<840?v+1440:v})):null;
+    if(allLib&&congelado){
+      totalMin=congelado.min;totalDesc=congelado.desc;
+    }else if(allLib||isHist()){
+      if(ultimaFinal!=null&&ultimaFinal>840){
+        totalMin=ultimaFinal-840;totalDesc='14:00 → última hora final';
+      }else totalDesc='sem hora final lançada';
+    }else{
+      totalMin=f.total_min;
+      totalDesc=totalMin==null?(f.total_desc||'começa às 14:00')
+        :'14:00 → agora';
+    }
+  }
+  return {
+    data:d.data,dia_anterior:d.dia_anterior,estado:estado,
+    total_lojas:cars.length,
+    total_carregamentos:Object.keys(byPlate).length,
+    counts:counts,counts_carr:countsCarr,loadings:loadings,
+    por_conferente:porConferente,por_regiao:d.por_regiao,
+    liberado:counts['LIBERADO']||0,
+    carr_liberado:countsCarr['LIBERADO']||0,
+    carr_em_conf:countsCarr['EM CONFERÊNCIA']||0,
+    carr_pendentes:pendentes,all_liberado:allLib,
+    funil:{meio_media_min:avg(durs['EM CONFERÊNCIA']),
+      meio_n:durs['EM CONFERÊNCIA'].length,
+      fim_media_min:avg(durs['LIBERADO']),fim_n:durs['LIBERADO'].length,
+      bdv_media_min:bdvDurs.length?Math.round(bdvTotal/bdvDurs.length):null,
+      bdv_total_min:bdvDurs.length?bdvTotal:null,
+      bdv_feitos:bdvDurs.length,bdv_em_andamento:countsCarr['BDV']||0,
+      total_min:totalMin,total_desc:totalDesc},
+    cars:cars
+  };
+}
+/* aviso do recorte ativo, com a volta para tudo num toque */
+function estadoNotice(){
+  if(!state.expEstado)return '';
+  return '<div class="notice estado"><span>Mostrando <b>somente '
+   +expEstadoNome(state.expEstado)+'</b> — todas as métricas são '
+   +'deste estado. Clique de novo no estado, no menu, para ver tudo.</span>'
+   +'<button class="chip" data-clear-estado="1">Mostrar tudo</button></div>';
+}
 function renderExpedicao(){
   if(liveGate('expedicao'))return;
-  var dd=dataset('expedicao'),d=dd.exp,c=d.counts_carr;
+  var dd=dataset('expedicao'),d=expFiltrado(dd.exp),c=d.counts_carr;
   var pct=d.total_carregamentos?Math.round((c['LIBERADO']||0)/d.total_carregamentos*100):0;
-  var html=topbar('expedicao','<b>'+d.total_lojas+' lojas</b> em '+d.total_carregamentos+' carregamentos · operação de '+esc(d.data)+'.');
+  var html=topbar('expedicao','<b>'+d.total_lojas+' lojas</b> em '+d.total_carregamentos+' carregamentos'
+   +(state.expEstado?' · somente '+expEstadoNome(state.expEstado):'')
+   +' · operação de '+esc(d.data)+'.');
   if(liveErr.expedicao)html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr.expedicao)+' Mostrando a leitura das '+clockSP(dd.at)+'.</div><button data-retry="expedicao">Tentar de novo</button></div>';
-  if(!d.total_lojas)html+='<div class="notice"><b>Sem programação'+(isHist()?' neste dia':'')+'.</b> Nenhuma loja lançada para a operação de '+esc(d.data)+(isHist()?' na cópia guardada nem na planilha.':' na planilha até agora. A operação começa às 14:00.')+'</div>';
+  html+=estadoNotice();
+  if(!d.total_lojas)html+='<div class="notice"><b>Sem programação'
+   +(state.expEstado?' em '+expEstadoNome(state.expEstado):'')
+   +(isHist()?' neste dia':'')+'.</b> Nenhuma loja'
+   +(state.expEstado?' de '+expEstadoNome(state.expEstado):'')
+   +' lançada para a operação de '+esc(d.data)
+   +(isHist()?' na cópia guardada nem na planilha.':' na planilha até agora. A operação começa às 14:00.')+'</div>';
   html+=kpis([['Carregamentos',d.total_carregamentos],['Total de Lojas',d.total_lojas],
     ['Liberados',c['LIBERADO']||0,'green'],['Em Conferência',c['EM CONFERÊNCIA']||0],
     ['Pendentes',d.carr_pendentes,d.carr_pendentes?'red':'white','Para conferir / aguardando'],
@@ -2604,8 +2838,10 @@ function renderExpedicao(){
     +'</section><section class="panel"><h2>% <span>Liberado</span></h2>'
     +ring(pct,'liberados','<b>'+(c['LIBERADO']||0)+' de '+d.total_carregamentos+' carregamentos liberados</b>',true)
     +'</section></div>';
-  mainCol+='<section class="panel"><h2>Liberado <span>por região</span></h2>'
-    +mapaRegioes(d.por_regiao,regioesEstouradas())+'</section>';
+  mainCol+='<section class="panel"><h2>Liberado <span>por região</span>'
+    +(state.expEstado?'<span class="hint">somente '
+      +expEstadoNome(state.expEstado)+' em destaque</span>':'')+'</h2>'
+    +mapaRegioes(d.por_regiao,regioesEstouradas(),state.expEstado)+'</section>';
   var conf=d.por_conferente.slice().sort(function(a,b){
     var as=a.conferente==='SEM CONFERENTE'?1:0,bs=b.conferente==='SEM CONFERENTE'?1:0;
     return as-bs||b.carregamentos-a.carregamentos||b.lojas-a.lojas||a.conferente.localeCompare(b.conferente)});
@@ -2669,10 +2905,13 @@ function renderTempos(id){
   var isExp=(id==='expedicao');
   var title=isExp?'Liberados e seus Tempos':'Fornecedores Recebidos e seus Tempos';
   if(liveGate(id,title))return;
-  var html=topbar(id,'<b>'+esc(SHEETS[id].label)+'</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),title);
+  var html=topbar(id,'<b>'+esc(SHEETS[id].label)+'</b>'
+   +(isExp&&state.expEstado?' · somente '+expEstadoNome(state.expEstado):'')
+   +' · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),title);
   html+='<button class="backlink" data-geral="1">← Tela geral</button>';
   if(isExp){
-    var dd=dataset('expedicao'),d=dd.exp,f=d.funil||{};
+    var dd=dataset('expedicao'),d=expFiltrado(dd.exp),f=d.funil||{};
+    html+=estadoNotice();
     if(liveErr.expedicao)html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr.expedicao)+' Mostrando a leitura das '+clockSP(dd.at)+'.</div><button data-retry="expedicao">Tentar de novo</button></div>';
     /* agrupado por carregamento (placa) via agruparCarregamentos: conjugado
        no mesmo bloco. Só entra carregamento com 100% das lojas liberadas;
@@ -2750,11 +2989,14 @@ function renderTempos(id){
 function renderProdutividade(id){
   var isExp=(id==='expedicao'),title='Produtividade dos Conferentes';
   if(liveGate(id,title))return;
-  var html=topbar(id,'<b>'+esc(SHEETS[id].label)+'</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),title);
+  var html=topbar(id,'<b>'+esc(SHEETS[id].label)+'</b>'
+   +(isExp&&state.expEstado?' · somente '+expEstadoNome(state.expEstado):'')
+   +' · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),title);
   html+='<button class="backlink" data-geral="1">← Tela geral</button>';
   var medals=['g','s','b'],q=norm(state.q);
   if(isExp){
-    var dd=dataset('expedicao'),d=dd.exp;
+    var dd=dataset('expedicao'),d=expFiltrado(dd.exp);
+    html+=estadoNotice();
     if(liveErr.expedicao)html+='<div class="alert"><div><b>Última atualização falhou.</b> '+esc(liveErr.expedicao)+' Mostrando a leitura das '+clockSP(dd.at)+'.</div><button data-retry="expedicao">Tentar de novo</button></div>';
     var conf=d.por_conferente.filter(function(x){return x.conferente!=='SEM CONFERENTE'});
     var sem=d.por_conferente.filter(function(x){return x.conferente==='SEM CONFERENTE'})[0];
@@ -2843,16 +3085,55 @@ function renderNav(){
       return '<button class="sub'+(open&&state.view===view?' active':'')+'" data-screen="'+id+'" data-view="'+view+'" aria-current="'+(open&&state.view===view)+'">'
        +'<span class="lbl-full">'+full+'</span><span class="lbl-short">'+short+'</span></button>';
     }
+    /* estados da Expedição (Tiago, 2026-12-20): Pernambuco,
+       Paraíba e Alagoas logo abaixo da Expedição FLV, como
+       filtro liga/desliga — clicado mostra só a métrica
+       daquele estado; nenhum clicado (ou clicando de novo no
+       mesmo) mostra tudo. No celular, siglas numa fileira só */
+    var estados='';
+    if(id==='expedicao'){
+      estados='<div class="nav-estados" role="group" '
+       +'aria-label="Filtrar a Expedição por estado">'
+       +EXP_ESTADOS.map(function(estado){
+         var ativo=state.expEstado===estado;
+         return '<button class="sub estado'+(ativo?' active':'')+'"'
+          +' data-estado="'+estado+'" aria-pressed="'+ativo+'"'
+          +' aria-label="'+(ativo
+            ?expEstadoNome(estado)+' selecionado — clique para mostrar tudo'
+            :'Mostrar somente '+expEstadoNome(estado))+'"'
+          +' title="'+(ativo?'Mostrar tudo de novo'
+            :'Mostrar somente '+expEstadoNome(estado))+'">'
+          +'<span class="lbl-full">'+expEstadoNome(estado)
+          +(ativo?' <span class="estado-x">×</span>':'')+'</span>'
+          +'<span class="lbl-short">'+EXP_UF[estado]
+          +(ativo?' ×':'')+'</span></button>';
+       }).join('')+'</div>';
+    }
     return '<div class="nav-group'+(open?' open':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
      +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span>'+esc(s.label)+'<small>'+small+'</small></span></span></button>'
+     +estados
      +sub('tempos',temposFull,temposShort)
      +sub('produtividade','Produtividade','Produtividade')
      +'</div>'}).join('');
   nav.querySelectorAll('[data-screen]').forEach(function(b){b.addEventListener('click',function(){
-    state.screen=b.dataset.screen;state.view=b.dataset.view||'geral';state.q='';state.filter='TODOS';render();window.scrollTo(0,0);
+    state.screen=b.dataset.screen;state.view=b.dataset.view||'geral';state.q='';state.filter='TODOS';
+    /* Expedição FLV (tela geral) = tudo: limpa o filtro de estado */
+    if(state.screen==='expedicao'&&state.view==='geral')state.expEstado=null;
+    render();window.scrollTo(0,0);
     if(!isHist()||!live[state.screen])fetchSheet(state.screen);
   })});
+  nav.querySelectorAll('[data-estado]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var estado=b.dataset.estado;
+      /* clicar no estado já selecionado desliga o filtro: tudo */
+      state.expEstado=(state.expEstado===estado)?null:estado;
+      if(state.screen!=='expedicao'){
+        state.screen='expedicao';state.view='geral';window.scrollTo(0,0);
+      }
+      state.q='';state.filter='TODOS';render();
+      if(!isHist()||!live.expedicao)fetchSheet('expedicao');
+    })});
 }
 /* ---------- calendário de histórico ---------- */
 var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho',
