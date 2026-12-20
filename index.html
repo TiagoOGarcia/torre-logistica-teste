@@ -440,7 +440,7 @@ h2 .hint{float:right;font-family:Archivo,sans-serif;font-size:11.5px;letter-spac
 .row-prod .num small{display:block;font-family:Archivo,sans-serif;font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--faint);text-transform:uppercase;margin-top:4px}
 .partbar{height:7px;background:rgba(0,0,0,.42);border-radius:99px;overflow:hidden;margin-top:7px}
 .partbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b36a00,var(--yellow));box-shadow:0 0 8px rgba(255,179,0,.45)}
-.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(192px,20vw,228px);gap:18px;align-items:center}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(184px,18vw,208px);gap:16px;align-items:center}
 .map-svg{width:100%;height:auto;display:block}
 .map-svg path{stroke:#17100d;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 12px 16px rgba(0,0,0,.45))}
 .map-svg path.sem-prog{opacity:.5;filter:none}
@@ -800,40 +800,52 @@ body main .rows .row:nth-child(even){
 .hour .hl{color:var(--faint);font-weight:600}
 
 /* mapa por região: azul-marinho escuro (referência do Tiago,
-   2026-12-20), contorno fino na cor da regra, rotas em arco
-   tracejadas de Pernambuco para Paraíba e Alagoas com pontos
-   amarelos e verdes se movendo, nós com anel nos destinos.
+   2026-12-20). O Brasil fica à esquerda, perto da borda, apagado,
+   com um ponto aceso no Nordeste e linhas tracejadas ligando ao
+   recorte ampliado; PE/PB/AL dominam a direita, maiores, com
+   contorno aceso na cor da regra, rotas em arco tracejadas de
+   Pernambuco para Paraíba e Alagoas com pontos amarelos e verdes
+   se movendo e nós com anel nos destinos (Tiago, 2026-12-20).
    A regra de cores segue: contorno, % e legenda na cor
    (vermelho/laranja/verde), sem programação translúcido */
 .map-stage{position:relative;overflow:hidden;border-radius:16px;
  border:1px solid rgba(125,190,240,.22);
  background:
-  radial-gradient(90% 90% at 72% 36%,rgba(38,92,140,.38),rgba(6,18,31,0) 62%),
+  radial-gradient(78% 95% at 68% 50%,rgba(38,92,140,.42),rgba(6,18,31,0) 64%),
   linear-gradient(rgba(125,190,240,.055) 1px,transparent 1px),
   linear-gradient(90deg,rgba(125,190,240,.055) 1px,transparent 1px),
   linear-gradient(160deg,#0a1e33 0%,#06121f 55%,#040d18 100%);
  background-size:auto,46px 46px,46px 46px,auto;
  box-shadow:inset 0 1px 0 rgba(160,210,250,.12),0 18px 36px rgba(0,0,0,.35)}
-.map-cap{position:absolute;left:14px;bottom:10px;font-size:10px;font-weight:700;
+.map-cap{position:absolute;right:14px;bottom:10px;font-size:10px;font-weight:700;
  letter-spacing:.22em;text-transform:uppercase;color:rgba(160,205,240,.78);pointer-events:none}
 .map-cap i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
 .map-cap .cy{background:#ffc400;box-shadow:0 0 7px rgba(255,196,0,.9)}
 .map-cap .cg{background:#39e58c;box-shadow:0 0 7px rgba(57,229,140,.9);margin-right:10px}
-.map-svg path.estado{stroke:var(--rc);stroke-width:1.5;stroke-linejoin:round;filter:none}
-.map-svg path.estado.sem-prog{opacity:.55}
-.map-svg path.rota{fill:none;stroke:rgba(190,220,245,.55);stroke-width:1.4;
+.map-svg path.brasil{fill:rgba(125,190,240,.05);stroke:rgba(140,190,235,.40);
+ stroke-width:1.3;stroke-linejoin:round;filter:none}
+.map-svg path.zoom-linha{fill:none;stroke:rgba(150,200,235,.34);stroke-width:1.1;
+ stroke-dasharray:2.5 5;stroke-linecap:round;filter:none}
+.map-svg circle.brasil-anel{fill:none;stroke:rgba(255,196,0,.75);stroke-width:1.4}
+.map-svg circle.brasil-ponto{fill:#ffc400;filter:drop-shadow(0 0 5px rgba(255,196,0,.95))}
+.map-svg text.brasil-rotulo{font-family:Archivo,sans-serif;font-size:13px;font-weight:700;
+ letter-spacing:.42em;fill:rgba(160,205,240,.55);stroke:none}
+.map-svg path.estado{stroke:var(--rc);stroke-width:2.1;stroke-linejoin:round;
+ filter:drop-shadow(0 0 7px var(--rc))}
+.map-svg path.estado.sem-prog{opacity:.55;filter:none}
+.map-svg path.rota{fill:none;stroke:rgba(200,228,250,.68);stroke-width:1.7;
  stroke-dasharray:5 6;stroke-linecap:round;filter:none}
-.map-svg path.rota.paralela{stroke:rgba(150,200,235,.26);stroke-width:1.1;stroke-dasharray:3 7}
+.map-svg path.rota.paralela{stroke:rgba(150,200,235,.32);stroke-width:1.2;stroke-dasharray:3 7}
 .map-svg path.rota.inativa{stroke:rgba(140,165,185,.18)}
-.map-svg circle.no-anel{fill:rgba(6,18,31,.74);stroke:var(--rc);stroke-width:2}
-.map-svg circle.no-pulso{fill:none;stroke:var(--rc);stroke-width:1.4}
+.map-svg circle.no-anel{fill:rgba(6,18,31,.74);stroke:var(--rc);stroke-width:2.4}
+.map-svg circle.no-pulso{fill:none;stroke:var(--rc);stroke-width:1.5}
 .map-svg circle.ponto{stroke:rgba(4,13,24,.55);stroke-width:.8}
-.map-svg circle.ponto.amarelo{fill:#ffc400;filter:drop-shadow(0 0 5px rgba(255,196,0,.95))}
-.map-svg circle.ponto.verde{fill:#39e58c;filter:drop-shadow(0 0 5px rgba(57,229,140,.95))}
+.map-svg circle.ponto.amarelo{fill:#ffc400;filter:drop-shadow(0 0 7px rgba(255,196,0,.95))}
+.map-svg circle.ponto.verde{fill:#39e58c;filter:drop-shadow(0 0 7px rgba(57,229,140,.95))}
 .map-svg text{fill:#e8f3fb;stroke:rgba(4,13,24,.88)}
-.map-svg .mn{font-size:15px;font-weight:700;letter-spacing:.18em}
-.map-svg .mp{font-family:var(--serif);font-weight:500}
-.map-svg .ms{font-weight:600;fill:#93b7d8}
+.map-svg .mn{font-size:16.5px;font-weight:700;letter-spacing:.18em}
+.map-svg .mp{font-family:var(--serif);font-size:46px;font-weight:500}
+.map-svg .ms{font-size:15px;font-weight:600;fill:#93b7d8}
 .map-chip{border:0;border-radius:3px}
 .map-item .rn{font-weight:600;letter-spacing:.16em}
 .map-item .rd{color:var(--muted)}
@@ -1954,12 +1966,18 @@ function regiaoDe(loja){
   if(!isNaN(n)&&(n<=54||n===71))return 'PERNAMBUCO';
   return 'OUTRAS';
 }
-/* mapa PE/PB/AL azul-marinho escuro, contorno fino e rotas em arco
-   tracejadas saindo de Pernambuco para Paraíba e Alagoas, com pontos
-   amarelos e verdes se movendo pelas rotas e nós com anel nos
-   destinos (referência do Tiago, 2026-12-20). A regra de cores segue
-   no contorno, no % e na legenda: 0–49% vermelho, 50–99% laranja,
-   100% verde, sem programação translúcido e rota apagada, sem pontos */
+/* contorno simplificado do Brasil (lon/lat projetados), para o
+   mini-mapa apagado à esquerda, perto da borda */
+var MAP_BRASIL='M109.0,124.9L115.8,137.1L124.7,145.8L140.4,157.5L152.6,159.9L167.4,167.3L183.1,173.6L184.0,182.8L180.0,192.6L174.1,199.4L166.9,209.2L165.1,221.3L163.8,232.5L158.0,244.7L152.1,257.4L134.6,262.3L121.6,272.5L118.0,284.7L106.3,301.7L100.5,310.0L86.6,289.5L81.6,278.8L95.1,270.1L90.2,255.4L81.6,238.4L78.9,223.8L59.6,208.2L47.1,198.4L35.8,194.1L27.8,198.9L8.4,182.4L26.0,166.3L26.4,150.7L39.4,140.0L50.7,128.8L64.6,123.4L70.9,120.1L71.8,128.8L84.3,134.6L97.8,135.1Z';
+/* mapa azul-marinho escuro: Brasil apagado à esquerda, perto da
+   borda, com ponto aceso no Nordeste e linhas tracejadas ligando
+   ao recorte ampliado; PE/PB/AL maiores à direita, contorno aceso
+   e rotas em arco tracejadas saindo de Pernambuco para Paraíba e
+   Alagoas, com pontos amarelos e verdes se movendo pelas rotas e
+   nós com anel nos destinos (Tiago, 2026-12-20). A regra de cores
+   segue no contorno, no % e na legenda: 0–49% vermelho, 50–99%
+   laranja, 100% verde, sem programação translúcido e rota
+   apagada, sem pontos */
 function mapaRegioes(porRegiao){
   var regs={};(porRegiao||[]).forEach(function(r){regs[r.regiao]=r});
   function cor(r){
@@ -1970,14 +1988,14 @@ function mapaRegioes(porRegiao){
   }
   function corSuave(r){
     if(!r||!r.carregamentos)return 'rgba(144,144,157,.10)';
-    if(r.pct>=100)return 'rgba(79,202,128,.16)';
-    if(r.pct>=50)return 'rgba(239,153,62,.16)';
-    return 'rgba(239,95,95,.16)';
+    if(r.pct>=100)return 'rgba(79,202,128,.23)';
+    if(r.pct>=50)return 'rgba(239,153,62,.23)';
+    return 'rgba(239,95,95,.23)';
   }
   var reduz=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   /* nó (anel) de cada estado e posição do rótulo, afastado do nó */
   var NOS={'PERNAMBUCO':[420,232],'PARAÍBA':[548,122],'ALAGOAS':[535,352]};
-  var ROTULOS={'PERNAMBUCO':[300,240],'PARAÍBA':[448,118],'ALAGOAS':[455,378]};
+  var ROTULOS={'PERNAMBUCO':[292,238],'PARAÍBA':[448,110],'ALAGOAS':[455,372]};
   var ROTAS=[
     {dest:'PARAÍBA',id:'rota-pb',ctrl:[522,166],ctrl2:[496,148],dur:3.6},
     {dest:'ALAGOAS',id:'rota-al',ctrl:[530,290],ctrl2:[502,300],dur:4.2}
@@ -1997,8 +2015,8 @@ function mapaRegioes(porRegiao){
   function pontos(rota,ctrl,id,principal){
     if(!ativa(rota.dest))return '';
     var de=NOS['PERNAMBUCO'],para=NOS[rota.dest];
-    var defs=principal?[['amarelo',4.2],['verde',3.4],['amarelo',3.4],['verde',4.2]]
-                      :[['verde',2.8],['amarelo',2.8]];
+    var defs=principal?[['amarelo',5],['verde',4],['amarelo',4],['verde',5]]
+                      :[['verde',3.2],['amarelo',3.2]];
     var dur=principal?rota.dur:rota.dur*1.3;
     return defs.map(function(p,i){
       if(reduz){
@@ -2016,15 +2034,15 @@ function mapaRegioes(porRegiao){
   }
   function no(nome,origem){
     var r=regs[nome],sem=!r||!r.carregamentos,c=cor(r),p=NOS[nome];
-    var raio=origem?12.5:10.5;
+    var raio=origem?14:12;
     return (!sem&&!reduz
       ?'<circle class="no-pulso" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio+'" style="--rc:'+c+'">'
-       +'<animate attributeName="r" values="'+raio+';'+(raio+10)+'" dur="2.4s" repeatCount="indefinite"/>'
+       +'<animate attributeName="r" values="'+raio+';'+(raio+12)+'" dur="2.4s" repeatCount="indefinite"/>'
        +'<animate attributeName="opacity" values="0.55;0" dur="2.4s" repeatCount="indefinite"/></circle>'
       :'')
      +'<circle class="no-anel" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio
      +'" style="--rc:'+c+(sem?';opacity:.55':'')+'"/>'
-     +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(origem?5:4.2)
+     +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(origem?5.6:4.8)
      +'" style="fill:'+c+(sem?';opacity:.55':'')+'"/>';
   }
   var estados=['ALAGOAS','PERNAMBUCO','PARAÍBA'].map(function(nome){
@@ -2048,7 +2066,21 @@ function mapaRegioes(porRegiao){
      +(sem?'<text class="ms" x="'+p[0]+'" y="'+(p[1]+16)+'">sem programação</text>'
           :'<text class="mp" x="'+p[0]+'" y="'+(p[1]+26)+'" style="fill:'+cor(r)+'">'+r.pct+'%</text>');
   }).join('');
-  var paths=estados+rotas+nos+rotulos;
+  /* Brasil apagado à esquerda, perto da borda, ponto aceso no
+     Nordeste (onde ficam PE/PB/AL) e linhas tracejadas abrindo
+     para o recorte ampliado dos 3 estados à direita */
+  var brasil='<path class="brasil" d="'+MAP_BRASIL+'"/>'
+   +'<path class="zoom-linha" d="M180,186 L198,82"/>'
+   +'<path class="zoom-linha" d="M180,186 L198,398"/>'
+   +'<circle class="brasil-anel" cx="172" cy="186" r="8.5">'
+   +(reduz?'':'<animate attributeName="r" values="8.5;13" dur="2.4s" repeatCount="indefinite"/>'
+     +'<animate attributeName="opacity" values="0.75;0" dur="2.4s" repeatCount="indefinite"/>')
+   +'</circle>'
+   +'<circle class="brasil-ponto" cx="172" cy="186" r="3.2"/>'
+   +'<text class="brasil-rotulo" x="99" y="338">BRASIL</text>';
+  var paths=brasil
+   +'<g transform="translate(178 21) scale(0.92)">'
+   +estados+rotas+nos+rotulos+'</g>';
   var algumaAtiva=ativa('PARAÍBA')||ativa('ALAGOAS');
   var legend=['PERNAMBUCO','PARAÍBA','ALAGOAS','OUTRAS']
     .filter(function(nome){return regs[nome]&&(nome!=='OUTRAS'||regs[nome].lojas>0)})
@@ -2060,8 +2092,8 @@ function mapaRegioes(porRegiao){
        +'</div></div><div class="rp" style="color:'+cor(r)+'">'+(sem?'—':r.pct+'%')+'</div></div>';
     }).join('');
   return '<div class="mapwrap"><div class="map-stage">'
-   +'<svg class="map-svg" viewBox="0 0 680 470" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" '
-   +'aria-label="Mapa de Pernambuco, Paraíba e Alagoas com o percentual de carregamentos liberados por região e rotas de Pernambuco para Paraíba e Alagoas">'
+   +'<svg class="map-svg" viewBox="0 0 800 470" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" '
+   +'aria-label="Contorno do Brasil à esquerda e, ampliados à direita, Pernambuco, Paraíba e Alagoas com o percentual de carregamentos liberados por região e rotas de Pernambuco para Paraíba e Alagoas">'
    +paths+'</svg>'
    +'<div class="map-cap">'+(algumaAtiva?'<i class="cy"></i><i class="cg"></i>':'')
    +'Rotas a partir de Pernambuco</div></div>'
