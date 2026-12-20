@@ -1142,6 +1142,119 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
   background-position:top center,62% top;background-repeat:no-repeat}
  aside.right{position:static;background:var(--bg)}
 }
+
+/* ---------- tela Chamados (Tiago, 2026-12-20): mesmo estilo novo
+   dos outros setores — fundo quente, serifada, rótulos espaçados,
+   KPIs separados por linhas finas e coral. Só os desenhos que os
+   outros setores não têm: barra do VALOR TOTAL, gráfico de 3 linhas
+   CHAMADOS POR DIA e as grades largas da tela ---------- */
+.kpi.money .n{font-size:clamp(23px,2vw,31px);padding-top:7px}
+.grid-chart{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:4px 44px;align-items:stretch}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 44px;align-items:stretch}
+.grid-chart>.panel,.grid3>.panel{display:flex;flex-direction:column}
+@media(min-width:1081px){
+ .grid-chart>.panel:nth-child(2),.grid3>.panel:nth-child(n+2){border-left:1px solid var(--hair);padding-left:30px}
+}
+@media(max-width:1080px){.grid-chart,.grid3{grid-template-columns:1fr}}
+/* VALOR TOTAL EM CHAMADOS: total grande + barra em 3 partes
+   (Recuperado verde, Avaria resolvida amarela, Quebra/Falta vermelha) */
+.vt{display:flex;flex-wrap:wrap;align-items:center;gap:14px 44px}
+.vt-num{font-family:var(--sans);font-size:clamp(34px,3vw,46px);font-weight:600;letter-spacing:-.02em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.vt-sub{color:var(--faint);font-size:12.5px;margin-top:7px}
+.vt-bar-wrap{flex:1 1 min(440px,100%);min-width:0}
+.vt-bar{display:flex;gap:2px;height:12px;background:rgba(244,237,225,.10)}
+.vt-seg{height:100%;min-width:0}
+.vt-seg.rec{background:#7fd8a4}.vt-seg.ava{background:#eec27a}.vt-seg.fal{background:#e0655f}
+.vt-legend{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:13px;font-size:13px;color:var(--muted)}
+.vt-legend b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.vt-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:0}
+.vt-dot.rec{background:#7fd8a4}.vt-dot.ava{background:#eec27a}.vt-dot.fal{background:#e0655f}
+/* CHAMADOS POR DIA: 3 linhas (Total amarelo, Procedentes verde,
+   Improcedentes vermelho claro), quantidades em negrito com
+   contorno escuro, como no painel aprovado */
+.chart-legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin:-6px 0 8px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.chart-legend i{display:inline-block;width:24px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle}
+.chart-legend .lg-total{background:#FFB300}.chart-legend .lg-proc{background:#7fd8a4}.chart-legend .lg-impr{background:#f87171}
+.daychart{position:relative;height:clamp(216px,30vh,262px);margin-top:2px;
+ --plot-l:36px;--plot-r:20px;--plot-t:34px;--plot-b:34px}
+.daychart svg{position:absolute;left:var(--plot-l);top:var(--plot-t);
+ width:calc(100% - var(--plot-l) - var(--plot-r));
+ height:calc(100% - var(--plot-t) - var(--plot-b));overflow:visible}
+.dc-grid{stroke:rgba(244,237,225,.13);stroke-width:1;vector-effect:non-scaling-stroke}
+.dc-area{fill:rgba(255,179,0,.13)}
+.dc-line{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.dc-line.total{stroke:#FFB300;stroke-width:3.5}
+.dc-line.proc{stroke:#7fd8a4;stroke-width:2.5}
+.dc-line.impr{stroke:#f87171;stroke-width:2.5}
+.dc-yl{position:absolute;left:0;width:26px;text-align:right;transform:translateY(-50%);
+ top:calc(var(--plot-t) + (100% - var(--plot-t) - var(--plot-b)) * var(--yf));
+ font-size:13px;line-height:1;color:var(--faint);font-variant-numeric:tabular-nums}
+.dc-pt{position:absolute;width:0;height:0;
+ left:calc(var(--plot-l) + (100% - var(--plot-l) - var(--plot-r)) * var(--xf));
+ top:calc(var(--plot-t) + (100% - var(--plot-t) - var(--plot-b)) * var(--yf))}
+.dc-dot{position:absolute;left:0;top:0;border-radius:50%;transform:translate(-50%,-50%)}
+.dc-dot.total{width:13px;height:13px;background:#FFB300;border:2px solid #f4ede1}
+.dc-dot.proc{width:10px;height:10px;background:#7fd8a4;border:2px solid #16100c}
+.dc-dot.impr{width:10px;height:10px;background:#f87171;border:2px solid #16100c}
+.dc-v{position:absolute;left:0;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;
+ text-shadow:0 1px 3px #16100c,0 0 7px #16100c,0 0 7px #16100c;white-space:nowrap}
+.dc-v.total{bottom:13px;transform:translateX(-50%);font-size:17px;color:#fff}
+.dc-v.proc{font-size:14.5px;color:#7fd8a4}
+.dc-v.impr{font-size:14.5px;color:#f87171}
+.dc-v.proc.below{top:11px;transform:translateX(calc(-50% - 15px))}
+.dc-v.impr.below{top:11px;transform:translateX(calc(-50% + 15px))}
+.dc-v.proc.above{bottom:12px;transform:translateX(calc(-50% - 15px))}
+.dc-v.impr.above{bottom:12px;transform:translateX(calc(-50% + 15px))}
+.dc-xl{position:absolute;bottom:7px;transform:translateX(-50%);
+ left:calc(var(--plot-l) + (100% - var(--plot-l) - var(--plot-r)) * var(--xf));
+ font-size:12.5px;line-height:1;color:var(--faint);font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+ .daychart{height:204px;--plot-l:30px;--plot-r:16px}
+ .dc-dot.total{width:11px;height:11px}
+ .dc-v.total{font-size:15px}
+ .dc-v.proc,.dc-v.impr{font-size:13px}
+ .dc-xl{font-size:11.5px}
+ .dc-yl{font-size:11.5px;width:22px}
+ /* muitos dias no celular: rótulos um sim, um não, para não
+    encavalar (as linhas e os pontos ficam todos) */
+ .daychart.dense .dc-xl.alt{display:none}
+ .daychart.dense .dc-v.proc.alt,.daychart.dense .dc-v.impr.alt{display:none}
+ .daychart.xdense .dc-v.proc,.daychart.xdense .dc-v.impr{display:none}
+}
+/* legenda do % RESOLVIDOS e listas simples da tela */
+.legend-rows{width:100%;margin-top:6px}
+.legend-rows .mini span{color:var(--ink)}
+.lg-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px}
+.lg-dot.green{background:#7fd8a4}.lg-dot.red{background:#f87171}.lg-dot.amber{background:#eeb46a}
+/* barras POR TIPO com valor ao lado; a FALTA tem a parte aguardando
+   resolução em vermelho claro no fim da barra */
+.bar-row.tipo{grid-template-columns:minmax(min(84px,30%),118px) minmax(0,1fr) auto}
+.bar-row.tipo .track{display:flex}
+.bar-row.tipo .fill{flex:0 0 auto}
+.bar-row.tipo .fill.light{background:#f0a49e}
+.bar-row.tipo .v{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.bar-row.tipo .v b{color:var(--ink);font-size:16px}
+.tipo-note{color:var(--faint);font-size:12px;margin:2px 0 0}
+/* linhas da tela: improcedentes (top 5) e tabela completa */
+.row-impr{grid-template-columns:minmax(0,1fr) auto}
+.row-impr .valor,.row-chamado .valor{font-family:var(--sans);font-size:19px;font-weight:600;
+ letter-spacing:-.01em;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row-chamado{grid-template-columns:minmax(0,1fr) auto auto}
+.big-value{font-family:var(--sans);font-size:clamp(30px,2.6vw,40px);font-weight:600;
+ letter-spacing:-.02em;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:4px}
+.hoje-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hoje-top .big-time{margin-top:0}
+.hoje-top .meta-line{margin-top:0}
+@media(max-width:860px){
+ /* celular: os 3 setores seguem em 3 colunas como sempre e o
+    Chamados entra numa faixa inteira logo abaixo deles */
+ .nav-group-chamados{grid-column:1/-1}
+ .nav-group-chamados .nav-main{flex-direction:row;justify-content:center;gap:10px;text-align:left}
+ .kpi.money .n{font-size:24px}
+ .row-chamado{grid-template-columns:minmax(0,1fr) auto}
+ .row-chamado .valor{display:none}
+ .row-impr .valor,.row-chamado .valor{font-size:17px}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -1176,7 +1289,11 @@ var SHEETS = {
   pereciveis:{label:'Recebimento Perecíveis',short:'Recebimento Perecíveis',title:'Status de Recebimento Perecíveis',
     sheetId:'10ZkRJczC-Yxx2aq7NmVB5FSgysF54SDmhFNZgkLiuHU',sheetName:'Perecíveis'},
   expedicao:{label:'Expedição FLV',short:'Expedição FLV',title:'Status Expedição de FLV',
-    sheetId:'1EzngMLvRLyUgfcEVASOSDYTiRvXuwrkGxSvS-1nQ8a0',sheetName:'Status Expedição'}
+    sheetId:'1EzngMLvRLyUgfcEVASOSDYTiRvXuwrkGxSvS-1nQ8a0',sheetName:'Status Expedição'},
+  /* Chamados (Tiago, 2026-12-20): item "Chamados" no menu lateral,
+     contagem mensal da aba CHAMADOS, somente leitura */
+  chamados:{label:'Chamados',short:'Chamados',title:'Status de Chamados',
+    sheetId:'1dWSvYGggdIBHGdvQLJRzZRz462HdRwcao91ghR32WUQ',sheetName:'CHAMADOS'}
 };
 /* expEstado: estado da Expedição filtrado no menu (Tiago,
    2026-12-20) — 'PERNAMBUCO'/'PARAÍBA'/'ALAGOAS' mostra só a
@@ -1187,9 +1304,9 @@ function expEstadoNome(estado){
   return estado==='PARAÍBA'?'Paraíba':estado==='ALAGOAS'?'Alagoas':'Pernambuco';
 }
 var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null};
-var live={flv:null,pereciveis:null,expedicao:null};       // {cars, at:Date, dateStr}
-var liveErr={flv:'',pereciveis:'',expedicao:''};
-var loading={flv:false,pereciveis:false,expedicao:false};
+var live={flv:null,pereciveis:null,expedicao:null,chamados:null}; // {cars, at:Date, dateStr}
+var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:''};
+var loading={flv:false,pereciveis:false,expedicao:false,chamados:false};
 var nav=document.getElementById('nav'),app=document.getElementById('app');
 /* histórico: selDate = 'dd/mm/aaaa' de um dia passado escolhido no
    calendário; null = ao vivo (hoje, tempo real, padrão ao abrir).
@@ -1306,6 +1423,11 @@ function normStatus(raw){
 var STATUS_ORDER=['NÃO LIBERADO','ENCAMINHADO P/ PORTARIA','AG MOTORISTA','AG QUALIDADE','EM CONFERÊNCIA','FINALIZADA','DEVOLVIDO','NO SHOW'];
 function statusColors(s){s=norm(s);
   if(s.indexOf('FINALIZADA')>-1||s==='LIBERADO')return['#0a7a45','#39e58c'];
+  if(s==='RESOLVIDO')return['#0a7a45','#7fd8a4'];
+  if(s==='IMPROCEDENTE')return['#7a0208','#f87171'];
+  if(s.indexOf('AG RETORNO')>-1)return['#a34a00','#eda07c'];
+  if(s.indexOf('AG MOV')>-1)return['#2f6fb3','#93b7d8'];
+  if(s==='PENDENTE')return['#b36a00','#eeb46a'];
   if(s.indexOf('NAO LIBERADO')>-1)return['#7a0208','#ff5964'];
   if(s.indexOf('QUALIDADE')>-1)return['#6d28d9','#c084fc'];
   if(s==='BDV')return['#c62828','#ff5a5a'];
@@ -1319,6 +1441,11 @@ function statusColors(s){s=norm(s);
   return['#8a5a00','#FFB300']}
 function pillClass(s){s=norm(s);
   if(s.indexOf('FINALIZADA')>-1||s==='LIBERADO')return'green';
+  if(s==='RESOLVIDO')return'green';
+  if(s==='IMPROCEDENTE')return'red';
+  if(s.indexOf('AG RETORNO')>-1)return'orange';
+  if(s.indexOf('AG MOV')>-1)return'blue';
+  if(s==='PENDENTE')return'amber';
   if(s.indexOf('NAO LIBERADO')>-1)return'red';
   if(s.indexOf('NO SHOW')>-1)return'black';
   if(s.indexOf('QUALIDADE')>-1)return'purple';
@@ -1545,6 +1672,133 @@ function mapExpedicao(rows,targetKey){
       tempo_min:duracaoMin(x.hr_inicial,x.hr_final)}})
   };
 }
+
+/* ---------- Chamados (aba CHAMADOS, somente leitura) ----------
+   Regras aprovadas do painel Chamados: contagem MENSAL (só os
+   chamados com DATA TRATATIVA no mês da referência e número do
+   chamado preenchido; ao vivo, o mês corrente — no calendário, o
+   mês do dia escolhido, lido das linhas da própria planilha).
+   Recuperado = SOBRA com status RESOLVIDO; Quebra = FALTA + AVARIA
+   somente RESOLVIDO; IMPROCEDENTE soma à parte (não entra no
+   recuperado, na quebra nem no POR TIPO). CHAMADOS FINALIZADOS =
+   RESOLVIDO + IMPROCEDENTE (a quebra já está dentro dos resolvidos,
+   sem duplicar) e o % RESOLVIDOS conta o improcedente como
+   finalizado. AG RETORNO LOJA é sempre pendente, nunca finalizado.
+   Colunas pelo cabeçalho: DATA TRATATIVA, COLABORADOR, Nº CHAMADO,
+   LOJA, TIPO TRATATIVA, VALOR (fallback VALOR NF) e STATUS. */
+function parseValorBR(s){
+  var t=String(s==null?'':s).replace(/R\$/g,'').replace(/\s/g,'').trim();
+  if(!t)return 0;
+  var neg=false;
+  if(t.charAt(0)==='('&&t.charAt(t.length-1)===')'){neg=true;t=t.slice(1,-1)}
+  if(t.indexOf(',')>-1)t=t.replace(/\./g,'').replace(',','.');
+  var v=parseFloat(t);
+  return isNaN(v)?0:(neg?-v:v);
+}
+function brl(v){
+  var neg=v<0,a=Math.abs(v).toFixed(2).split('.');
+  a[0]=a[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return (neg?'-':'')+'R$ '+a[0]+','+a[1];
+}
+function mapChamados(rows,refDateStr){
+  var ref=parseDateStr(refDateStr)||todaySP(),rp=ref.split('/');
+  var refMes=+rp[1],refAno=+rp[2],h=rows[0]||[];
+  var ix={data:headerIndex(h,['DATA TRATATIVA']),
+    colaborador:headerIndex(h,['COLABORADOR']),
+    num:headerIndex(h,['Nº CHAMADO','N° CHAMADO','NUMERO DO CHAMADO','NUM CHAMADO']),
+    loja:headerIndex(h,['LOJA']),
+    tipo:headerIndex(h,['TIPO TRATATIVA','TIPO']),
+    valor:headerIndex(h,['VALOR','VALOR NF']),
+    status:headerIndex(h,['STATUS'])};
+  if(ix.data<0)ix.data=0;if(ix.colaborador<0)ix.colaborador=1;
+  if(ix.num<0)ix.num=3;if(ix.loja<0)ix.loja=5;if(ix.tipo<0)ix.tipo=6;
+  if(ix.valor<0)ix.valor=10;if(ix.status<0)ix.status=11;
+  var list=[];
+  for(var i=1;i<rows.length;i++){var r=rows[i];
+    var num=cell(r,ix.num);if(!num)continue;
+    var data=parseDateStr(cell(r,ix.data));if(!data)continue;
+    var dp=data.split('/');
+    if(+dp[1]!==refMes||+dp[2]!==refAno)continue;   /* só o mês da referência */
+    var tipoRaw=cell(r,ix.tipo),tipoN=norm(tipoRaw);
+    var tipo=tipoN.indexOf('SOBRA')>-1?'SOBRA'
+      :(tipoN.indexOf('FALTA')>-1?'FALTA'
+      :(tipoN.indexOf('AVARIA')>-1?'AVARIA':(tipoN||'OUTRO')));
+    /* "AG. RETORNO LOJA" -> "AG RETORNO LOJA" (mesma normalização do painel) */
+    var status=norm(cell(r,ix.status)).replace(/\./g,'').replace(/\s+/g,' ').trim();
+    list.push({data:data,colaborador:cell(r,ix.colaborador),num:num,
+      loja:cell(r,ix.loja),tipo:tipoRaw||tipo,tipoNorm:tipo,
+      valor:parseValorBR(cell(r,ix.valor)),
+      status:status||'SEM STATUS',statusNorm:status||'SEM STATUS'});
+  }
+  return list;
+}
+function computeChamados(list,refDateStr){
+  var ref=parseDateStr(refDateStr)||todaySP(),rp=ref.split('/');
+  var periodo=MESES[+rp[1]-1].toUpperCase()+'/'+rp[2];
+  var porStatus={},porTipo={},valTipo={},porDiaMap={},porColabDia={};
+  var recuperado=0,faltaRes=0,avariaRes=0,faltaPend=0;
+  var improc=[],improcValor=0,maior=null,diaTotal=0;
+  list.forEach(function(c){
+    porStatus[c.statusNorm]=(porStatus[c.statusNorm]||0)+1;
+    if(c.statusNorm!=='IMPROCEDENTE'){
+      porTipo[c.tipoNorm]=(porTipo[c.tipoNorm]||0)+1;
+      valTipo[c.tipoNorm]=(valTipo[c.tipoNorm]||0)+c.valor;
+    }
+    if(c.tipoNorm==='SOBRA'&&c.statusNorm==='RESOLVIDO')recuperado+=c.valor;
+    if(c.tipoNorm==='FALTA'&&c.statusNorm==='RESOLVIDO')faltaRes+=c.valor;
+    if(c.tipoNorm==='AVARIA'&&c.statusNorm==='RESOLVIDO')avariaRes+=c.valor;
+    if(c.tipoNorm==='FALTA'&&c.statusNorm!=='IMPROCEDENTE'&&c.statusNorm!=='RESOLVIDO')faltaPend++;
+    if(c.statusNorm==='IMPROCEDENTE'){improc.push(c);improcValor+=c.valor}
+    if(!maior||c.valor>maior.valor)maior=c;
+    var d=porDiaMap[c.data]=porDiaMap[c.data]||{data:c.data,total:0,proc:0,impr:0};
+    d.total++;
+    if(c.statusNorm==='RESOLVIDO')d.proc++;
+    if(c.statusNorm==='IMPROCEDENTE')d.impr++;
+    if(c.data===ref){
+      diaTotal++;
+      var nome=(c.colaborador||'SEM COLABORADOR').toUpperCase().replace(/\s+/g,' ');
+      porColabDia[nome]=(porColabDia[nome]||0)+1;
+    }
+  });
+  var total=list.length;
+  var resolvidos=porStatus['RESOLVIDO']||0;
+  var improcedentes=porStatus['IMPROCEDENTE']||0;
+  var finalizados=resolvidos+improcedentes;
+  var quebra=faltaRes+avariaRes;
+  var valorTotal=recuperado+quebra;
+  var pctRec=valorTotal?Math.round(100*recuperado/valorTotal):0;
+  var pctAva=valorTotal?Math.round(100*avariaRes/valorTotal):0;
+  var datas=list.map(function(c){return c.data})
+    .sort(function(a,b){return dateKeyFromStr(a)-dateKeyFromStr(b)});
+  return {list:list,total:total,periodo:periodo,ref:ref,
+    periodoDatas:datas.length?datas[0]+' – '+datas[datas.length-1]:'mês corrente',
+    porStatus:porStatus,porTipo:porTipo,valTipo:valTipo,
+    recuperado:recuperado,quebra:quebra,faltaRes:faltaRes,avariaRes:avariaRes,
+    faltaPend:faltaPend,valorTotal:valorTotal,
+    pctRec:pctRec,pctAva:pctAva,
+    pctFal:valorTotal?Math.max(0,100-pctRec-pctAva):0,
+    resolvidos:resolvidos,improcedentes:improcedentes,
+    improcValor:improcValor,
+    improcTop:improc.slice().sort(function(a,b){return b.valor-a.valor}).slice(0,5),
+    finalizados:finalizados,pendentes:total-finalizados,
+    pct:total?Math.round(100*finalizados/total):0,
+    porDia:Object.keys(porDiaMap).map(function(k){return porDiaMap[k]})
+      .sort(function(a,b){return dateKeyFromStr(a.data)-dateKeyFromStr(b.data)}),
+    maior:maior,diaTotal:diaTotal,
+    porColabDia:Object.keys(porColabDia).map(function(nome){
+      return {nome:nome,n:porColabDia[nome]}})
+      .sort(function(a,b){return b.n-a.n||a.nome.localeCompare(b.nome)})};
+}
+/* conjunto exibido de Chamados: mês corrente ao vivo; com um dia
+   escolhido no calendário, o mês daquele dia, das linhas da
+   planilha (a cópia guardada do histórico é só dos setores de
+   operação). Sem leitura ainda, retorna null. */
+function chamadosDataset(){
+  var d=live.chamados;if(!d)return null;
+  var ref=selDate||todaySP();
+  return {at:d.at,rows:d.rows,ref:ref,hist:isHist(),
+    calc:computeChamados(mapChamados(d.rows,ref),ref)};
+}
 /* ---------- cópia guardada de cada dia (pasta historico/) ----------
    Ao lado da página no GitHub Pages:
    - historico/index.json: {"datas":["2026-12-19",...],"atualizado_em":"..."}
@@ -1618,6 +1872,7 @@ function buildHistDataset(id,rows,at,fonte,atKnown){
   return out;
 }
 function dataset(id){
+  if(id==='chamados')return chamadosDataset();
   var d=live[id];
   if(!selDate)return d||null;
   var iso=isoFromDateStr(selDate),day=histDays[iso];
@@ -1811,7 +2066,10 @@ function fetchSheet(id){
   loading[id]=true;renderNav();
   return loadSheetJSONP(id).then(function(resp){
     var rows=gvizRows(resp.table);
-    if(id==='expedicao'){
+    if(id==='chamados'){
+      live[id]={chamados:mapChamados(rows,todaySP()),at:new Date(),
+        dateStr:todaySP(),rows:rows};
+    }else if(id==='expedicao'){
       var d=mapExpedicao(rows),at=new Date();
       cronometrarBdv(d,at);   /* tempo do BDV pelas leituras da sessão */
       congelarTempoTotalExpedicao(d,at); /* tempo total para no último LIBERADO */
@@ -2076,11 +2334,11 @@ function hourChart(cars){
 }
 function funnelFoot(){
   if(isHist())return '<div class="funnel-foot"><b>Histórico · '+selDate+'</b><br>sem atualização automática — toque em <b>Ao vivo</b> no calendário para voltar ao tempo real</div>';
-  var anyErr=liveErr.flv||liveErr.pereciveis||liveErr.expedicao;
-  return '<div class="funnel-foot"><span class="dot'+(anyErr?' off':'')+'"></span><b>FLV, Perecíveis e Expedição ao vivo</b><br>atualiza sozinho a cada 60s</div>';
+  var anyErr=liveErr.flv||liveErr.pereciveis||liveErr.expedicao||liveErr.chamados;
+  return '<div class="funnel-foot"><span class="dot'+(anyErr?' off':'')+'"></span><b>FLV, Perecíveis, Expedição e Chamados ao vivo</b><br>atualiza sozinho a cada 60s</div>';
 }
 /* etapa: [etapa, número grande, rótulo dentro do bloco, descrição fora, % fora] */
-function funnelBlock(sub,steps){
+function funnelBlock(sub,steps,titleHtml){
   var widths=[100,95,90,84,80];
   /* amarelo INÍCIO, laranja MEIO, vermelho FIM, roxo BDV/QUALIDADE, vinho TEMPO TOTAL */
   var cols=[
@@ -2089,7 +2347,7 @@ function funnelBlock(sub,steps){
     '--c1:#ff7a72;--c2:#e30613;--c3:#6e060e;--cink:#fff;--glow:rgba(227,6,19,.42)',
     '--c1:#b78cff;--c2:#7c3aed;--c3:#2e0a57;--cink:#fff;--glow:rgba(124,58,237,.44)',
     '--c1:#93273c;--c2:#5c1220;--c3:#1d0209;--cink:#fff;--cval:#FFB300;--glow:rgba(227,6,19,.32)'];
-  return '<section class="panel side-funnel"><h2>Tempo da<br><span>Operação</span></h2><div class="fsub">'+esc(sub)+'</div>'
+  return '<section class="panel side-funnel"><h2>'+(titleHtml||'Tempo da<br><span>Operação</span>')+'</h2><div class="fsub">'+esc(sub)+'</div>'
    +'<div class="funnel-wrap"><div class="funnel s'+steps.length+'">'
    +steps.map(function(st,i){
      var last=(i===steps.length-1);
@@ -2111,6 +2369,20 @@ function funnelBlock(sub,steps){
 }
 /* tempos da tela ativa, para o funil da lateral */
 function funnelSteps(id){
+  if(id==='chamados'){
+    var dd=chamadosDataset();if(!dd)return null;
+    var c=dd.calc;
+    var pctC=function(n){return c.total?Math.round(n/c.total*100)+'%':''};
+    return [
+      ['Início',String(c.total),'chamados',c.periodo.toLowerCase(),c.total?'100%':''],
+      ['Meio',String(c.pendentes),'pendentes','aguardando resolução',pctC(c.pendentes)],
+      ['Fim',String(c.finalizados),'finalizados',
+        c.resolvidos+' resolvidos + '+c.improcedentes+' improcedentes',pctC(c.finalizados)],
+      ['Improcedentes',String(c.improcedentes),'improcedentes',brl(c.improcValor),pctC(c.improcedentes)],
+      ['% Resolvidos',c.pct+'%','% resolvidos',
+        c.finalizados+' de '+c.total+' finalizados','']
+    ];
+  }
   if(id==='expedicao'){
     var d=expFiltrado(expData());if(!d)return null;
     var c=d.counts_carr,f=d.funil||{};
@@ -2161,8 +2433,9 @@ function renderSideFunnel(){
   var sub=isHist()?SHEETS[id].label+estadoTxt+' · histórico · '+selDate
     :SHEETS[id].label+estadoTxt+' · ao vivo'+(id==='expedicao'&&expData()?' · '+expData().data:'');
   var steps=funnelSteps(id);
-  if(steps){el.innerHTML=funnelBlock(sub,steps);return}
-  el.innerHTML='<section class="panel side-funnel"><h2>Tempo da<br><span>Operação</span></h2><div class="fsub">'+esc(sub)+'</div>'
+  var funnelTitle=(id==='chamados')?'Chamados<br><span>do Mês</span>':null;
+  if(steps){el.innerHTML=funnelBlock(sub,steps,funnelTitle);return}
+  el.innerHTML='<section class="panel side-funnel"><h2>'+(funnelTitle||'Tempo da<br><span>Operação</span>')+'</h2><div class="fsub">'+esc(sub)+'</div>'
    +'<div class="funnel-empty">'+(liveErr[id]
       ?'<div><b>Erro de leitura.</b><br>'+esc(liveErr[id])+'</div>'
       :'<div class="spin"></div><div>'+(isHist()?'Buscando o histórico guardado…':'Lendo a planilha…')+'</div>')
@@ -2179,7 +2452,7 @@ function bindTools(){
   app.querySelectorAll('[data-filter]').forEach(function(b){b.addEventListener('click',function(){state.filter=b.dataset.filter;render()})});
   app.querySelectorAll('[data-retry]').forEach(function(b){b.addEventListener('click',function(){
     fetchSheet(b.dataset.retry);
-    if(isHist())loadHistDay(isoFromDateStr(selDate),true);
+    if(isHist()&&b.dataset.retry!=='chamados')loadHistDay(isoFromDateStr(selDate),true);
   })});
   app.querySelectorAll('[data-sort-tempos]').forEach(function(b){b.addEventListener('click',function(){state.sortTempos=b.dataset.sortTempos;render()})});
   app.querySelectorAll('[data-sort-prod]').forEach(function(b){b.addEventListener('click',function(){state.sortProd=b.dataset.sortProd;render()})});
@@ -3274,11 +3547,221 @@ function renderProdutividade(id){
   app.innerHTML=html;bindTools();
 }
 
+
+/* ---------- tela de Chamados ---------- */
+/* gráfico CHAMADOS POR DIA com as 3 linhas do painel aprovado:
+   Total amarelo (mais grosso, por baixo), Procedentes verde
+   (RESOLVIDO) e Improcedentes vermelho claro (IMPROCEDENTE), por
+   dia de tratativa, com as quantidades em negrito e contorno
+   escuro. Só os dias com tratativa entram, como no painel. */
+function chamadosPorDiaChart(porDia){
+  if(!porDia.length)
+    return '<div class="empty">Nenhum chamado no mês ainda.</div>';
+  var maxTotal=Math.max.apply(null,porDia.map(function(d){return d.total}).concat([1]));
+  var ymax=Math.max(maxTotal+1,4),step=ymax<=8?2:5;
+  var pts=porDia.map(function(d,i){
+    return {d:d,xf:porDia.length<=1?.5:i/(porDia.length-1),
+      yTotal:1-d.total/ymax,yProc:1-d.proc/ymax,yImpr:1-d.impr/ymax};
+  });
+  function line(key){
+    return pts.map(function(p){return (p.xf*100).toFixed(2)+','+(p[key]*100).toFixed(2)}).join(' ');
+  }
+  var grid='',ylabels='';
+  for(var gv=0;gv<=ymax;gv+=step){
+    var gy=(1-gv/ymax)*100;
+    grid+='<line class="dc-grid" x1="0" x2="100" y1="'+gy.toFixed(2)+'" y2="'+gy.toFixed(2)+'"/>';
+    ylabels+='<span class="dc-yl" style="--yf:'+(gy/100).toFixed(4)+'">'+gv+'</span>';
+  }
+  var aria='Chamados por dia: '+pts.map(function(p){
+    return p.d.data.slice(0,5)+', total '+p.d.total+', procedentes '+p.d.proc
+      +', improcedentes '+p.d.impr}).join('; ');
+  function serie(p,cls,v,yf,alt){
+    var pos=(yf>0.8?'above':'below');
+    return '<span class="dc-pt" style="--xf:'+p.xf.toFixed(4)+';--yf:'+yf.toFixed(4)+'">'
+     +'<span class="dc-v '+cls+' '+pos+(alt?' alt':'')+'">'+v+'</span>'
+     +'<span class="dc-dot '+cls+'"></span></span>';
+  }
+  return '<div class="chart-legend" aria-hidden="true">'
+   +'<span><i class="lg-total"></i>Total</span>'
+   +'<span><i class="lg-proc"></i>Procedentes</span>'
+   +'<span><i class="lg-impr"></i>Improcedentes</span></div>'
+   +'<div class="daychart'+(porDia.length>20?' dense xdense':(porDia.length>12?' dense':''))+'" role="img" aria-label="'+esc(aria)+'">'
+   +ylabels
+   +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
+   +grid
+   +(pts.length>1?'<polygon class="dc-area" points="'+line('yTotal')+' 100,100 0,100"/>'
+     +'<polyline class="dc-line total" points="'+line('yTotal')+'"/>'
+     +'<polyline class="dc-line proc" points="'+line('yProc')+'"/>'
+     +'<polyline class="dc-line impr" points="'+line('yImpr')+'"/>':'')
+   +'</svg>'
+   +pts.map(function(p,i){
+      var alt=(i%2===1);
+      return serie(p,'total',p.d.total,p.yTotal,false)
+       +serie(p,'proc',p.d.proc,p.yProc,alt)
+       +serie(p,'impr',p.d.impr,p.yImpr,alt)
+       +'<span class="dc-xl'+(alt?' alt':'')+'" style="--xf:'+p.xf.toFixed(4)+'">'
+       +esc(p.d.data.slice(0,5))+'</span>';
+    }).join('')
+   +'</div>';
+}
+function renderChamados(){
+  var dd=chamadosDataset();
+  if(!dd){
+    app.innerHTML=topbar('chamados',isHist()?'Buscando os chamados do mês…':'Lendo a planilha…')
+     +(liveErr.chamados
+       ?'<div class="alert"><div><b>Erro de leitura.</b> '+esc(liveErr.chamados)
+         +'</div><button data-retry="chamados">Tentar de novo</button></div>'
+       :'<section class="panel"><div class="loading"><div class="spin"></div>'
+         +'Buscando os chamados do mês na planilha…</div></section>');
+    bindTools();return;
+  }
+  var c=dd.calc;
+  var html=topbar('chamados','<b>'+c.total+' chamados</b> em '+esc(c.periodo)
+   +' · '+c.finalizados+' finalizados ('+c.pct+'%) · '+c.pendentes+' pendentes.');
+  if(liveErr.chamados)html+='<div class="alert"><div><b>Última atualização falhou.</b> '
+   +esc(liveErr.chamados)+' Mostrando a leitura das '+clockSP(dd.at)+'.</div>'
+   +'<button data-retry="chamados">Tentar de novo</button></div>';
+  if(!c.total)html+='<div class="notice"><b>Sem chamados em '+esc(c.periodo)+'.</b> '
+   +'Nenhum chamado com data de tratativa neste mês na planilha até agora.</div>';
+
+  html+=kpis([
+    ['Total Chamados',c.total,'',esc(c.periodoDatas)],
+    ['Recuperado',brl(c.recuperado),'green money','Sobra resolvida'],
+    ['Quebra',brl(c.quebra),'red money','Falta + avaria resolvidos'],
+    ['Chamados Finalizados',c.finalizados,'green',
+      c.pct+'% finalizados · '+c.resolvidos+' resolv. + '+c.improcedentes+' improc.'],
+    ['Improcedente',brl(c.improcValor),'money',
+      c.improcedentes+' chamado'+(c.improcedentes===1?'':'s')]
+  ]);
+
+  var mainCol='<div class="stack">';
+  /* VALOR TOTAL EM CHAMADOS: recuperado + quebra, barra em 3 partes */
+  function seg(cls,v){
+    return v>0?'<div class="vt-seg '+cls+'" style="width:'
+      +(c.valorTotal?v/c.valorTotal*100:0)+'%;min-width:3px"></div>':'';
+  }
+  mainCol+='<section class="panel"><h2>Valor Total <span>em Chamados</span>'
+   +'<span class="hint">recuperado + quebra do mês</span></h2>'
+   +'<div class="vt"><div><div class="vt-num">'+brl(c.valorTotal)+'</div>'
+   +'<div class="vt-sub">'+esc(c.periodo)+' · somente resolvidos</div></div>'
+   +'<div class="vt-bar-wrap"><div class="vt-bar" role="img" aria-label="Recuperado '
+   +brl(c.recuperado)+' ('+c.pctRec+'%), avaria resolvida '+brl(c.avariaRes)
+   +' ('+c.pctAva+'%), quebra/falta '+brl(c.faltaRes)+' ('+c.pctFal+'%)">'
+   +seg('rec',c.recuperado)+seg('ava',c.avariaRes)+seg('fal',c.faltaRes)+'</div>'
+   +'<div class="vt-legend">'
+   +'<span><i class="vt-dot rec"></i>Recuperado <b>'+brl(c.recuperado)+'</b> ('+c.pctRec+'%)</span>'
+   +'<span><i class="vt-dot ava"></i>Avaria resolvida <b>'+brl(c.avariaRes)+'</b> ('+c.pctAva+'%)</span>'
+   +'<span><i class="vt-dot fal"></i>Quebra/Falta <b>'+brl(c.faltaRes)+'</b> ('+c.pctFal+'%)</span>'
+   +'</div></div></div></section>';
+
+  mainCol+='<div class="grid-chart"><section class="panel"><h2>Chamados <span>por dia</span>'
+   +'<span class="hint">por dia de tratativa</span></h2>'
+   +chamadosPorDiaChart(c.porDia)+'</section>'
+   +'<section class="panel"><h2>% <span>Resolvidos</span></h2>'
+   +ring(c.pct,'<b>'+c.finalizados+' de '+c.total+'</b> finalizados<br>resolvidos + improcedentes',true)
+   +'<div class="legend-rows list">'
+   +'<div class="mini"><b><i class="lg-dot green"></i>Resolvido</b><span>'+c.resolvidos+'</span></div>'
+   +'<div class="mini"><b><i class="lg-dot red"></i>Improcedente</b><span>'+c.improcedentes+'</span></div>'
+   +'<div class="mini"><b><i class="lg-dot amber"></i>Pendente</b><span>'+c.pendentes+'</span></div>'
+   +'</div></section></div>';
+
+  /* improcedentes (top 5 por valor) + por tipo (sem improcedente) */
+  var tipos=['SOBRA','FALTA','AVARIA'].concat(Object.keys(c.porTipo).filter(function(t){
+    return ['SOBRA','FALTA','AVARIA'].indexOf(t)<0}));
+  var maxTipo=Math.max.apply(null,tipos.map(function(t){return c.porTipo[t]||0}).concat([1]));
+  var tipoCores={SOBRA:'#7fd8a4',FALTA:'#e0655f',AVARIA:'#eec27a'};
+  mainCol+='<div class="grid2"><section class="panel"><h2>Chamados <span>Improcedentes</span>'
+   +'<span class="hint">top 5 por valor · '+c.improcedentes+' chamados · '+brl(c.improcValor)+'</span></h2>'
+   +(c.improcTop.length?'<div class="rows">'+c.improcTop.map(function(x){
+      return '<div class="row row-impr"><div><div class="name">Nº '+esc(x.num)
+       +' · '+esc(x.loja||'—')+'</div><div class="meta">'+esc(x.tipo)
+       +' · '+esc(x.data)+'</div></div>'
+       +'<div class="valor">'+brl(x.valor)+'</div></div>'}).join('')+'</div>'
+     :'<div class="empty">Nenhum chamado improcedente no mês.</div>')
+   +'</section>'
+   +'<section class="panel"><h2>Chamados <span>por tipo</span>'
+   +'<span class="hint">sem improcedentes</span></h2>'
+   +tipos.map(function(t){
+      var n=c.porTipo[t]||0,cor=tipoCores[t]||'#eda07c';
+      var fill;
+      if(t==='FALTA'&&c.faltaPend>0){
+        var res=n-c.faltaPend;
+        fill='<div class="fill" style="width:'+(res/maxTipo*100)+'%;--c1:'+cor+';--c2:'+cor+'"></div>'
+         +'<div class="fill light" style="width:'+(c.faltaPend/maxTipo*100)+'%"></div>';
+      }else{
+        fill='<div class="fill" style="width:'+(n/maxTipo*100)+'%;--c1:'+cor+';--c2:'+cor+'"></div>';
+      }
+      return '<div class="bar-row tipo"><div>'+esc(t)+'</div>'
+       +'<div class="track">'+fill+'</div>'
+       +'<div class="v"><b>'+n+'</b> · '+brl(c.valTipo[t]||0)+'</div></div>';
+    }).join('')
+   +(c.faltaPend?'<p class="tipo-note">Falta — vermelho: resolvido · claro: aguardando resolução ('
+      +c.faltaPend+')</p>':'')
+   +'</section></div>';
+
+  /* por status + maior chamado + em tratativa no dia */
+  var statusOrdem=['RESOLVIDO','PENDENTE','AG MOV ESTOQUE','AG RETORNO LOJA','IMPROCEDENTE']
+    .concat(Object.keys(c.porStatus).filter(function(st){
+      return ['RESOLVIDO','PENDENTE','AG MOV ESTOQUE','AG RETORNO LOJA','IMPROCEDENTE']
+        .indexOf(st)<0}));
+  mainCol+='<div class="grid3"><section class="panel"><h2>Chamados <span>por status</span></h2>'
+   +bars(statusOrdem.map(function(st){return[st,c.porStatus[st]||0]}))
+   +'</section>'
+   +'<section class="panel"><h2>Maior <span>Chamado</span></h2>'
+   +(c.maior?'<div class="big-value">'+brl(c.maior.valor)+'</div>'
+      +'<div class="meta-line">Nº <b>'+esc(c.maior.num)+'</b> · '+esc(c.maior.loja||'—')
+      +'<br>'+esc(c.maior.tipo)+' · tratativa em '+esc(c.maior.data)
+      +(c.maior.colaborador?'<br>'+esc(c.maior.colaborador):'')+'</div>'
+      +'<div style="margin-top:10px"><span class="pill '+pillClass(c.maior.statusNorm)+'">'
+      +esc(c.maior.statusNorm)+'</span></div>'
+     :'<div class="empty">Nenhum chamado no mês.</div>')
+   +'</section>'
+   +'<section class="panel"><h2>Em Tratativa <span>'+(isHist()?'no dia':'hoje')+'</span>'
+   +'<span class="hint">'+esc(c.ref)+'</span></h2>'
+   +'<div class="hoje-top"><div class="big-time">'+c.diaTotal+'</div>'
+   +'<div class="meta-line">chamado'+(c.diaTotal===1?'':'s')+' '
+   +(isHist()?'neste dia':'hoje')+'</div></div>'
+   +(c.porColabDia.length?'<div class="list" style="margin-top:10px">'
+      +c.porColabDia.map(function(x){
+        return '<div class="mini"><b>'+esc(x.nome)+'</b><span>'+x.n
+         +' chamado'+(x.n===1?'':'s')+'</span></div>'}).join('')+'</div>'
+     :'<div class="empty">Nenhum chamado tratado '+(isHist()?'neste dia':'hoje')+'.</div>')
+   +'</section></div>';
+  mainCol+='</div>';
+  html+=mainCol;
+
+  var statuses=statusOrdem.filter(function(st){return (c.porStatus[st]||0)>0});
+  var rows=filtered(c.list,['num','loja','tipo','colaborador','statusNorm'],'statusNorm');
+  html+='<section class="panel"><h2>Tabela completa <span>'+c.total+' chamados</span></h2>'
+   +tools(statuses,'Buscar nº, loja, tipo ou colaborador…')
+   +'<p class="count">Mostrando '+rows.length+' de '+c.total+' chamados de '
+   +esc(c.periodo)+' · leitura de '+todaySP()+' às '+clockSP(dd.at)+'</p>'
+   +(rows.length?'<div class="rows">'+rows.map(function(x){
+      return '<div class="row row-chamado"><div><div class="name">Nº '+esc(x.num)
+       +' · '+esc(x.loja||'—')+'</div><div class="meta">'+esc(x.tipo)
+       +' · '+esc(x.data)+(x.colaborador?' · '+esc(x.colaborador):'')
+       +'</div></div>'
+       +'<div class="valor">'+brl(x.valor)+'</div>'
+       +'<div><span class="pill '+pillClass(x.statusNorm)+'">'+esc(x.statusNorm)
+       +'</span></div></div>'}).join('')+'</div>'
+     :'<div class="empty">Nenhum chamado encontrado com esse filtro.</div>')
+   +'</section>'
+   +'<footer>'+(isHist()
+      ?'Histórico · mês de '+esc(c.periodo)+' lido da planilha, sem atualização automática. '
+       +'Toque em <b>Ao vivo</b> para voltar ao mês corrente.'
+      :'Lendo ao vivo da planilha a cada 60s · mês de '+esc(c.periodo)
+       +'. Última leitura: '+todaySP()+' às '+clockSP(dd.at)+'.')
+   +'</footer>';
+  app.innerHTML=html;
+  bindTools();
+}
+
 /* ---------- navegação / ciclo ---------- */
 var NAV_ICONS={
  flv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 4 13c0-5 4.5-9 16-9 0 11.5-4 16-9 16Z"/><path d="M4 21c3.5-6 7.5-9.5 12-12"/></svg>',
  pereciveis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7l14 10M19 7L5 17M12 3l-2 2.5M12 3l2 2.5M12 21l-2-2.5M12 21l2-2.5"/></svg>',
- expedicao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/><path d="M8.3 18h6.9"/></svg>'
+ expedicao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/><path d="M8.3 18h6.9"/></svg>',
+ chamados:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>'
 };
 function renderNav(){
   nav.innerHTML=Object.keys(SHEETS).map(function(id){
@@ -3321,12 +3804,16 @@ function renderNav(){
           +(ativo?' ×':'')+'</span></button>';
        }).join('')+'</div>';
     }
-    return '<div class="nav-group'+(open?' open':'')+'">'
+    /* Chamados é tela única (sem subtemas de tempos/produtividade) */
+    var subs=(id==='chamados')?''
+      :sub('tempos',temposFull,temposShort)
+       +sub('produtividade','Produtividade','Produtividade');
+    return '<div class="nav-group'+(open?' open':'')
+     +(id==='chamados'?' nav-group-chamados':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
      +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span>'+esc(s.label)+'<small>'+small+'</small></span></span></button>'
      +estados
-     +sub('tempos',temposFull,temposShort)
-     +sub('produtividade','Produtividade','Produtividade')
+     +subs
      +'</div>'}).join('');
   nav.querySelectorAll('[data-screen]').forEach(function(b){b.addEventListener('click',function(){
     state.screen=b.dataset.screen;state.view=b.dataset.view||'geral';state.q='';state.filter='TODOS';
@@ -3354,12 +3841,16 @@ var availCache={sig:'',set:{}};
 /* dias com ponto verde no calendário: datas com cópia guardada
    (historico/index.json) e dias que ainda têm linhas nas planilhas */
 function datasComDados(){
-  var sig=histIndex.sig+'|'+Object.keys(SHEETS).map(function(id){
+  /* Chamados fica fora: as datas de tratativa não são dias de
+     operação com histórico guardado */
+  var sig=histIndex.sig+'|'+Object.keys(SHEETS).filter(function(id){
+    return id!=='chamados'}).map(function(id){
     return live[id]?live[id].at.getTime():0}).join('|');
   if(availCache.sig===sig)return availCache.set;
   var set={},anoAtual=+spParts(new Date()).year;
   Object.keys(histIndex.datas).forEach(function(k){set[k]=1});
   Object.keys(SHEETS).forEach(function(id){
+    if(id==='chamados')return;
     var rows=(live[id]&&live[id].rows)||[];
     for(var i=1;i<rows.length;i++){
       var ds=parseDateStr(cell(rows[i],0));if(!ds)continue;
@@ -3403,11 +3894,12 @@ function goLive(){
   fetchHistIndex();
   render();
   scrollParaDash();
-  /* volta ao ao vivo relendo as três: chegada nova no Recebimento
+  /* volta ao ao vivo relendo as quatro: chegada nova no Recebimento
      sobe popup, sem depender da tela aberta */
   fetchSheet('flv');
   fetchSheet('pereciveis');
   fetchSheet('expedicao');
+  fetchSheet('chamados');
 }
 function renderCalendar(){
   var el=document.getElementById('calendar');if(!el)return;
@@ -3477,7 +3969,8 @@ function render(){
   renderNav();
   renderCalendar();
   renderSideFunnel();
-  if(state.view==='tempos')renderTempos(state.screen);
+  if(state.screen==='chamados')renderChamados();
+  else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='produtividade')renderProdutividade(state.screen);
   else if(state.screen==='expedicao')renderExpedicao();
   else renderRecebimento(state.screen);
@@ -3605,15 +4098,17 @@ fetchHistIndex();   /* pontos verdes dos dias com cópia guardada */
 fetchSheet('flv');
 fetchSheet('pereciveis');
 fetchSheet('expedicao');
+fetchSheet('chamados');
 setInterval(function(){
   if(document.hidden)return;
   fetchHistIndex();   /* dia novo guardado entra no calendário sozinho */
   if(isHist())return;   /* auto-refresh das planilhas só no ao vivo */
-  /* as três planilhas, não só a tela aberta: a chegada no
+  /* as quatro planilhas, não só a tela aberta: a chegada no
      Recebimento sobe popup mesmo olhando a Expedição */
   fetchSheet('flv');
   fetchSheet('pereciveis');
   fetchSheet('expedicao');
+  fetchSheet('chamados');
 },60000);
 /* popup de tempo estourado: além de cada atualização dos dados
    (render chama renderPopups), confere a cada minuto
@@ -3626,7 +4121,7 @@ setInterval(function(){
 document.addEventListener('visibilitychange',function(){
   if(document.hidden)return;
   fetchHistIndex();
-  if(!isHist()){fetchSheet('flv');fetchSheet('pereciveis');fetchSheet('expedicao')}
+  if(!isHist()){fetchSheet('flv');fetchSheet('pereciveis');fetchSheet('expedicao');fetchSheet('chamados')}
 });
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script></body>
