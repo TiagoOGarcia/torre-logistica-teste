@@ -705,6 +705,15 @@ h2 .hint{font-size:11.5px;letter-spacing:.02em;color:var(--faint);font-weight:50
 .ringwrap.center .ring-txt{color:var(--ink);font-weight:500}
 .ringwrap.center.big .ring-txt{font-weight:500}
 .ringwrap.center.big .ring-txt b{font-family:var(--sans);font-size:22px;font-weight:600}
+/* percentual um pouco menor + blush de luz fraca no circulo (Tiago, 2026-12-20):
+   halo quente bem suave atras/dentro da rosca e glow leve no arco */
+.ring::before{content:"";position:absolute;inset:-14%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle,rgba(255,140,0,.13) 0%,rgba(255,90,0,.07) 48%,rgba(227,6,19,.03) 66%,rgba(227,6,19,0) 76%)}
+.ring svg{position:relative;z-index:1;filter:drop-shadow(0 0 10px rgba(255,106,0,.26))}
+.ring .pct{z-index:2}
+.ring .pct b{font-size:31px}
+.ringwrap.center .ring .pct b{font-size:36px}
+.ringwrap.center.big .ring .pct b{font-size:clamp(44px,4.2vw,57px)}
 
 /* barras por status: fio fino, cor do status sem brilho */
 .bar-row{margin:13px 0;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--muted)}
