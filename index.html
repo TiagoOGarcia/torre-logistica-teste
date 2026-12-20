@@ -1023,6 +1023,28 @@ aside.left .cal-mode.live,aside.left .cal-live.on{background:rgba(18,12,8,.44)}
  #calendar{background-position:58% 70%}
  #presence{background-position:58% 96%}
 }
+/* foto acompanhando o zoom (Tiago, 2026-12-20: "Quando eu diminuo
+   o zoom da tela, fica desse jeito, consegue fixar a imagem para
+   acompanhar o zoom"): antes a lateral tinha largura fixa (248px)
+   e o dash parava em 1560px centralizado — ao diminuir o zoom a
+   tela ganhava pixels, sobrava faixa preta dos lados e a lateral
+   ficava estreita e alta demais, então a foto esticava na altura
+   e aparecia o céu preto em cima e o preto embaixo. Agora o dash
+   ocupa a largura toda da tela (sem faixa preta lateral) e as
+   laterais crescem em proporção à largura da tela (vw): ao
+   diminuir o zoom, a lateral alarga junto com a altura, a
+   proporção largura/altura se mantém e a foto (cover, presa na
+   lateral travada) fica com o mesmo enquadramento de sempre,
+   completando a lateral inteira em qualquer zoom. Os tetos
+   (400px/320px) evitam lateral exagerada em tela muito larga
+   sem zoom; no tamanho normal nada muda (248px/200px) */
+@media(min-width:861px){
+ .layout{max-width:none}
+}
+@media(min-width:1021px){
+ .layout{grid-template-columns:clamp(248px,17.2vw,400px) minmax(0,1fr) clamp(200px,13.9vw,320px)}
+ aside.left{background-attachment:scroll}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
