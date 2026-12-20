@@ -799,12 +799,41 @@ body main .rows .row:nth-child(even){
 .hour .hv{font-weight:600;color:var(--muted)}
 .hour .hl{color:var(--faint);font-weight:600}
 
-/* mapa por região: sem sombra, legenda em linhas finas */
-.map-svg path{stroke:var(--bg);filter:none}
-.map-svg text{fill:var(--ink);stroke:rgba(22,16,12,.85)}
-.map-svg .mn{font-weight:600;letter-spacing:.14em}
+/* mapa por região: azul-marinho escuro (referência do Tiago,
+   2026-12-20), contorno fino na cor da regra, rotas em arco
+   tracejadas de Pernambuco para Paraíba e Alagoas com pontos
+   amarelos e verdes se movendo, nós com anel nos destinos.
+   A regra de cores segue: contorno, % e legenda na cor
+   (vermelho/laranja/verde), sem programação translúcido */
+.map-stage{position:relative;overflow:hidden;border-radius:16px;
+ border:1px solid rgba(125,190,240,.22);
+ background:
+  radial-gradient(90% 90% at 72% 36%,rgba(38,92,140,.38),rgba(6,18,31,0) 62%),
+  linear-gradient(rgba(125,190,240,.055) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(125,190,240,.055) 1px,transparent 1px),
+  linear-gradient(160deg,#0a1e33 0%,#06121f 55%,#040d18 100%);
+ background-size:auto,46px 46px,46px 46px,auto;
+ box-shadow:inset 0 1px 0 rgba(160,210,250,.12),0 18px 36px rgba(0,0,0,.35)}
+.map-cap{position:absolute;left:14px;bottom:10px;font-size:10px;font-weight:700;
+ letter-spacing:.22em;text-transform:uppercase;color:rgba(160,205,240,.78);pointer-events:none}
+.map-cap i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.map-cap .cy{background:#ffc400;box-shadow:0 0 7px rgba(255,196,0,.9)}
+.map-cap .cg{background:#39e58c;box-shadow:0 0 7px rgba(57,229,140,.9);margin-right:10px}
+.map-svg path.estado{stroke:var(--rc);stroke-width:1.5;stroke-linejoin:round;filter:none}
+.map-svg path.estado.sem-prog{opacity:.55}
+.map-svg path.rota{fill:none;stroke:rgba(190,220,245,.55);stroke-width:1.4;
+ stroke-dasharray:5 6;stroke-linecap:round;filter:none}
+.map-svg path.rota.paralela{stroke:rgba(150,200,235,.26);stroke-width:1.1;stroke-dasharray:3 7}
+.map-svg path.rota.inativa{stroke:rgba(140,165,185,.18)}
+.map-svg circle.no-anel{fill:rgba(6,18,31,.74);stroke:var(--rc);stroke-width:2}
+.map-svg circle.no-pulso{fill:none;stroke:var(--rc);stroke-width:1.4}
+.map-svg circle.ponto{stroke:rgba(4,13,24,.55);stroke-width:.8}
+.map-svg circle.ponto.amarelo{fill:#ffc400;filter:drop-shadow(0 0 5px rgba(255,196,0,.95))}
+.map-svg circle.ponto.verde{fill:#39e58c;filter:drop-shadow(0 0 5px rgba(57,229,140,.95))}
+.map-svg text{fill:#e8f3fb;stroke:rgba(4,13,24,.88)}
+.map-svg .mn{font-size:15px;font-weight:700;letter-spacing:.18em}
 .map-svg .mp{font-family:var(--serif);font-weight:500}
-.map-svg .ms{font-weight:600}
+.map-svg .ms{font-weight:600;fill:#93b7d8}
 .map-chip{border:0;border-radius:3px}
 .map-item .rn{font-weight:600;letter-spacing:.16em}
 .map-item .rd{color:var(--muted)}
@@ -1925,8 +1954,12 @@ function regiaoDe(loja){
   if(!isNaN(n)&&(n<=54||n===71))return 'PERNAMBUCO';
   return 'OUTRAS';
 }
-/* mapa PE/PB/AL em quebra-cabeça, igual ao painel estático:
-   0–49% vermelho, 50–99% laranja, 100% verde, sem programação translúcido */
+/* mapa PE/PB/AL azul-marinho escuro, contorno fino e rotas em arco
+   tracejadas saindo de Pernambuco para Paraíba e Alagoas, com pontos
+   amarelos e verdes se movendo pelas rotas e nós com anel nos
+   destinos (referência do Tiago, 2026-12-20). A regra de cores segue
+   no contorno, no % e na legenda: 0–49% vermelho, 50–99% laranja,
+   100% verde, sem programação translúcido e rota apagada, sem pontos */
 function mapaRegioes(porRegiao){
   var regs={};(porRegiao||[]).forEach(function(r){regs[r.regiao]=r});
   function cor(r){
@@ -1935,13 +1968,88 @@ function mapaRegioes(porRegiao){
     if(r.pct>=50)return '#ef993e';
     return '#ef5f5f';
   }
-  var paths=['ALAGOAS','PERNAMBUCO','PARAÍBA'].map(function(nome){
+  function corSuave(r){
+    if(!r||!r.carregamentos)return 'rgba(144,144,157,.10)';
+    if(r.pct>=100)return 'rgba(79,202,128,.16)';
+    if(r.pct>=50)return 'rgba(239,153,62,.16)';
+    return 'rgba(239,95,95,.16)';
+  }
+  var reduz=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* nó (anel) de cada estado e posição do rótulo, afastado do nó */
+  var NOS={'PERNAMBUCO':[420,232],'PARAÍBA':[548,122],'ALAGOAS':[535,352]};
+  var ROTULOS={'PERNAMBUCO':[300,240],'PARAÍBA':[448,118],'ALAGOAS':[455,378]};
+  var ROTAS=[
+    {dest:'PARAÍBA',id:'rota-pb',ctrl:[522,166],ctrl2:[496,148],dur:3.6},
+    {dest:'ALAGOAS',id:'rota-al',ctrl:[530,290],ctrl2:[502,300],dur:4.2}
+  ];
+  function ativa(nome){var r=regs[nome];return !!(r&&r.carregamentos)}
+  function arco(de,ctrl,para){
+    return 'M'+de[0]+','+de[1]+' Q'+ctrl[0]+','+ctrl[1]+' '+para[0]+','+para[1];
+  }
+  function pontoQuad(de,ctrl,para,t){
+    var u=1-t;
+    return [u*u*de[0]+2*u*t*ctrl[0]+t*t*para[0],
+            u*u*de[1]+2*u*t*ctrl[1]+t*t*para[1]];
+  }
+  /* pontos amarelos e verdes viajando pelo arco (SMIL, acompanha a
+     escala do SVG); destino sem programação não recebe pontos e,
+     com movimento reduzido, os pontos ficam parados sobre a rota */
+  function pontos(rota,ctrl,id,principal){
+    if(!ativa(rota.dest))return '';
+    var de=NOS['PERNAMBUCO'],para=NOS[rota.dest];
+    var defs=principal?[['amarelo',4.2],['verde',3.4],['amarelo',3.4],['verde',4.2]]
+                      :[['verde',2.8],['amarelo',2.8]];
+    var dur=principal?rota.dur:rota.dur*1.3;
+    return defs.map(function(p,i){
+      if(reduz){
+        var pos=pontoQuad(de,ctrl,para,principal?0.16+0.23*i:0.3+0.4*i);
+        return '<circle class="ponto '+p[0]+'" r="'+p[1]
+         +'" cx="'+pos[0].toFixed(1)+'" cy="'+pos[1].toFixed(1)+'"/>';
+      }
+      var begin=(-dur*i/defs.length).toFixed(2);
+      return '<circle class="ponto '+p[0]+'" r="'+p[1]+'" cx="0" cy="0">'
+       +'<animateMotion dur="'+dur+'s" begin="'+begin+'s" repeatCount="indefinite">'
+       +'<mpath href="#'+id+'" xlink:href="#'+id+'"/></animateMotion>'
+       +'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" '
+       +'dur="'+dur+'s" begin="'+begin+'s" repeatCount="indefinite"/></circle>';
+    }).join('');
+  }
+  function no(nome,origem){
+    var r=regs[nome],sem=!r||!r.carregamentos,c=cor(r),p=NOS[nome];
+    var raio=origem?12.5:10.5;
+    return (!sem&&!reduz
+      ?'<circle class="no-pulso" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio+'" style="--rc:'+c+'">'
+       +'<animate attributeName="r" values="'+raio+';'+(raio+10)+'" dur="2.4s" repeatCount="indefinite"/>'
+       +'<animate attributeName="opacity" values="0.55;0" dur="2.4s" repeatCount="indefinite"/></circle>'
+      :'')
+     +'<circle class="no-anel" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio
+     +'" style="--rc:'+c+(sem?';opacity:.55':'')+'"/>'
+     +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(origem?5:4.2)
+     +'" style="fill:'+c+(sem?';opacity:.55':'')+'"/>';
+  }
+  var estados=['ALAGOAS','PERNAMBUCO','PARAÍBA'].map(function(nome){
     var r=regs[nome],m=MAP_ESTADOS[nome],sem=!r||!r.carregamentos;
-    return '<path d="'+m.d+'" fill="'+cor(r)+'"'+(sem?' class="sem-prog"':'')+'/>'
-     +'<text class="mn" x="'+m.x+'" y="'+(m.y-16)+'">'+nome+'</text>'
-     +(sem?'<text class="ms" x="'+m.x+'" y="'+(m.y+16)+'">sem programação</text>'
-          :'<text class="mp" x="'+m.x+'" y="'+(m.y+26)+'">'+r.pct+'%</text>');
+    return '<path class="estado'+(sem?' sem-prog':'')+'" d="'+m.d
+     +'" style="--rc:'+cor(r)+';fill:'+corSuave(r)+'"/>';
   }).join('');
+  var rotas=ROTAS.map(function(rota){
+    var de=NOS['PERNAMBUCO'],para=NOS[rota.dest],on=ativa(rota.dest);
+    return '<path class="rota paralela'+(on?'':' inativa')+'" id="'+rota.id+'-2" d="'
+     +arco(de,rota.ctrl2,para)+'"/>'
+     +'<path class="rota'+(on?'':' inativa')+'" id="'+rota.id+'" d="'
+     +arco(de,rota.ctrl,para)+'"/>'
+     +pontos(rota,rota.ctrl2,rota.id+'-2',false)
+     +pontos(rota,rota.ctrl,rota.id,true);
+  }).join('');
+  var nos=no('PERNAMBUCO',true)+no('PARAÍBA')+no('ALAGOAS');
+  var rotulos=['PERNAMBUCO','PARAÍBA','ALAGOAS'].map(function(nome){
+    var r=regs[nome],sem=!r||!r.carregamentos,p=ROTULOS[nome];
+    return '<text class="mn" x="'+p[0]+'" y="'+(p[1]-16)+'">'+nome+'</text>'
+     +(sem?'<text class="ms" x="'+p[0]+'" y="'+(p[1]+16)+'">sem programação</text>'
+          :'<text class="mp" x="'+p[0]+'" y="'+(p[1]+26)+'" style="fill:'+cor(r)+'">'+r.pct+'%</text>');
+  }).join('');
+  var paths=estados+rotas+nos+rotulos;
+  var algumaAtiva=ativa('PARAÍBA')||ativa('ALAGOAS');
   var legend=['PERNAMBUCO','PARAÍBA','ALAGOAS','OUTRAS']
     .filter(function(nome){return regs[nome]&&(nome!=='OUTRAS'||regs[nome].lojas>0)})
     .map(function(nome){
@@ -1951,9 +2059,13 @@ function mapaRegioes(porRegiao){
        +(sem?'sem programação':r.liberados+' de '+r.carregamentos+' carregamentos<br>'+r.lojas+' lojas')
        +'</div></div><div class="rp" style="color:'+cor(r)+'">'+(sem?'—':r.pct+'%')+'</div></div>';
     }).join('');
-  return '<div class="mapwrap"><svg class="map-svg" viewBox="0 0 680 470" role="img" '
-   +'aria-label="Mapa de Pernambuco, Paraíba e Alagoas com o percentual de carregamentos liberados por região">'
-   +paths+'</svg><div class="map-legend">'+legend+'</div></div>';
+  return '<div class="mapwrap"><div class="map-stage">'
+   +'<svg class="map-svg" viewBox="0 0 680 470" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" '
+   +'aria-label="Mapa de Pernambuco, Paraíba e Alagoas com o percentual de carregamentos liberados por região e rotas de Pernambuco para Paraíba e Alagoas">'
+   +paths+'</svg>'
+   +'<div class="map-cap">'+(algumaAtiva?'<i class="cy"></i><i class="cg"></i>':'')
+   +'Rotas a partir de Pernambuco</div></div>'
+   +'<div class="map-legend">'+legend+'</div></div>';
 }
 /* carregamento = placa: conjugado (2+ lojas na mesma placa) fica num bloco
    só em todas as listas da Expedição — "Loja 01 / Loja 02 / Loja 03 - Placa XXX",
