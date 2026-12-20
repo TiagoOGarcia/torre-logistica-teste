@@ -858,13 +858,13 @@ body main .rows .row:nth-child(even){
    % liberados grande na cor da regra e detalhe embaixo, ligados
    ao nó do estado por linha pontilhada fina */
 .map-svg line.reg-linha{stroke-width:1.2;stroke-dasharray:2 5;opacity:.45}
-.map-svg text.reg-nome{font-family:Archivo,sans-serif;font-size:16px;font-weight:700;
- letter-spacing:.18em;text-anchor:start;fill:#e8f3fb;stroke-width:3}
-.map-svg text.reg-pct{font-family:var(--serif);font-size:50px;font-weight:400;
+.map-svg text.reg-nome{font-family:Archivo,sans-serif;font-size:12.5px;font-weight:700;
+ letter-spacing:.14em;text-anchor:start;fill:#e8f3fb;stroke-width:3}
+.map-svg text.reg-pct{font-family:var(--serif);font-size:34px;font-weight:400;
  text-anchor:start;stroke-width:4;font-variant-numeric:tabular-nums}
-.map-svg text.reg-det{font-family:Archivo,sans-serif;font-size:13.5px;font-weight:600;
+.map-svg text.reg-det{font-family:Archivo,sans-serif;font-size:11px;font-weight:600;
  text-anchor:start;fill:rgba(190,220,245,.82);stroke-width:3;font-variant-numeric:tabular-nums}
-.map-svg text.reg-outras{font-family:Archivo,sans-serif;font-size:13px;font-weight:700;
+.map-svg text.reg-outras{font-family:Archivo,sans-serif;font-size:11px;font-weight:700;
  letter-spacing:.14em;text-anchor:start;fill:rgba(190,220,245,.82);stroke-width:3;
  font-variant-numeric:tabular-nums}
 
@@ -2091,9 +2091,9 @@ function mapaRegioes(porRegiao){
      +'" style="stroke:'+cor(r)+'"/>'
      +'<circle cx="662" cy="'+(y-6)+'" r="4" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'"/>'
      +'<text class="reg-nome" x="678" y="'+(y-14)+'">'+nome+'</text>'
-     +'<text class="reg-pct" x="678" y="'+(y+30)+'" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'">'
+     +'<text class="reg-pct" x="678" y="'+(y+20)+'" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'">'
      +(sem?'—':r.pct+'%')+'</text>'
-     +'<text class="reg-det" x="678" y="'+(y+54)+'">'
+     +'<text class="reg-det" x="678" y="'+(y+38)+'">'
      +(sem?'sem programação':r.liberados+' de '+r.carregamentos+' · '+r.lojas+' lojas')
      +'</text>';
   }).join('');
