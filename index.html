@@ -734,16 +734,9 @@ h2 .hint{font-size:11.5px;letter-spacing:.02em;color:var(--faint);font-weight:50
    liberados" (Tiago, 2026-12-20) */
 .ringwrap.center.big .ring-txt{font-size:14.5px}
 .ringwrap.center.big .ring-txt b{font-size:16.5px}
-/* espectro de audio ao redor do circulo ondulado (Tiago, 2026-12-20):
-   barrinhas radiais pulsando como onda sonora futurista, por fora da
-   rosca. O desenho ganhou margem (viewBox maior) so para caber as
-   barrinhas; a largura do bloco cresce na mesma proporcao, entao o
-   circulo ondulado e o percentual ficam exatamente do tamanho que
-   estavam — so o efeito entra ao redor */
-.ring{width:clamp(126px,10.3vw,148px)}
-.ringwrap.center .ring{width:clamp(148px,12.1vw,177px)}
-.ringwrap.center.big .ring{width:clamp(214px,56vw,289px)}
-.ring svg .spec-bar{stroke-linecap:round}
+/* circulo externo (espectro de audio) removido a pedido do Tiago
+   (2026-12-20): fica so o circulo ondulado se movimentando, no
+   tamanho original de antes do efeito externo */
 
 /* barras por status: fio fino, cor do status sem brilho */
 .bar-row{margin:13px 0;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--muted)}
@@ -1865,7 +1858,7 @@ function ring(pct,txt,center,big){
      circulo, igual a referencia. O circulo inteiro fica aceso no
      degrade amarelo -> laranja -> vermelho, sem se preencher conforme
      o percentual (Tiago, 2026-12-20): ele so se movimenta — onda do
-     mar nas linhas e espectro pulsando ao redor — e quem aumenta de
+     mar nas linhas, sem circulo externo ao redor — e quem aumenta de
      acordo com a operacao e o numero da porcentagem no meio. */
   var id='rg'+(++ringSeq),NL=9;
   function pt(theta,off,ph){
@@ -1904,30 +1897,8 @@ function ring(pct,txt,center,big){
         +' stroke-dashoffset="'+(-i*seg)+'"/>';
     }
   }
-  /* espectro de audio ao redor (Tiago, 2026-12-20): barrinhas radiais
-     por fora da rosca ondulada, pulsando como onda sonora futurista.
-     Todas acesas no mesmo degrade do circulo, sem preencher conforme
-     o percentual (Tiago, 2026-12-20).
-     O comprimento de cada uma vem de ondas somadas (vizinhas parecidas,
-     como num espectro de verdade) e a animacao abaixo mexe nelas com a
-     mesma formula — aqui entra a foto inicial, para quem nao tem
-     animacao ver o efeito parado. */
-  function specF(theta,t){
-    var s=0.55*Math.sin(3*theta-t*2.2)+0.38*Math.sin(7*theta+t*3.1+1.3)
-      +0.45*Math.sin(13*theta-t*4.4+2.1)+0.24*Math.sin(23*theta+t*6.2);
-    return 0.5+0.5*(s/1.62);
-  }
-  var spec='',NB=72;
-  for(var bi=0;bi<NB;bi++){
-    var frac=bi/NB,theta=frac*2*Math.PI,f=specF(theta,0),len=3.5+9*f;
-    var cs=Math.cos(theta),sn=Math.sin(theta);
-    spec+='<line class="spec-bar" x1="'+(84+87*cs).toFixed(1)+'" y1="'+(84+87*sn).toFixed(1)
-      +'" x2="'+(84+(87+len)*cs).toFixed(1)+'" y2="'+(84+(87+len)*sn).toFixed(1)
-      +'" stroke="'+cor(frac)
-      +'" stroke-width="2" opacity="'+(0.45+0.55*f).toFixed(2)+'"/>';
-  }
-  return '<div class="ringwrap'+(center?' center':'')+(big?' big':'')+'"><div class="ring"><svg data-wave="1" width="204" height="204" viewBox="-18 -18 204 204">'
-   +'<defs>'+defs+'</defs>'+spec+track+arc+'</svg>'
+  return '<div class="ringwrap'+(center?' center':'')+(big?' big':'')+'"><div class="ring"><svg data-wave="1" width="168" height="168" viewBox="0 0 168 168">'
+   +'<defs>'+defs+'</defs>'+track+arc+'</svg>'
    +'<div class="pct"><b>'+pct+'%</b></div></div>'
    +'<div class="ring-txt">'+txt+'</div></div>';
 }
@@ -1943,19 +1914,8 @@ function ring(pct,txt,center,big){
   var NL=9,cache=[],lastScan=0;
   function scan(){
     cache=Array.prototype.map.call(document.querySelectorAll('.ring svg[data-wave]'),function(svg){
-      return {svg:svg,paths:svg.querySelectorAll('defs path'),
-        bars:Array.prototype.map.call(svg.querySelectorAll('.spec-bar'),function(el,i){
-          var th=i/72*2*Math.PI;
-          return {el:el,theta:th,cs:Math.cos(th),sn:Math.sin(th),frac:i/72};
-        })};
+      return {svg:svg,paths:svg.querySelectorAll('defs path')};
     }).filter(function(r){return r.paths.length===NL});
-  }
-  /* mesma formula do desenho inicial das barrinhas do espectro:
-     ondas somadas viajando ao redor, vizinhas com tamanho parecido */
-  function specF(theta,t){
-    var s=0.55*Math.sin(3*theta-t*2.2)+0.38*Math.sin(7*theta+t*3.1+1.3)
-      +0.45*Math.sin(13*theta-t*4.4+2.1)+0.24*Math.sin(23*theta+t*6.2);
-    return 0.5+0.5*(s/1.62);
   }
   function pt(theta,off,ph,t){
     var amp=4.9+0.8*Math.sin(t*0.45+off*0.08);
@@ -1979,13 +1939,6 @@ function ring(pct,txt,center,big){
           d+=(a===0?'M':'L')+q[0].toFixed(1)+' '+q[1].toFixed(1);
         }
         ringEl.paths[li].setAttribute('d',d+'Z');
-      }
-      /* barrinhas do espectro pulsando ao redor do circulo */
-      for(var bi=0;bi<ringEl.bars.length;bi++){
-        var bar=ringEl.bars[bi],f=specF(bar.theta,t),len=3.5+9*f;
-        bar.el.setAttribute('x2',(84+(87+len)*bar.cs).toFixed(1));
-        bar.el.setAttribute('y2',(84+(87+len)*bar.sn).toFixed(1));
-        bar.el.setAttribute('opacity',(0.45+0.55*f).toFixed(2));
       }
     }
   }
