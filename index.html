@@ -802,8 +802,12 @@ body main .rows .row:nth-child(even){
    recorte sai do palco), com os 3 estados (PE/PB/AL) bem
    maiores, acesos no Nordeste na cor da regra (correção do
    Tiago, 2026-12-20). Rotas em arco tracejadas de Pernambuco
-   para Paraíba e Alagoas, com pontos amarelos e verdes se
-   movendo e nós com anel nos destinos. Sem a coluna de
+   para Paraíba e Alagoas, com luzes amarelas e verdes se
+   movendo em quantidade proporcional aos liberados da região
+   de destino, nós com anel nos destinos e uma luz vermelha na
+   rota só quando há tempo estourado na região (single >1h ou
+   conjugado >1h30 sem BDV/LIBERADO; sem estouro, nenhuma
+   vermelha). Sem a coluna de
    legenda ao lado (removida a pedido do Tiago, 2026-12-20):
    nome, % liberados e detalhe de cada estado ficam no próprio
    mapa, à direita, ligados ao estado por linha fina. A regra
@@ -833,6 +837,10 @@ body main .rows .row:nth-child(even){
 .map-cap i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
 .map-cap .cy{background:#ffc400;box-shadow:0 0 7px rgba(255,196,0,.9)}
 .map-cap .cg{background:#39e58c;box-shadow:0 0 7px rgba(57,229,140,.9);margin-right:10px}
+/* ponto vermelho da legenda: só entra quando há luz vermelha na
+   rota (tempo estourado), junto da própria luz */
+.map-cap .cr{background:#ff453a;box-shadow:0 0 7px rgba(255,69,58,.95);
+ margin-left:-5px;margin-right:10px}
 /* metade leste do Brasil apagada (desenhada em escala 4.45,
    recortada à esquerda com máscara de desvanecimento: traço
    fino no palco) e os 3 estados acesos e maiores dentro dela
@@ -853,6 +861,9 @@ body main .rows .row:nth-child(even){
 .map-svg circle.ponto{stroke:rgba(4,13,24,.55);stroke-width:.8}
 .map-svg circle.ponto.amarelo{fill:#ffc400;filter:drop-shadow(0 0 7px rgba(255,196,0,.95))}
 .map-svg circle.ponto.verde{fill:#39e58c;filter:drop-shadow(0 0 7px rgba(57,229,140,.95))}
+/* luz vermelha da rota: só sai com tempo estourado na região
+   (single >1h ou conjugado >1h30 sem BDV/LIBERADO) */
+.map-svg circle.ponto.vermelho{fill:#ff453a;filter:drop-shadow(0 0 9px rgba(255,69,58,.95))}
 .map-svg text{fill:#e8f3fb;stroke:rgba(4,13,24,.88)}
 /* rótulos dos estados dentro do mapa, à direita: nome espaçado,
    % liberados grande na cor da regra e detalhe embaixo, ligados
@@ -2054,8 +2065,23 @@ var MAP_BRASIL='M107.8,124.3L111.8,135.0L115.9,145.7L120.4,149.6L122.6,152.6L131
    2026-12-20): nome, % liberados e detalhe de cada estado ficam
    no próprio mapa, à direita. A regra de cores segue no contorno
    e no %: 0–49% vermelho, 50–99% laranja, 100% verde, sem
-   programação translúcido e rota apagada, sem pontos */
-function mapaRegioes(porRegiao){
+   programação translúcido e rota apagada, sem pontos.
+   As luzes amarelas/verdes de cada rota vão aparecendo em
+   quantidade proporcional aos liberados da região de destino
+   (Tiago, 2026-12-20, "vai aparecendo à medida que os carros
+   ficam liberados"): nenhuma com 0 liberados, aumentando
+   conforme os carregamentos ficam LIBERADOS, até o total (6
+   por rota) quando liberar tudo.
+   Luz vermelha na rota (Tiago, 2026-12-20): só sai se a
+   operação estender muito o horário — mesmo limite do popup
+   de tempo estourado (single >1h ou conjugado >1h30 sem
+   BDV/LIBERADO, via regioesEstouradas). Estouro na Paraíba/
+   Alagoas acende a vermelha só na rota dela; estouro em
+   Pernambuco (origem das rotas) ou em OUTRAS acende nas
+   duas. Sem estouro, nenhuma vermelha */
+function mapaRegioes(porRegiao,estouradas){
+  estouradas=estouradas||{};
+  var origemEstourada=!!(estouradas['PERNAMBUCO']||estouradas['OUTRAS']);
   var regs={};(porRegiao||[]).forEach(function(r){regs[r.regiao]=r});
   function cor(r){
     if(!r||!r.carregamentos)return '#90909d';
@@ -2085,28 +2111,47 @@ function mapaRegioes(porRegiao){
     return [u*u*de[0]+2*u*t*ctrl[0]+t*t*para[0],
             u*u*de[1]+2*u*t*ctrl[1]+t*t*para[1]];
   }
-  /* pontos amarelos e verdes viajando pelo arco (SMIL, acompanha a
-     escala do SVG); destino sem programação não recebe pontos e,
-     com movimento reduzido, os pontos ficam parados sobre a rota */
-  function pontos(rota,ctrl,id,principal){
-    if(!ativa(rota.dest))return '';
+  /* luzes amarelas e verdes viajando pelo arco (SMIL, acompanha a
+     escala do SVG), na quantidade proporcional aos liberados da
+     região de destino que quem chama calculou; com movimento
+     reduzido, as luzes ficam paradas sobre a rota, espalhadas
+     pelo arco. Com tempo estourado na região, uma luz vermelha a
+     mais viaja pela rota principal, na mesma velocidade das
+     outras — ela sai mesmo se o destino estiver sem programação
+     (estouro em Pernambuco num dia só de Pernambuco) e mesmo com
+     nenhuma luz amarela/verde acesa ainda, para o alerta não
+     sumir */
+  function pontos(rota,ctrl,id,principal,vermelha,quantidade){
     var de=NOS['PERNAMBUCO'],para=NOS[rota.dest];
-    var defs=principal?[['amarelo',5.2],['verde',4.3],['amarelo',4.3],['verde',5.2]]
-                      :[['verde',3.4],['amarelo',3.4]];
     var dur=principal?rota.dur:rota.dur*1.3;
-    return defs.map(function(p,i){
+    function ponto(cor,raio,frac,begin){
       if(reduz){
-        var pos=pontoQuad(de,ctrl,para,principal?0.16+0.23*i:0.3+0.4*i);
-        return '<circle class="ponto '+p[0]+'" r="'+p[1]
+        var pos=pontoQuad(de,ctrl,para,frac);
+        return '<circle class="ponto '+cor+'" r="'+raio
          +'" cx="'+pos[0].toFixed(1)+'" cy="'+pos[1].toFixed(1)+'"/>';
       }
-      var begin=(-dur*i/defs.length).toFixed(2);
-      return '<circle class="ponto '+p[0]+'" r="'+p[1]+'" cx="0" cy="0">'
+      return '<circle class="ponto '+cor+'" r="'+raio+'" cx="0" cy="0">'
        +'<animateMotion dur="'+dur+'s" begin="'+begin+'s" repeatCount="indefinite">'
        +'<mpath href="#'+id+'" xlink:href="#'+id+'"/></animateMotion>'
        +'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" '
        +'dur="'+dur+'s" begin="'+begin+'s" repeatCount="indefinite"/></circle>';
-    }).join('');
+    }
+    var html='';
+    if(quantidade>0){
+      var defs=(principal?[['amarelo',5.2],['verde',4.3],['amarelo',4.3],['verde',5.2]]
+                        :[['verde',3.4],['amarelo',3.4]]).slice(0,quantidade);
+      html+=defs.map(function(p,i){
+        /* paradas (movimento reduzido) espalhadas pelo arco; com
+           todas as luzes do arco acesas, nas mesmas posições de
+           antes */
+        var frac=quantidade===1?0.5
+          :(principal?0.16+0.69*i/(quantidade-1):0.3+0.4*i/(quantidade-1));
+        return ponto(p[0],p[1],frac,(-dur*i/quantidade).toFixed(2));
+      }).join('');
+    }
+    if(vermelha&&principal)
+      html+=ponto('vermelho',5.6,0.5,(-dur*0.125).toFixed(2));
+    return html;
   }
   function no(nome,origem){
     var r=regs[nome],sem=!r||!r.carregamentos,c=cor(r),p=NOS[nome];
@@ -2126,14 +2171,30 @@ function mapaRegioes(porRegiao){
     return '<path class="estado'+(sem?' sem-prog':'')+'" d="'+m.d
      +'" style="--rc:'+cor(r)+';fill:'+corSuave(r)+'"/>';
   }).join('');
+  var algumaVermelha=false,algumaLuz=false;
   var rotas=ROTAS.map(function(rota){
     var de=NOS['PERNAMBUCO'],para=NOS[rota.dest],on=ativa(rota.dest);
+    /* vermelha só com estouro: na rota do destino estourado, ou
+       nas duas quando o estouro é na origem (Pernambuco/OUTRAS) */
+    var vermelha=!!estouradas[rota.dest]||origemEstourada;
+    if(vermelha)algumaVermelha=true;
+    /* luzes proporcionais aos liberados da região de destino:
+       nenhuma com 0 liberados, a primeira já no primeiro
+       liberado e o total (6 por rota: 4 na principal + 2 na
+       paralela) só quando liberar tudo */
+    var r=regs[rota.dest],luzes=0;
+    if(on&&r.liberados>0){
+      luzes=Math.max(1,Math.round(6*r.liberados/r.carregamentos));
+      if(r.liberados<r.carregamentos&&luzes>=6)luzes=5;
+    }
+    if(luzes>0)algumaLuz=true;
+    var luzesPrincipal=Math.ceil(luzes*4/6);
     return '<path class="rota paralela'+(on?'':' inativa')+'" id="'+rota.id+'-2" d="'
      +arco(de,rota.ctrl2,para)+'"/>'
      +'<path class="rota'+(on?'':' inativa')+'" id="'+rota.id+'" d="'
      +arco(de,rota.ctrl,para)+'"/>'
-     +pontos(rota,rota.ctrl2,rota.id+'-2',false)
-     +pontos(rota,rota.ctrl,rota.id,true);
+     +pontos(rota,rota.ctrl2,rota.id+'-2',false,false,luzes-luzesPrincipal)
+     +pontos(rota,rota.ctrl,rota.id,true,vermelha,luzesPrincipal);
   }).join('');
   var nos=no('PERNAMBUCO',true)+no('PARAÍBA')+no('ALAGOAS');
   /* rótulos à direita do mapa (sem coluna de legenda): nome,
@@ -2179,12 +2240,13 @@ function mapaRegioes(porRegiao){
    +'<text class="brasil-rotulo" x="300" y="430">BRASIL</text>'
    +'<g transform="translate(358 215) scale(0.345 0.374)">'+estados+'</g>'
    +rotas+nos+rotulos;
-  var algumaAtiva=ativa('PARAÍBA')||ativa('ALAGOAS');
   return '<div class="mapwrap"><div class="map-stage">'
    +'<svg class="map-svg" viewBox="0 0 860 540" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" '
-   +'aria-label="Mapa da metade leste do Brasil, apagado e desvanecendo na borda esquerda, com Pernambuco, Paraíba e Alagoas maiores e destacados no Nordeste, o percentual de carregamentos liberados por região e rotas de Pernambuco para Paraíba e Alagoas">'
+   +'aria-label="Mapa da metade leste do Brasil, apagado e desvanecendo na borda esquerda, com Pernambuco, Paraíba e Alagoas maiores e destacados no Nordeste, o percentual de carregamentos liberados por região e rotas de Pernambuco para Paraíba e Alagoas, com luzes nas rotas em quantidade proporcional aos liberados de cada região'
+   +(algumaVermelha?'. Luz vermelha na rota com carregamento em tempo estourado':'')+'">'
    +paths+'</svg>'
-   +'<div class="map-cap">'+(algumaAtiva?'<i class="cy"></i><i class="cg"></i>':'')
+   +'<div class="map-cap">'+(algumaLuz?'<i class="cy"></i><i class="cg"></i>':'')
+   +(algumaVermelha?'<i class="cr"></i>':'')
    +'Rotas a partir de Pernambuco</div></div></div>';
 }
 /* carregamento = placa: conjugado (2+ lojas na mesma placa) fica num bloco
@@ -2351,10 +2413,24 @@ function alertasTempoExpedicao(){
     out.push({key:(d.data||g.data)+'|'+(g.placa||g.titulo),
       conferente:g.conferentes,lojas:g.lojas,placa:g.placa,
       conjugado:g.conjugado,marco:marco,elapsed:elapsed,
-      hr_inicial:g.hr_inicial});
+      regioes:g.regioes,hr_inicial:g.hr_inicial});
   });
   out.sort(function(a,b){return b.elapsed-a.elapsed});
   return out;
+}
+/* regiões com carregamento em tempo estourado agora, pelo mesmo
+   limite do popup acima: alimenta a luz vermelha das rotas no
+   mapa. Dispensar o popup no × não apaga a luz — ela é o estado
+   da operação, e some quando o carregamento chega em
+   BDV/LIBERADO. No Histórico não acende (alertasTempoExpedicao
+   volta vazio) */
+function regioesEstouradas(){
+  var set={};
+  alertasTempoExpedicao().forEach(function(a){
+    String(a.regioes||'').split(' / ').forEach(function(r){
+      if(r)set[r]=1});
+  });
+  return set;
 }
 /* pilha única de popups: chegadas do Recebimento (qualquer tela, só
    ao vivo, mais nova no topo) + tempo estourado da Expedição (só na
@@ -2494,7 +2570,7 @@ function renderExpedicao(){
     +ring(pct,'liberados','<b>'+(c['LIBERADO']||0)+' de '+d.total_carregamentos+' carregamentos liberados</b>',true)
     +'</section></div>';
   mainCol+='<section class="panel"><h2>Liberado <span>por região</span></h2>'
-    +mapaRegioes(d.por_regiao)+'</section>';
+    +mapaRegioes(d.por_regiao,regioesEstouradas())+'</section>';
   var conf=d.por_conferente.slice().sort(function(a,b){
     var as=a.conferente==='SEM CONFERENTE'?1:0,bs=b.conferente==='SEM CONFERENTE'?1:0;
     return as-bs||b.carregamentos-a.carregamentos||b.lojas-a.lojas||a.conferente.localeCompare(b.conferente)});
