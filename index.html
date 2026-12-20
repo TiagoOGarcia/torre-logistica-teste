@@ -771,12 +771,15 @@ h2 .hint{font-size:11.5px;letter-spacing:.02em;color:var(--faint);font-weight:50
    o raio do desenho tambem cresce (ver CONFIG abaixo). Percentual
    e texto de baixo ficam nos tamanhos menores que ele pediu */
 .ringwrap.center.big .ring{width:clamp(240px,30vw,340px);max-width:100%}
-/* % RESOLVIDOS dos Chamados (Tiago, 2026-12-20): circulo um pouco
-   maior (de ate 146px para ate 172px) e legenda embaixo menor
-   ("63 de 63 finalizados / resolvidos + improcedentes", de 16.5px
-   para 13.5px). So este anel: e o unico center sem big — os do
+/* % RESOLVIDOS dos Chamados (Tiago, 2026-12-20): circulo bem maior,
+   do mesmo tamanho dos aneis do Recebimento/Expedicao (.big:
+   clamp(240px,30vw,340px), sem passar da largura do bloco) e com o
+   percentual na mesma proporcao deles. A legenda embaixo segue
+   menor ("63 de 63 finalizados / resolvidos + improcedentes",
+   13.5px). So este anel: e o unico center sem big — os do
    Recebimento e da Expedicao seguem como estavam */
-.ringwrap.center:not(.big) .ring{width:clamp(148px,12vw,172px);height:auto;max-width:100%}
+.ringwrap.center:not(.big) .ring{width:clamp(240px,30vw,340px);height:auto;max-width:100%}
+.ringwrap.center:not(.big) .ring .pct b{font-size:clamp(34px,3.2vw,44px)}
 .ringwrap.center:not(.big) .ring-txt{font-size:13.5px;line-height:1.5}
 .ringwrap.center:not(.big) .ring-txt b{font-size:14.5px}
 /* circulo externo (espectro de audio) removido a pedido do Tiago
