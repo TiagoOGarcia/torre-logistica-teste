@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <title>Dash Dinâmico — Recebimento e Expedição</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 html,body{overflow-x:clip}
@@ -20,7 +20,7 @@ img,svg{max-width:100%}
 /* fora do dash (faixas laterais além da largura máxima e overscroll):
    preto puro #000, para não parecer erro ao lado do menu preto */
 html{background:#000;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;font-family:Archivo,system-ui,-apple-system,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;
+body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;
  -webkit-font-smoothing:antialiased;background:#000;min-height:100vh;min-height:100dvh;
  padding-top:var(--marquee-h);
  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -215,7 +215,7 @@ h2::before{content:"";position:absolute;left:0;top:3px;width:3px;height:18px;bor
 /* linha decorativa curta embaixo do título do bloco/top, igual à do TEMPO DA OPERAÇÃO */
 h2::after{content:"";position:absolute;left:14px;bottom:-2px;width:60px;height:3.5px;border-radius:2px;background:linear-gradient(90deg,var(--red),var(--yellow));box-shadow:0 0 9px rgba(255,179,0,.40);z-index:1}
 h2 span{color:var(--yellow)}
-h2 .hint{float:right;font-family:Archivo,sans-serif;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--faint);font-weight:600;text-align:right;padding-top:5px}
+h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--faint);font-weight:600;text-align:right;padding-top:5px}
 .ringwrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;flex:1;padding:4px 2px}
 .ring{position:relative;width:clamp(104px,8.5vw,122px);aspect-ratio:1;flex:0 0 auto}
 .ring svg{transform:rotate(-90deg);width:100%;height:100%;display:block}
@@ -308,7 +308,7 @@ h2 .hint{float:right;font-family:Archivo,sans-serif;font-size:11.5px;letter-spac
 .rank .who b{text-transform:uppercase;font-size:15.5px;letter-spacing:.02em;overflow-wrap:anywhere}
 .rank .who div{color:var(--muted);font-size:12.5px;margin-top:1px}
 .rank .prod{font-family:"Barlow Condensed",sans-serif;font-size:33px;font-weight:700;color:var(--yellow);line-height:1;text-align:right;font-variant-numeric:tabular-nums}
-.rank .prod small{display:block;font-family:Archivo,sans-serif;font-size:9.5px;font-weight:700;letter-spacing:.13em;color:var(--faint);text-transform:uppercase;margin-top:3px}
+.rank .prod small{display:block;font-family:Inter,sans-serif;font-size:9.5px;font-weight:700;letter-spacing:.13em;color:var(--faint);text-transform:uppercase;margin-top:3px}
 .aval{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hourchart{display:flex;align-items:flex-end;gap:6px;height:clamp(96px,15vh,122px);padding-top:14px;border-bottom:1px solid var(--hair)}
 .hour{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
@@ -364,7 +364,7 @@ h2 .hint{float:right;font-family:Archivo,sans-serif;font-size:11.5px;letter-spac
 /* valor sempre numa linha só: --fvs encolhe a fonte conforme o
    tamanho do valor (ex.: 19h47) para caber no cubo sem quebrar,
    sobrepor o rótulo nem cortar nas laterais afuniladas */
-.fcube .fv{font-family:Archivo,sans-serif;font-size:calc(var(--fv)*var(--fvs,1));font-weight:900;line-height:1.02;letter-spacing:-.01em;
+.fcube .fv{font-family:Inter,sans-serif;font-size:calc(var(--fv)*var(--fvs,1));font-weight:900;line-height:1.02;letter-spacing:-.01em;
  font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;color:var(--cval,var(--cink,#fff));
  text-shadow:0 1px 3px rgba(0,0,0,.30)}
 .fcube .fl{font-size:var(--fl);font-weight:900;letter-spacing:.08em;text-transform:uppercase;line-height:1.25;margin-top:1px;max-width:100%;white-space:nowrap}
@@ -437,7 +437,7 @@ h2 .hint{float:right;font-family:Archivo,sans-serif;font-size:11.5px;letter-spac
 .conf-table tfoot td{border-top:1px solid rgba(255,179,0,.5);border-bottom:0;background:rgba(255,179,0,.08);font-weight:800;padding:9px 4px}
 .conf-table tfoot td.conf-name{color:var(--yellow-soft);letter-spacing:.05em}
 .row-prod .num{font-family:"Barlow Condensed",sans-serif;font-size:27px;font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
-.row-prod .num small{display:block;font-family:Archivo,sans-serif;font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--faint);text-transform:uppercase;margin-top:4px}
+.row-prod .num small{display:block;font-family:Inter,sans-serif;font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--faint);text-transform:uppercase;margin-top:4px}
 .partbar{height:7px;background:rgba(0,0,0,.42);border-radius:99px;overflow:hidden;margin-top:7px}
 .partbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#b36a00,var(--yellow));box-shadow:0 0 8px rgba(255,179,0,.45)}
 .mapwrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(184px,18vw,208px);gap:16px;align-items:center}
@@ -563,12 +563,16 @@ footer{color:var(--faint);font-size:12.5px;line-height:1.6;margin-top:20px;paddi
    horizontais finas, muito respiro. Sem vidro, sem brilho,
    sem sombra pesada. Mesma estrutura, mesmos dados e regras:
    esta camada só troca o visual por cima do CSS anterior.
+   Fontes (Tiago, 2026-12-20): títulos na serifada (Newsreader);
+   números e textos em Inter, limpa e sem serifa, para ler de
+   longe (TV e celular).
    ============================================================ */
 :root{--bg:#16100c;--bg-soft:#1d140e;--ink:#f4ede1;--muted:#b3a48f;--faint:#8a7a68;
  --coral:#e07a52;--coral-soft:#eda07c;--yellow-soft:#eec27a;
  --hair:rgba(244,237,225,.16);--line:rgba(244,237,225,.16);
  --panel:none;--shadow:none;
- --serif:"Newsreader",Georgia,"Times New Roman",serif}
+ --serif:"Newsreader",Georgia,"Times New Roman",serif;
+ --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
 html,body{background:var(--bg)}
 body{font-weight:500}
 ::selection{background:rgba(224,122,82,.4)}
@@ -578,7 +582,7 @@ aside{scrollbar-color:rgba(244,237,225,.25) transparent}
 /* letreiro: faixa fina escura quente, texto pequeno espaçado */
 .top-marquee{background:var(--bg-soft);border-bottom:1px solid var(--hair);box-shadow:none}
 .top-marquee::before{display:none}
-.marquee-text{font-family:Archivo,sans-serif;font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--ink);text-shadow:none}
+.marquee-text{font-family:Inter,sans-serif;font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--ink);text-shadow:none}
 .marquee-text b{color:var(--coral-soft);font-weight:800}
 
 /* colunas laterais e centro no mesmo fundo quente, divididos por linha fina */
@@ -588,7 +592,7 @@ aside.right{background:var(--bg);border-left:1px solid var(--hair)}
 main{background:var(--bg);background-image:none;padding:clamp(22px,2.4vw,38px) clamp(18px,2.6vw,42px) 48px}
 
 /* marca: eyebrow espaçado + nome serifado */
-.brand{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.32em;color:var(--muted);border-bottom:0;padding-bottom:4px}
+.brand{font-family:Inter,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.32em;color:var(--muted);border-bottom:0;padding-bottom:4px}
 .brand::after{display:none}
 .brand strong{font-family:var(--serif);font-size:clamp(20px,8.6cqw,26px);font-weight:450;letter-spacing:0;line-height:1.15;white-space:normal;text-transform:none;color:var(--ink);margin-top:6px}
 .brand strong span{color:var(--coral);font-style:italic}
@@ -610,7 +614,7 @@ nav button.sub.active::before{background:var(--coral);box-shadow:none}
 
 /* calendário: sem caixa, linhas finas, dia selecionado creme */
 .cal{border-top:1px solid var(--hair);padding-top:20px}
-.cal-label{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.24em;color:var(--muted);padding-left:0}
+.cal-label{font-family:Inter,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.24em;color:var(--muted);padding-left:0}
 .cal-label::before{display:none}
 .cal-label span{color:var(--coral)}
 .cal-mode{font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:9.5px}
@@ -622,7 +626,7 @@ nav button.sub.active::before{background:var(--coral);box-shadow:none}
 .cal-month span{color:var(--coral);font-style:italic}
 .cal-nav{border:1px solid var(--hair);background:transparent;color:var(--muted);border-radius:99px;font-weight:500}
 .cal-nav:hover:not(:disabled){border-color:rgba(244,237,225,.5);color:var(--ink)}
-.cal-week span{font-family:Archivo,sans-serif;font-size:9.5px;font-weight:600;letter-spacing:.18em;color:var(--faint)}
+.cal-week span{font-family:Inter,sans-serif;font-size:9.5px;font-weight:600;letter-spacing:.18em;color:var(--faint)}
 .cal-week span:first-child{color:var(--coral-soft)}
 .cal-day{background:transparent;color:var(--ink);border-radius:99px;font-weight:500}
 .cal-day:hover:not(:disabled){border-color:rgba(244,237,225,.45)}
@@ -637,13 +641,13 @@ nav button.sub.active::before{background:var(--coral);box-shadow:none}
 .cal-hint{color:var(--faint)}
 .cal-hint b{color:var(--muted);font-weight:600}
 
-/* acompanhando agora: sem caixa, número serifado grande */
+/* acompanhando agora: sem caixa, número grande sem serifa */
 .presence{background:transparent;border:0;border-top:1px solid var(--hair);border-radius:0;padding:18px 2px 2px;box-shadow:none}
 .presence::after{display:none}
-.presence-label{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.22em;color:var(--muted)}
+.presence-label{font-family:Inter,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.22em;color:var(--muted)}
 .presence-dot{background:#7fd8a4;box-shadow:none}
 .presence-dot.off{background:#e0655f;box-shadow:none}
-.presence-num{font-family:var(--serif);font-size:46px;font-weight:400;color:var(--ink)}
+.presence-num{font-family:var(--sans);font-size:42px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
 .presence-sub{color:var(--faint)}
 .presence-sub b{color:var(--muted);font-weight:600}
 
@@ -673,7 +677,7 @@ body main .kpi:first-child{border-left:0;padding-left:2px}
 .kpi::before{display:none}
 .kpi.red{--kc:#e0655f}.kpi.green{--kc:#7fd8a4}.kpi.purple{--kc:#c4a3e8}.kpi.white{--kc:var(--muted)}
 .kpi .l{font-size:10px;font-weight:600;letter-spacing:.2em;color:var(--muted);margin-bottom:10px}
-.kpi .n{font-family:var(--serif);font-size:clamp(36px,3.2vw,52px);font-weight:400;color:var(--ink)}
+.kpi .n{font-family:var(--sans);font-size:clamp(34px,3vw,48px);font-weight:600;letter-spacing:-.02em;color:var(--ink)}
 .kpi .d{font-size:12.5px;color:var(--kc,var(--coral));margin-top:auto;padding-top:9px}
 .kpi:not(.red):not(.green):not(.purple):not(.white) .d{color:var(--coral)}
 
@@ -685,28 +689,28 @@ body main .panel{background:transparent;border:0;border-top:1px solid var(--hair
 @media(min-width:1081px){
  .grid2>.panel:nth-child(2){border-left:1px solid var(--hair);padding-left:30px}
 }
-h2{font-family:Archivo,sans-serif;font-size:11px;font-weight:600;letter-spacing:.24em;color:var(--muted);
+h2{font-family:Inter,sans-serif;font-size:11px;font-weight:600;letter-spacing:.24em;color:var(--muted);
  margin:0 0 20px;padding:0;border-bottom:0}
 h2::before,h2::after{display:none}
 h2 span{color:var(--coral)}
 h2 .hint{font-size:11.5px;letter-spacing:.02em;color:var(--faint);font-weight:500;padding-top:0}
 
-/* rosca: traço mais fino, percentual serifado */
+/* rosca: traço mais fino, percentual sem serifa */
 .ring svg circle{stroke-width:9}
 .ring svg circle:first-child{stroke:rgba(244,237,225,.14)}
-.ring .pct b{font-family:var(--serif);font-weight:400;color:var(--ink)}
+.ring .pct b{font-family:var(--sans);font-weight:600;letter-spacing:-.02em;color:var(--ink)}
 .ring .pct small{font-weight:600;letter-spacing:.22em;color:var(--muted)}
 .ring-txt{color:var(--muted)}
-.ring-txt b{color:var(--ink);font-family:var(--serif);font-weight:500}
+.ring-txt b{color:var(--ink);font-family:var(--sans);font-weight:600;font-variant-numeric:tabular-nums}
 .ringwrap.center .ring-txt{color:var(--ink);font-weight:500}
 .ringwrap.center.big .ring-txt{font-weight:500}
-.ringwrap.center.big .ring-txt b{font-family:var(--serif);font-size:24px;font-weight:500}
+.ringwrap.center.big .ring-txt b{font-family:var(--sans);font-size:22px;font-weight:600}
 
 /* barras por status: fio fino, cor do status sem brilho */
 .bar-row{margin:13px 0;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--muted)}
 .track{height:3px;background:rgba(244,237,225,.14);border-radius:0;box-shadow:none}
 .fill{border-radius:0;background:var(--c2);box-shadow:none}
-.bar-row .v{font-family:var(--serif);font-size:23px;font-weight:400;color:var(--ink)}
+.bar-row .v{font-family:var(--sans);font-size:21px;font-weight:600;color:var(--ink)}
 
 /* listas e linhas: só linha fina embaixo de cada item */
 .list,.top3,.rows{gap:0}
@@ -719,15 +723,15 @@ body main .rows .row:nth-child(even){
 .mini span{color:var(--coral);font-weight:600}
 .rank .who b{font-weight:600}
 .rank .who div{color:var(--muted)}
-.rank .prod{font-family:var(--serif);font-size:38px;font-weight:400;color:var(--ink)}
+.rank .prod{font-family:var(--sans);font-size:35px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
 .rank .prod small{font-weight:600;letter-spacing:.2em;color:var(--faint)}
-.medal{box-shadow:none;font-family:var(--serif);font-weight:500}
+.medal{box-shadow:none;font-family:var(--sans);font-weight:700}
 .medal.g{background:#d9a441}.medal.s{background:#c9c2b4}.medal.b{background:#c07a4a}
 .row .name{font-weight:600}
 .row .meta{color:var(--faint)}
 .row .meta b{color:var(--ink);font-weight:600}
-.row-tempos .tempo{font-family:var(--serif);font-size:32px;font-weight:400;color:var(--ink)}
-.row-prod .num{font-family:var(--serif);font-size:30px;font-weight:400}
+.row-tempos .tempo{font-family:var(--sans);font-size:29px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.row-prod .num{font-family:var(--sans);font-size:27px;font-weight:600}
 .row-prod .num small{font-weight:600;letter-spacing:.16em;color:var(--faint)}
 .rows .row.row-prod-total{background:transparent;border-bottom:1px solid rgba(224,122,82,.55)}
 .count{color:var(--faint)}
@@ -737,8 +741,8 @@ body main .rows .row:nth-child(even){
 .partbar i{border-radius:0;background:var(--coral);box-shadow:none}
 
 /* nomes e tempos em destaque */
-.big-name{font-family:var(--serif);font-size:32px;font-weight:450;letter-spacing:0;color:var(--ink)}
-.big-time{font-family:var(--serif);font-size:44px;font-weight:400;color:var(--coral)}
+.big-name{font-family:var(--sans);font-size:28px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.big-time{font-family:var(--sans);font-size:40px;font-weight:600;letter-spacing:-.02em;color:var(--coral)}
 .meta-line{color:var(--muted)}
 .meta-line b{color:var(--ink);font-weight:600}
 .empty{color:var(--faint);border:0;border-top:1px solid rgba(244,237,225,.09);border-radius:0;background:transparent;padding:20px 2px;text-align:left}
@@ -779,7 +783,7 @@ body main .rows .row:nth-child(even){
 .frio small{color:var(--faint);font-weight:500}
 
 /* tabela por conferente: cabeçalho espaçado, linhas finas */
-.conf-table th{font-family:Archivo,sans-serif;font-size:10px;font-weight:600;letter-spacing:.18em;color:var(--muted);border-bottom:1px solid var(--hair)}
+.conf-table th{font-family:Inter,sans-serif;font-size:10px;font-weight:600;letter-spacing:.18em;color:var(--muted);border-bottom:1px solid var(--hair)}
 .conf-table td{font-weight:500;color:var(--ink);border-bottom:1px solid rgba(244,237,225,.08)}
 .conf-table tbody tr:nth-child(even){background:transparent}
 .conf-table td.zero{color:var(--faint);font-weight:500}
@@ -847,7 +851,7 @@ body main .rows .row:nth-child(even){
    (contornos na escala 0.345: traço e brilho compensados) */
 .map-svg path.brasil{fill:rgba(125,190,240,.06);stroke:rgba(140,190,235,.38);
  stroke-width:.38;stroke-linejoin:round;filter:none}
-.map-svg text.brasil-rotulo{font-family:Archivo,sans-serif;font-size:15px;font-weight:700;
+.map-svg text.brasil-rotulo{font-family:Inter,sans-serif;font-size:15px;font-weight:700;
  letter-spacing:.42em;fill:rgba(160,205,240,.40);stroke:none}
 .map-svg path.estado{stroke:var(--rc);stroke-width:6.5;stroke-linejoin:round;
  filter:drop-shadow(0 0 20px var(--rc))}
@@ -874,18 +878,18 @@ body main .rows .row:nth-child(even){
    afastamentos verticais dos rótulos na mesma proporção e
    espaçamento entre letras menor para PERNAMBUCO caber */
 .map-svg line.reg-linha{stroke-width:1.6;stroke-dasharray:2 5;opacity:.45}
-.map-svg text.reg-nome{font-family:Archivo,sans-serif;font-size:13.28px;font-weight:700;
+.map-svg text.reg-nome{font-family:Inter,sans-serif;font-size:13.28px;font-weight:700;
  letter-spacing:.10em;text-anchor:start;fill:#e8f3fb;stroke-width:2}
-.map-svg text.reg-pct{font-family:var(--serif);font-size:29.64px;font-weight:400;
+.map-svg text.reg-pct{font-family:var(--sans);font-size:27px;font-weight:600;letter-spacing:-.01em;
  text-anchor:start;stroke-width:2.6;font-variant-numeric:tabular-nums}
-.map-svg text.reg-det{font-family:Archivo,sans-serif;font-size:11.72px;font-weight:600;
+.map-svg text.reg-det{font-family:Inter,sans-serif;font-size:11.72px;font-weight:600;
  text-anchor:start;fill:rgba(190,220,245,.88);stroke-width:2;font-variant-numeric:tabular-nums}
-.map-svg text.reg-outras{font-family:Archivo,sans-serif;font-size:11.72px;font-weight:700;
+.map-svg text.reg-outras{font-family:Inter,sans-serif;font-size:11.72px;font-weight:700;
  letter-spacing:.04em;text-anchor:start;fill:rgba(190,220,245,.88);stroke-width:2;
  font-variant-numeric:tabular-nums}
 
 /* tempo da operação: etapas alinhadas, cores da operação
-   suavizadas no fundo quente, valor serifado, sem giro nem brilho */
+   suavizadas no fundo quente, valor sem serifa, sem giro nem brilho */
 .side-funnel{background:transparent;border:0;border-radius:0;box-shadow:none;padding:14px 10px 10px}
 .side-funnel h2{font-family:var(--serif);font-size:clamp(19px,3dvh,27px);font-weight:450;letter-spacing:0;
  text-transform:none;color:var(--ink);margin:0;padding:0 0 clamp(4px,.7dvh,8px)}
@@ -899,7 +903,7 @@ body main .rows .row:nth-child(even){
 .fc-base{display:none}
 .fc-front{background:linear-gradient(rgba(22,16,12,.42),rgba(22,16,12,.55)),
  linear-gradient(168deg,var(--c1) 0%,var(--c2) 52%,var(--c3) 100%);color:var(--ink)}
-.fcube .fv{font-family:var(--serif);font-weight:450;letter-spacing:0;color:var(--ink);text-shadow:none}
+.fcube .fv{font-family:var(--sans);font-weight:600;letter-spacing:-.02em;color:var(--ink);text-shadow:none}
 .funit:last-child .fcube .fv{color:var(--yellow-soft)}
 .fcube .fl{font-weight:600;letter-spacing:.2em;opacity:.85}
 .fmeta .fs{font-weight:600;letter-spacing:.18em;color:var(--muted)}
@@ -912,11 +916,11 @@ body main .rows .row:nth-child(even){
 /* popups: cartão escuro quente, borda fina coral/verde */
 .time-alert{border:1px solid rgba(224,122,82,.6);border-radius:14px;background:#211712;box-shadow:0 18px 42px rgba(0,0,0,.5)}
 .time-alert::before{display:none}
-.time-alert-tag{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.22em;color:var(--coral-soft)}
+.time-alert-tag{font-family:Inter,sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.22em;color:var(--coral-soft)}
 .time-alert-kind{font-weight:600;letter-spacing:.12em;color:#f0a49e;border-color:rgba(224,101,95,.55);background:transparent}
 .time-alert-close{border:1px solid var(--hair);background:transparent;border-radius:99px;font-weight:500}
 .time-alert-close:hover{border-color:rgba(244,237,225,.5);color:var(--ink)}
-.time-alert .over{font-family:var(--serif);font-size:26px;font-weight:450;color:var(--coral-soft)}
+.time-alert .over{font-family:var(--sans);font-size:23px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--coral-soft)}
 .time-alert .elapsed{color:var(--muted)}
 .time-alert .elapsed b{color:var(--yellow-soft);font-weight:600}
 .time-alert.arrival{border-color:rgba(127,216,164,.55)}
