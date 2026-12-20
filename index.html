@@ -2836,7 +2836,7 @@ function renderExpedicao(){
   mainCol+='<div class="grid2"><section class="panel"><h2>Carregamentos <span>por status</span></h2>'
     +bars(barStatuses.map(function(s){return[s,c[s]||0]}))
     +'</section><section class="panel"><h2>% <span>Liberado</span></h2>'
-    +ring(pct,'liberados','<b>'+(c['LIBERADO']||0)+' de '+d.total_carregamentos+' carregamentos liberados</b>',true)
+    +ring(pct,'liberados','<b>'+(c['LIBERADO']||0)+' de '+d.total_carregamentos+' carregamentos liberados</b>',true,true)
     +'</section></div>';
   mainCol+='<section class="panel"><h2>Liberado <span>por região</span>'
     +(state.expEstado?'<span class="hint">somente '
