@@ -445,9 +445,6 @@ h2 .hint{float:right;font-family:Archivo,sans-serif;font-size:11.5px;letter-spac
 .map-svg path{stroke:#17100d;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 12px 16px rgba(0,0,0,.45))}
 .map-svg path.sem-prog{opacity:.5;filter:none}
 .map-svg text{fill:#fff;text-anchor:middle;paint-order:stroke;stroke:rgba(43,8,14,.9);stroke-linejoin:round}
-.map-svg .mn{font-family:Archivo,sans-serif;font-size:16px;font-weight:800;letter-spacing:.08em;stroke-width:3.5px}
-.map-svg .mp{font-family:"Barlow Condensed",sans-serif;font-size:40px;font-weight:700;stroke-width:5px}
-.map-svg .ms{font-family:Archivo,sans-serif;font-size:14.5px;font-weight:700;stroke-width:3.5px}
 .map-legend{display:grid;gap:10px}
 .map-item{display:flex;gap:12px;align-items:flex-start;background:rgba(0,0,0,.20);border:1px solid var(--hair);border-radius:12px;padding:12px 14px}
 .map-chip{flex:0 0 auto;width:22px;height:22px;border-radius:6px;margin-top:2px;border:1px solid rgba(0,0,0,.45)}
@@ -800,16 +797,19 @@ body main .rows .row:nth-child(even){
 .hour .hl{color:var(--faint);font-weight:600}
 
 /* mapa por região: azul-marinho escuro (referência do Tiago,
-   2026-12-20). Um mapa só: o Brasil completo, apagado, com os
-   3 estados (PE/PB/AL) inseridos no lugar certo dentro dele,
-   destacados e acesos na cor da regra — sem recorte ampliado e
-   sem linhas de zoom (correção do Tiago, 2026-12-20). Rotas em
-   arco tracejadas de Pernambuco para Paraíba e Alagoas, dentro
-   do mapa, com pontos amarelos e verdes se movendo e nós com
-   anel nos destinos; nome e % de cada estado no oceano, à
-   direita do Nordeste. A regra de cores segue: contorno, % e
-   legenda na cor (vermelho/laranja/verde), sem programação
-   translúcido */
+   2026-12-20). Só a metade leste do Brasil, recortada e
+   apagando/desvanecendo na borda esquerda (e embaixo, onde o
+   recorte sai do palco), com os 3 estados (PE/PB/AL) bem
+   maiores, acesos no Nordeste na cor da regra (correção do
+   Tiago, 2026-12-20). Rotas em arco tracejadas de Pernambuco
+   para Paraíba e Alagoas, com pontos amarelos e verdes se
+   movendo e nós com anel nos destinos. Sem a coluna de
+   legenda ao lado (removida a pedido do Tiago, 2026-12-20):
+   nome, % liberados e detalhe de cada estado ficam no próprio
+   mapa, à direita, ligados ao estado por linha fina. A regra
+   de cores segue: contorno e % na cor (vermelho/laranja/
+   verde), sem programação translúcido */
+.mapwrap{grid-template-columns:minmax(0,1fr)}
 .map-stage{position:relative;overflow:hidden;border-radius:16px;
  border:1px solid rgba(125,190,240,.22);
  background:
@@ -819,26 +819,34 @@ body main .rows .row:nth-child(even){
   linear-gradient(160deg,#0a1e33 0%,#06121f 55%,#040d18 100%);
  background-size:auto,46px 46px,46px 46px,auto;
  box-shadow:inset 0 1px 0 rgba(160,210,250,.12),0 18px 36px rgba(0,0,0,.35)}
-.map-cap{position:absolute;right:14px;bottom:10px;font-size:10px;font-weight:700;
+/* desvanecimento do recorte: véu escuro sobre a borda esquerda
+   e sobre a parte de baixo do Brasil, por cima do mapa e da
+   grade, sem tocar nos estados nem nos rótulos à direita */
+.map-stage::before{content:"";position:absolute;left:0;top:0;bottom:0;width:38%;z-index:2;
+ background:linear-gradient(90deg,#06121f 0%,rgba(6,18,31,.74) 42%,rgba(6,18,31,0) 100%);
+ pointer-events:none}
+.map-stage::after{content:"";position:absolute;left:0;bottom:0;width:64%;height:26%;z-index:2;
+ background:linear-gradient(0deg,rgba(4,13,24,.90),rgba(4,13,24,0));
+ pointer-events:none}
+.map-cap{position:absolute;left:14px;bottom:10px;z-index:3;font-size:10px;font-weight:700;
  letter-spacing:.22em;text-transform:uppercase;color:rgba(160,205,240,.78);pointer-events:none}
 .map-cap i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
 .map-cap .cy{background:#ffc400;box-shadow:0 0 7px rgba(255,196,0,.9)}
 .map-cap .cg{background:#39e58c;box-shadow:0 0 7px rgba(57,229,140,.9);margin-right:10px}
-/* Brasil completo apagado (desenhado em escala 2.55: traço fino
-   no palco) e os 3 estados acesos dentro dele (contornos na
-   escala 0.12: traço e brilho compensados para o palco) */
+/* metade leste do Brasil apagada (desenhada em escala 4.45,
+   recortada à esquerda com máscara de desvanecimento: traço
+   fino no palco) e os 3 estados acesos e maiores dentro dela
+   (contornos na escala 0.345: traço e brilho compensados) */
 .map-svg path.brasil{fill:rgba(125,190,240,.06);stroke:rgba(140,190,235,.38);
- stroke-width:.55;stroke-linejoin:round;filter:none}
-.map-svg text.brasil-rotulo{font-family:Archivo,sans-serif;font-size:14px;font-weight:700;
- letter-spacing:.42em;fill:rgba(160,205,240,.42);stroke:none}
-.map-svg path.estado{stroke:var(--rc);stroke-width:12;stroke-linejoin:round;
- filter:drop-shadow(0 0 38px var(--rc))}
-.map-svg text.rot{text-anchor:start}
-.map-svg circle.rotulo-ponto{filter:drop-shadow(0 0 6px currentColor)}
+ stroke-width:.38;stroke-linejoin:round;filter:none}
+.map-svg text.brasil-rotulo{font-family:Archivo,sans-serif;font-size:15px;font-weight:700;
+ letter-spacing:.42em;fill:rgba(160,205,240,.40);stroke:none}
+.map-svg path.estado{stroke:var(--rc);stroke-width:6.5;stroke-linejoin:round;
+ filter:drop-shadow(0 0 20px var(--rc))}
 .map-svg path.estado.sem-prog{opacity:.55;filter:none}
-.map-svg path.rota{fill:none;stroke:rgba(200,228,250,.68);stroke-width:1.7;
+.map-svg path.rota{fill:none;stroke:rgba(200,228,250,.68);stroke-width:2;
  stroke-dasharray:5 6;stroke-linecap:round;filter:none}
-.map-svg path.rota.paralela{stroke:rgba(150,200,235,.32);stroke-width:1.2;stroke-dasharray:3 7}
+.map-svg path.rota.paralela{stroke:rgba(150,200,235,.32);stroke-width:1.4;stroke-dasharray:3 7}
 .map-svg path.rota.inativa{stroke:rgba(140,165,185,.18)}
 .map-svg circle.no-anel{fill:rgba(6,18,31,.74);stroke:var(--rc);stroke-width:2.4}
 .map-svg circle.no-pulso{fill:none;stroke:var(--rc);stroke-width:1.5}
@@ -846,13 +854,19 @@ body main .rows .row:nth-child(even){
 .map-svg circle.ponto.amarelo{fill:#ffc400;filter:drop-shadow(0 0 7px rgba(255,196,0,.95))}
 .map-svg circle.ponto.verde{fill:#39e58c;filter:drop-shadow(0 0 7px rgba(57,229,140,.95))}
 .map-svg text{fill:#e8f3fb;stroke:rgba(4,13,24,.88)}
-.map-svg .mn{font-size:16.5px;font-weight:700;letter-spacing:.18em}
-.map-svg .mp{font-family:var(--serif);font-size:46px;font-weight:500}
-.map-svg .ms{font-size:15px;font-weight:600;fill:#93b7d8}
-.map-chip{border:0;border-radius:3px}
-.map-item .rn{font-weight:600;letter-spacing:.16em}
-.map-item .rd{color:var(--muted)}
-.map-item .rp{font-family:var(--serif);font-size:30px;font-weight:400}
+/* rótulos dos estados dentro do mapa, à direita: nome espaçado,
+   % liberados grande na cor da regra e detalhe embaixo, ligados
+   ao nó do estado por linha pontilhada fina */
+.map-svg line.reg-linha{stroke-width:1.2;stroke-dasharray:2 5;opacity:.45}
+.map-svg text.reg-nome{font-family:Archivo,sans-serif;font-size:16px;font-weight:700;
+ letter-spacing:.18em;text-anchor:start;fill:#e8f3fb;stroke-width:3}
+.map-svg text.reg-pct{font-family:var(--serif);font-size:50px;font-weight:400;
+ text-anchor:start;stroke-width:4;font-variant-numeric:tabular-nums}
+.map-svg text.reg-det{font-family:Archivo,sans-serif;font-size:13.5px;font-weight:600;
+ text-anchor:start;fill:rgba(190,220,245,.82);stroke-width:3;font-variant-numeric:tabular-nums}
+.map-svg text.reg-outras{font-family:Archivo,sans-serif;font-size:13px;font-weight:700;
+ letter-spacing:.14em;text-anchor:start;fill:rgba(190,220,245,.82);stroke-width:3;
+ font-variant-numeric:tabular-nums}
 
 /* tempo da operação: etapas alinhadas, cores da operação
    suavizadas no fundo quente, valor serifado, sem giro nem brilho */
@@ -1969,18 +1983,21 @@ function regiaoDe(loja){
   if(!isNaN(n)&&(n<=54||n===71))return 'PERNAMBUCO';
   return 'OUTRAS';
 }
-/* contorno simplificado do Brasil (lon/lat projetados): é o mapa
-   único, completo e apagado, com PE/PB/AL acesos dentro dele */
+/* contorno simplificado do Brasil (lon/lat projetados): no mapa
+   entra só a metade leste, apagada e desvanecendo na borda
+   esquerda, com PE/PB/AL maiores e acesos dentro dela */
 var MAP_BRASIL='M107.8,124.3L111.8,135.0L115.9,145.7L120.4,149.6L122.6,152.6L131.6,154.5L141.4,157.9L152.6,159.9L158.9,160.4L167.4,163.8L173.2,168.1L182.2,174.0L183.3,177.4L184.0,180.5L183.7,184.9L182.6,188.6L179.9,192.8L173.9,198.8L172.3,203.2L167.4,208.9L165.2,217.8L164.9,225.6L163.8,230.9L161.6,238.2L159.3,244.5L156.2,251.8L151.7,257.7L146.3,257.2L138.3,260.1L132.5,262.4L125.3,267.4L122.1,273.3L122.6,280.1L121.3,284.5L117.2,288.4L113.2,296.1L106.5,302.5L100.8,310.0L100.7,304.2L97.1,299.1L91.1,296.1L84.1,290.6L89.0,285.2L90.3,278.6L95.3,270.1L96.8,262.9L91.7,259.2L90.2,255.5L86.8,251.4L80.5,245.0L81.6,238.2L80.5,230.9L81.5,224.0L73.3,218.8L68.8,211.5L58.5,203.2L47.1,198.2L40.6,195.4L28.2,199.0L24.0,192.5L14.3,182.9L8.4,182.3L15.1,175.0L26.5,166.3L31.7,155.5L39.3,146.4L40.2,139.9L49.6,134.6L65.9,124.2L67.7,120.1L71.5,123.4L71.8,129.4L79.1,126.8L86.8,128.2L96.6,134.1L103.3,129.2Z';
-/* mapa azul-marinho escuro, um só: Brasil completo apagado e os
-   3 estados inseridos no lugar certo dentro dele, destacados e
-   acesos, sem recorte e sem linhas de zoom (correção do Tiago,
+/* mapa azul-marinho escuro, um só: só a metade leste do Brasil,
+   recortada e apagando/desvanecendo na borda esquerda, com os
+   3 estados bem maiores, acesos no Nordeste (correção do Tiago,
    2026-12-20). Os contornos PE/PB/AL são levados para dentro do
    Brasil pela mesma projeção lon/lat dos dois desenhos. Rotas em
-   arco tracejadas de Pernambuco para Paraíba e Alagoas dentro do
-   mapa, pontos amarelos e verdes se movendo e nós com anel nos
-   destinos. A regra de cores segue no contorno, no % e na
-   legenda: 0–49% vermelho, 50–99% laranja, 100% verde, sem
+   arco tracejadas de Pernambuco para Paraíba e Alagoas, pontos
+   amarelos e verdes se movendo e nós com anel nos destinos.
+   Sem a coluna de legenda ao lado (removida a pedido do Tiago,
+   2026-12-20): nome, % liberados e detalhe de cada estado ficam
+   no próprio mapa, à direita. A regra de cores segue no contorno
+   e no %: 0–49% vermelho, 50–99% laranja, 100% verde, sem
    programação translúcido e rota apagada, sem pontos */
 function mapaRegioes(porRegiao){
   var regs={};(porRegiao||[]).forEach(function(r){regs[r.regiao]=r});
@@ -1997,13 +2014,11 @@ function mapaRegioes(porRegiao){
     return 'rgba(239,95,95,.42)';
   }
   var reduz=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  /* nó (anel) de cada estado, dentro do estado no mapa do Brasil,
-     e rótulo (nome + %) no oceano, à direita do Nordeste */
-  var NOS={'PERNAMBUCO':[459,181],'PARAÍBA':[461,161],'ALAGOAS':[454,205]};
-  var ROTULOS={'PARAÍBA':140,'PERNAMBUCO':202,'ALAGOAS':264};
+  /* nó (anel) de cada estado, dentro do estado maior no mapa */
+  var NOS={'PERNAMBUCO':[545,307],'PARAÍBA':[548,262],'ALAGOAS':[538,352]};
   var ROTAS=[
-    {dest:'PARAÍBA',id:'rota-pb',ctrl:[510,171],ctrl2:[528,168],dur:3.2},
-    {dest:'ALAGOAS',id:'rota-al',ctrl:[508,196],ctrl2:[526,199],dur:3.6}
+    {dest:'PARAÍBA',id:'rota-pb',ctrl:[630,278],ctrl2:[648,272],dur:3.2},
+    {dest:'ALAGOAS',id:'rota-al',ctrl:[628,338],ctrl2:[646,344],dur:3.6}
   ];
   function ativa(nome){var r=regs[nome];return !!(r&&r.carregamentos)}
   function arco(de,ctrl,para){
@@ -2020,8 +2035,8 @@ function mapaRegioes(porRegiao){
   function pontos(rota,ctrl,id,principal){
     if(!ativa(rota.dest))return '';
     var de=NOS['PERNAMBUCO'],para=NOS[rota.dest];
-    var defs=principal?[['amarelo',4.4],['verde',3.6],['amarelo',3.6],['verde',4.4]]
-                      :[['verde',2.9],['amarelo',2.9]];
+    var defs=principal?[['amarelo',5.2],['verde',4.3],['amarelo',4.3],['verde',5.2]]
+                      :[['verde',3.4],['amarelo',3.4]];
     var dur=principal?rota.dur:rota.dur*1.3;
     return defs.map(function(p,i){
       if(reduz){
@@ -2039,15 +2054,15 @@ function mapaRegioes(porRegiao){
   }
   function no(nome,origem){
     var r=regs[nome],sem=!r||!r.carregamentos,c=cor(r),p=NOS[nome];
-    var raio=origem?8.5:7.5;
+    var raio=origem?10:9;
     return (!sem&&!reduz
       ?'<circle class="no-pulso" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio+'" style="--rc:'+c+'">'
-       +'<animate attributeName="r" values="'+raio+';'+(raio+9)+'" dur="2.4s" repeatCount="indefinite"/>'
+       +'<animate attributeName="r" values="'+raio+';'+(raio+11)+'" dur="2.4s" repeatCount="indefinite"/>'
        +'<animate attributeName="opacity" values="0.55;0" dur="2.4s" repeatCount="indefinite"/></circle>'
       :'')
      +'<circle class="no-anel" cx="'+p[0]+'" cy="'+p[1]+'" r="'+raio
      +'" style="--rc:'+c+(sem?';opacity:.55':'')+'"/>'
-     +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(origem?3.6:3.1)
+     +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(origem?4.2:3.7)
      +'" style="fill:'+c+(sem?';opacity:.55':'')+'"/>';
   }
   var estados=['ALAGOAS','PERNAMBUCO','PARAÍBA'].map(function(nome){
@@ -2065,47 +2080,56 @@ function mapaRegioes(porRegiao){
      +pontos(rota,rota.ctrl,rota.id,true);
   }).join('');
   var nos=no('PERNAMBUCO',true)+no('PARAÍBA')+no('ALAGOAS');
-  /* nome + % de cada estado no oceano, à direita do Nordeste,
-     com ponto na cor do estado (sem linha ligando: não é zoom) */
+  /* rótulos à direita do mapa (sem coluna de legenda): nome,
+     % liberados na cor da regra e detalhe, ligados ao nó do
+     estado por linha pontilhada. Sem programação: "—" e o
+     texto, no mesmo lugar */
+  var ROTULO_Y={'PARAÍBA':225,'PERNAMBUCO':315,'ALAGOAS':405};
   var rotulos=['PARAÍBA','PERNAMBUCO','ALAGOAS'].map(function(nome){
-    var r=regs[nome],sem=!r||!r.carregamentos,y=ROTULOS[nome];
-    return '<circle class="rotulo-ponto" cx="514" cy="'+(y-6)+'" r="5" '
-     +'style="fill:'+cor(r)+';color:'+cor(r)+(sem?';opacity:.55':'')+'"/>'
-     +'<text class="mn rot" x="532" y="'+y+'">'+nome+'</text>'
-     +(sem?'<text class="ms rot" x="532" y="'+(y+30)+'">sem programação</text>'
-          :'<text class="mp rot" x="532" y="'+(y+42)+'" style="fill:'+cor(r)+'">'+r.pct+'%</text>');
+    var r=regs[nome],sem=!r||!r.carregamentos,y=ROTULO_Y[nome],p=NOS[nome];
+    return '<line class="reg-linha" x1="'+p[0]+'" y1="'+p[1]+'" x2="662" y2="'+(y-6)
+     +'" style="stroke:'+cor(r)+'"/>'
+     +'<circle cx="662" cy="'+(y-6)+'" r="4" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'"/>'
+     +'<text class="reg-nome" x="678" y="'+(y-14)+'">'+nome+'</text>'
+     +'<text class="reg-pct" x="678" y="'+(y+30)+'" style="fill:'+cor(r)+(sem?';opacity:.55':'')+'">'
+     +(sem?'—':r.pct+'%')+'</text>'
+     +'<text class="reg-det" x="678" y="'+(y+54)+'">'
+     +(sem?'sem programação':r.liberados+' de '+r.carregamentos+' · '+r.lojas+' lojas')
+     +'</text>';
   }).join('');
-  /* um mapa só: Brasil completo apagado ocupando o palco e os
-     3 estados acesos inseridos no lugar certo dentro dele.
-     Brasil: translate(1.6,-294) scale(2.55). Estados: mesma
-     projeção lon/lat levada ao palco — translate(393,150.2)
-     scale(0.1191,0.1288) poria a costa de PE/PB/AL sobre a
-     costa do Brasil; ampliados 1,45× ancorados nessa costa
-     (translate(359.3,136.8) scale(0.1727,0.1868)) para o
-     destaque pedido, no mesmo lugar, sem recorte e sem
-     linhas de zoom */
-  var paths='<g transform="translate(1.6 -294) scale(2.55)">'
-   +'<path class="brasil" d="'+MAP_BRASIL+'"/></g>'
-   +'<text class="brasil-rotulo" x="225" y="285">BRASIL</text>'
-   +'<g transform="translate(359.3 136.8) scale(0.1727 0.1868)">'+estados+'</g>'
+  var outras=regs['OUTRAS'];
+  if(outras&&outras.lojas>0){
+    var semO=!outras.carregamentos;
+    rotulos+='<text class="reg-outras" x="678" y="498">OUTRAS · '
+     +'<tspan style="fill:'+cor(outras)+'">'
+     +(semO?'— sem programação':outras.pct+'% · '+outras.liberados+' de '+outras.carregamentos)
+     +'</tspan></text>';
+  }
+  /* um mapa só, recortado na metade leste: o Brasil ampliado
+     (translate(-235,-525) scale(4.45)) sai do palco à esquerda
+     e embaixo, com máscara que apaga/desvanece a borda
+     esquerda; os 3 estados, na mesma projeção lon/lat levada
+     ao palco e ampliados ~1,66× ancorados na costa
+     (translate(358,215) scale(0.345,0.374), o dobro do tamanho
+     anterior), acesos no Nordeste, com os rótulos à direita */
+  var paths='<defs><linearGradient id="brasil-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="360" y2="0">'
+   +'<stop offset="0" stop-color="#fff" stop-opacity="0"/>'
+   +'<stop offset="0.55" stop-color="#fff" stop-opacity="0.45"/>'
+   +'<stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>'
+   +'<mask id="brasil-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="860" height="540">'
+   +'<rect x="0" y="0" width="860" height="540" fill="url(#brasil-fade)"/></mask></defs>'
+   +'<g mask="url(#brasil-mask)"><g transform="translate(-235 -525) scale(4.45)">'
+   +'<path class="brasil" d="'+MAP_BRASIL+'"/></g></g>'
+   +'<text class="brasil-rotulo" x="300" y="430">BRASIL</text>'
+   +'<g transform="translate(358 215) scale(0.345 0.374)">'+estados+'</g>'
    +rotas+nos+rotulos;
   var algumaAtiva=ativa('PARAÍBA')||ativa('ALAGOAS');
-  var legend=['PERNAMBUCO','PARAÍBA','ALAGOAS','OUTRAS']
-    .filter(function(nome){return regs[nome]&&(nome!=='OUTRAS'||regs[nome].lojas>0)})
-    .map(function(nome){
-      var r=regs[nome],sem=!r.carregamentos;
-      return '<div class="map-item"><span class="map-chip" style="background:'+cor(r)+(sem?';opacity:.5':'')+'"></span>'
-       +'<div><div class="rn">'+nome+'</div><div class="rd">'
-       +(sem?'sem programação':r.liberados+' de '+r.carregamentos+' carregamentos<br>'+r.lojas+' lojas')
-       +'</div></div><div class="rp" style="color:'+cor(r)+'">'+(sem?'—':r.pct+'%')+'</div></div>';
-    }).join('');
   return '<div class="mapwrap"><div class="map-stage">'
-   +'<svg class="map-svg" viewBox="0 0 700 500" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" '
-   +'aria-label="Mapa do Brasil completo e apagado, com Pernambuco, Paraíba e Alagoas destacados no Nordeste, o percentual de carregamentos liberados por região e rotas de Pernambuco para Paraíba e Alagoas">'
+   +'<svg class="map-svg" viewBox="0 0 860 540" role="img" xmlns:xlink="http://www.w3.org/1999/xlink" '
+   +'aria-label="Mapa da metade leste do Brasil, apagado e desvanecendo na borda esquerda, com Pernambuco, Paraíba e Alagoas maiores e destacados no Nordeste, o percentual de carregamentos liberados por região e rotas de Pernambuco para Paraíba e Alagoas">'
    +paths+'</svg>'
    +'<div class="map-cap">'+(algumaAtiva?'<i class="cy"></i><i class="cg"></i>':'')
-   +'Rotas a partir de Pernambuco</div></div>'
-   +'<div class="map-legend">'+legend+'</div></div>';
+   +'Rotas a partir de Pernambuco</div></div></div>';
 }
 /* carregamento = placa: conjugado (2+ lojas na mesma placa) fica num bloco
    só em todas as listas da Expedição — "Loja 01 / Loja 02 / Loja 03 - Placa XXX",
