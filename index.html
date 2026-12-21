@@ -2709,6 +2709,7 @@ function funnelBlock(sub,steps,titleHtml){
 }
 /* tempos da tela ativa, para o funil da lateral */
 function funnelSteps(id){
+  if(id==='separacao')return null;
   if(id==='chamados'){
     var dd=chamadosDataset();if(!dd)return null;
     var c=dd.calc;
