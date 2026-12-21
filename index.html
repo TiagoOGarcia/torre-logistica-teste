@@ -1684,7 +1684,7 @@ function resumo(nome){
   if(n.indexOf('G F DO SANTOS')>-1||n.indexOf('GF DO SANTOS')>-1)return 'GF DOS SANTOS';
   return String(nome||'').replace(/^\d+\s*-\s*/,'').trim().toUpperCase();
 }
-var COLD=['KUARA','AGRIVALE','CITRUS NARDELLI','TRIELO','SCHIO','TREBESCHI','MAKOTO','PETERFRUT','SILVESTRIN','CRIS IMPORT','INTERNACIONAL','INTERNATIONAL','FAMOSA'];
+var COLD=['KUARA','AGRIVALE','CITRUS NARDELLI','TRIELO','SCHIO','TREBESCHI','MAKOTO','PETERFRUT','SILVESTRIN','CRIS IMPORT','INTERNACIONAL','INTERNATIONAL','FAMOSA','FORMOSA'];
 var COLD_DISP={'INTERNATIONAL':'INTERNACIONAL'};
 function coldMatch(forn){var n=norm(forn);
   if(n.indexOf('FONSECA')>-1&&(n.indexOf('AFV')>-1||n.indexOf('A F V')>-1))return 'AFV';
