@@ -1319,6 +1319,26 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  nav{display:none}
  body.menu-open nav{display:grid;order:2}
 }
+
+/* menu aberto em LISTA vertical (Tiago, 2026-12-21): um item
+   embaixo do outro, nome inteiro, subtemas indentados */
+@media(max-width:860px){
+ body.menu-open nav{grid-template-columns:1fr;gap:2px;padding:6px 14px 14px;position:static}
+ body.menu-open .nav-group{gap:2px;padding:8px 0;border-bottom:1px solid var(--hair)}
+ body.menu-open .nav-group:last-child{border-bottom:0}
+ body.menu-open nav .nav-group>button:first-child{padding:10px 8px;text-align:left;border-radius:10px}
+ body.menu-open nav .nav-group>button:first-child.active{box-shadow:none;background:rgba(224,122,82,.14)}
+ body.menu-open nav .nav-group>button:first-child.parent{box-shadow:none}
+ body.menu-open .nav-main{flex-direction:row;justify-content:flex-start;gap:12px;text-align:left;font-size:16px}
+ body.menu-open .nav-group-chamados .nav-main{flex-direction:row;justify-content:flex-start;text-align:left}
+ body.menu-open .lbl-full{display:inline}
+ body.menu-open .lbl-short{display:none}
+ body.menu-open nav button small{display:block}
+ body.menu-open nav button.sub{margin:4px 0 0 46px;min-height:40px;padding:8px 14px;
+  font-size:13px;text-align:left;border-radius:10px;width:calc(100% - 46px)}
+ body.menu-open .nav-estados{margin:4px 0 0 46px}
+ body.menu-open nav button.sub.estado{margin:0;width:auto;text-align:center}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
