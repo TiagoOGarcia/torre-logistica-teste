@@ -3922,8 +3922,7 @@ function renderQualidade(){
   var todos=cars.filter(function(x){return parseHM(x.termo_qualidade)!=null})
     .map(function(x){var ini=parseHM(x.termo_qualidade),te=parseHM(x.termo);
       var fim=(x.status==='FINALIZADA'||x.status==='DEVOLVIDO')&&te!=null?te:nowM;
-      return{car:x,mins:fim-ini}})
-    .filter(function(a){return a.mins>=0}).sort(function(a,b){return b.mins-a.mins});
+      return{car:x,mins:Math.max(0,fim-ini)}}).sort(function(a,b){return b.mins-a.mins});
   var media=todos.length?avg(todos.map(function(a){return a.mins})):null;
   html+=kpis([['Em Avaliação Agora',aval.length,'purple','AG qualidade'],
     ['Avaliados no Dia',todos.length,'white','com horário na coluna N'],
