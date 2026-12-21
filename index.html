@@ -1503,6 +1503,14 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
 .truck-ico{display:inline-flex;vertical-align:-2px;margin-right:2px}
 .truck-ico.laranja{color:#ff8c1a}
 .truck-ico.verde{color:#37d67a}
+
+/* Tabela de Carros: submenu so no telefone; no telefone a
+   tabela sai do centro (Tiago, 2026-12-21) */
+.sub-carros{display:none!important}
+@media(max-width:860px){
+ .sub-carros{display:block!important}
+ main .tabela-centro{display:none}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -2852,7 +2860,7 @@ function renderRecebimento(id){
 
   var statuses=c.order.filter(function(s){return counts[s]>0});
   var rows=filtered(cars,['fornecedor','placa','conferente','status','destino'],'status');
-  html+='<section class="panel"><h2>Tabela completa <span>'+cars.length+' carros</span></h2>'
+  html+='<section class="panel tabela-centro"><h2>Tabela completa <span>'+cars.length+' carros</span></h2>'
    +tools(statuses,'Buscar fornecedor, placa ou conferente…')
    +'<p class="count">Mostrando '+rows.length+' de '+cars.length+' carros · '+leituraTxt(d)+'</p>'
    +(rows.length?'<div class="rows">'+rows.map(function(x){
@@ -3779,6 +3787,30 @@ function renderQualidade(){
     +'</div></section>'+footerTxt(dd);
   app.innerHTML=html;bindTools();
 }
+
+/* Tabela de Carros no menu, so no telefone (Tiago, 2026-12-21):
+   no celular a tabela sai do centro e abre pelo submenu;
+   no PC continua no centro como estava */
+function renderCarros(id){
+  if(liveGate(id,'Tabela de Carros'))return;
+  var d=dataset(id),cars=d.cars;
+  var html=topbar(id,'<b>'+esc(SHEETS[id].label)+'</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),'Tabela de Carros');
+  html+='<button class="backlink" data-geral="1">← Tela geral</button>';
+  var statuses=[];cars.forEach(function(x){if(statuses.indexOf(x.status)<0)statuses.push(x.status)});
+  var rows=filtered(cars,['fornecedor','placa','conferente','status','destino'],'status');
+  html+='<section class="panel"><h2>Tabela completa <span>'+cars.length+' carros</span></h2>'
+   +tools(statuses,'Buscar fornecedor, placa ou conferente…')
+   +'<p class="count">Mostrando '+rows.length+' de '+cars.length+' carros · '+leituraTxt(d)+'</p>'
+   +(rows.length?'<div class="rows">'+rows.map(function(x){
+      return '<div class="row"><div><div class="name">'+esc(x.fornecedor)+'</div><div class="meta">'
+       +esc(x.placa||'Sem placa')+(x.doca?' · Doca '+esc(x.doca):'')+(x.destino?' · '+esc(x.destino):'')+'</div></div>'
+       +'<div class="meta">Chegada<br><b>'+esc(x.chegada||'—')+'</b></div>'
+       +'<div class="meta">Conferente<br><b>'+esc(x.conferente||'—')+'</b></div>'
+       +'<div><span class="pill '+pillClass(x.status)+'">'+esc(x.status)+'</span></div></div>'}).join('')+'</div>'
+     :'<div class="empty">Nenhum carro encontrado com esse filtro.</div>')
+   +'</section>'+footerTxt(d);
+  app.innerHTML=html;bindTools();
+}
 function renderProdutividade(id){
   var isExp=(id==='expedicao'),title='Produtividade dos Conferentes';
   if(liveGate(id,title))return;
@@ -4035,7 +4067,7 @@ function renderChamados(){
 
   var statuses=statusOrdem.filter(function(st){return (c.porStatus[st]||0)>0});
   var rows=filtered(c.list,['num','loja','tipo','colaborador','statusNorm'],'statusNorm');
-  html+='<section class="panel"><h2>Tabela completa <span>'+c.total+' chamados</span></h2>'
+  html+='<section class="panel tabela-centro"><h2>Tabela completa <span>'+c.total+' chamados</span></h2>'
    +tools(statuses,'Buscar nº, loja, tipo ou colaborador…')
    +'<p class="count">Mostrando '+rows.length+' de '+c.total+' chamados de '
    +esc(c.periodo)+' · leitura de '+todaySP()+' às '+clockSP(dd.at)+'</p>'
@@ -4111,7 +4143,8 @@ function renderNav(){
     var subs=(id==='chamados')?''
       :sub('tempos',temposFull,temposShort)
        +sub('produtividade','Produtividade','Produtividade')
-       +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'');
+       +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'')
+       +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):'');
     return '<div class="nav-group'+(open?' open':'')
      +(id==='chamados'?' nav-group-chamados':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
@@ -4278,6 +4311,7 @@ function render(){
   if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
+  else if(state.view==='carros')renderCarros(state.screen);
   else if(state.view==='produtividade')renderProdutividade(state.screen);
   else if(state.screen==='expedicao')renderExpedicao();
   else renderRecebimento(state.screen);
