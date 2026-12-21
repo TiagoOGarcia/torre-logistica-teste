@@ -1583,7 +1583,7 @@ var EXP_UF={'PERNAMBUCO':'PE','PARAÍBA':'PB','ALAGOAS':'AL'};
 function expEstadoNome(estado){
   return estado==='PARAÍBA'?'Paraíba':estado==='ALAGOAS'?'Alagoas':'Pernambuco';
 }
-var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null};
+var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null,menuAberto:null};
 var live={flv:null,pereciveis:null,expedicao:null,chamados:null}; // {cars, at:Date, dateStr}
 var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:''};
 var loading={flv:false,pereciveis:false,expedicao:false,chamados:false};
@@ -4190,10 +4190,16 @@ function renderNav(){
      +(id==='chamados'?' nav-group-chamados':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
      +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span><span class="lbl-full">'+esc(s.label)+'</span><span class="lbl-short">'+esc({flv:'FLV',pereciveis:'Perecíveis',expedicao:'Expedição',chamados:'Chamados'}[id])+'</span><small>'+small+'</small></span></span></button>'
-     +estados
-     +subs
+     +(state.menuAberto===id?estados+subs:'')
      +'</div>'}).join('');
   nav.querySelectorAll('[data-screen]').forEach(function(b){b.addEventListener('click',function(){
+    /* Submenus so aparecem ao clicar no setor (Tiago, 2026-12-21):
+       primeiro clique abre os submenus e fica no menu */
+    if((b.dataset.view||'geral')==='geral'&&state.menuAberto!==b.dataset.screen
+       &&b.dataset.screen!=='chamados'){
+      state.menuAberto=b.dataset.screen;renderNav();return;
+    }
+    state.menuAberto=b.dataset.screen;
     state.screen=b.dataset.screen;state.view=b.dataset.view||'geral';state.q='';state.filter='TODOS';
     document.body.classList.remove('menu-open'); /* mudou de tela: menu fecha */
     if(menuToggle){menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Abrir menu')}
