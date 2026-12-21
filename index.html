@@ -1927,7 +1927,9 @@ function mapExpedicao(rows,targetKey){
      que o último virou LIBERADO e congela ali, mesmo que HR FINAL
      seja lançada depois. */
   var finalizada=allLib;
-  var start=Date.UTC(my,mm2-1,md,14,0);
+  var inisDay=day.map(function(x){return x.hr_inicial}).filter(function(v){return v!=null});
+  var startMin=inisDay.length?Math.min.apply(null,inisDay):null;
+  var start=startMin==null?null:Date.UTC(my,mm2-1,md,0,0)+startMin*60000;
   var nowPseudo=Date.UTC(anoAtual,+nowP.month-1,+nowP.day,+nowP.hour,+nowP.minute);
   var end=nowPseudo;
   if(finalizada||targetKey){
@@ -1941,9 +1943,9 @@ function mapExpedicao(rows,targetKey){
       var ultimaFinal=Math.max.apply(null,finsDay.map(function(v){
         return v<840?v+1440:v}));
       end=Date.UTC(my,mm2-1,md,0,0)+ultimaFinal*60000;
-    }else end=start; /* sem hora final: total fica "—" abaixo */
+    }else end=start||nowPseudo;
   }
-  var totalMin=day.length&&end>start?Math.round((end-start)/60000):null;
+  var totalMin=day.length&&start!=null&&end>=start?Math.round((end-start)/60000):null;
   return {
     data:dateStr,dia_anterior:monitored<todayKey,
     total_lojas:day.length,total_carregamentos:Object.keys(byPlate).length,
@@ -1960,9 +1962,9 @@ function mapExpedicao(rows,targetKey){
       bdv_feitos:0,bdv_em_andamento:countsCarr['BDV']||0,
       total_min:totalMin,
       total_desc:!day.length?'sem programação':(totalMin==null
-        ?((targetKey||finalizada)?'sem hora final lançada':'começa às 14:00')
-        :(targetKey?'14:00 → última hora final':(finalizada?'14:00 → último liberado'
-          :'14:00 → agora')))},
+        ?((targetKey||finalizada)?'sem hora final lançada':'aguardando primeira atualização')
+        :(targetKey?'início → última hora final':(finalizada?'início → último liberado'
+          :'primeira atualização → agora')))},
     cars:day.map(function(x){return {data:x.data,loja:x.loja,placa:x.placa,
       conferente:x.conferente,status_raw:disp(x.status_norm),
       hr_inicial:x.hr_inicial==null?'':fmtClock(x.hr_inicial),
@@ -2314,7 +2316,7 @@ function congelarTempoTotalExpedicao(exp,agora){
       var min=Math.round((end-start)/60000);
       if(min>0){
         totalExpSessao.congeladoMin=min;
-        totalExpSessao.congeladoDesc='14:00 → '+p.hour+':'+p.minute+' · último liberado';
+        totalExpSessao.congeladoDesc='início → '+p.hour+':'+p.minute+' · último liberado';
       }
     }
     totalExpSessao.jaLiberado=true;
@@ -2355,7 +2357,7 @@ function congelarTempoTotalEstados(exp,agora){
         var end=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
         var min=Math.round((end-start)/60000);
         if(min>0)totalEstadoSessao.congelado[estado]={min:min,
-          desc:'14:00 → '+p.hour+':'+p.minute+' · último liberado'};
+          desc:'início → '+p.hour+':'+p.minute+' · último liberado'};
       }
       totalEstadoSessao.jaLiberado[estado]=true;
     }else{delete totalEstadoSessao.congelado[estado];
