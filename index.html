@@ -2400,8 +2400,15 @@ function fetchSeparacao(){
       var d0=parseDateStr(cell(cand[0],0)),loja=cell(cand[0],lojaCol);
       var q=cand.filter(function(r){return parseDateStr(cell(r,0))===d0&&cell(r,lojaCol)===loja}).length;
       return {data:d0,loja:loja,qtd:q};}
-    var antigaPendente=maisAntiga(res[1],12,['AGUARDANDO SEPARACAO'],2)||maisAntiga(res[0],8,['PENDENTE'],3);
-    var antigaMontada=maisAntiga(res[1],12,['SEPARACAO FINALIZADA'],2)||maisAntiga(res[0],8,['MONTADO'],3);
+    function antigaGeral(crossVals,estVals){
+      var cand=[];
+      res[0].slice(1).forEach(function(r){if(crossVals.indexOf(norm(cell(r,8)))>=0&&parseDateStr(cell(r,0)))cand.push({data:parseDateStr(cell(r,0)),item:cell(r,3),etiqueta:cell(r,7),origem:'Cross'})});
+      res[1].slice(1).forEach(function(r){if(estVals.indexOf(norm(cell(r,12)))>=0&&parseDateStr(cell(r,0)))cand.push({data:parseDateStr(cell(r,0)),item:cell(r,9),etiqueta:cell(r,5),origem:'Estocado'})});
+      if(!cand.length)return null;
+      cand.sort(function(a,b){return dateKeyFromStr(a.data)-dateKeyFromStr(b.data)});
+      var c0=cand[0];c0.qtd=cand.filter(function(x){return x.data===c0.data&&x.item===c0.item}).length;return c0;}
+    var antigaPendente=antigaGeral(['PENDENTE'],['AGUARDANDO SEPARACAO']);
+    var antigaMontada=antigaGeral(['MONTADO'],['SEPARACAO FINALIZADA']);
     live.separacao={cross:cross,estocado:est,porDia:porDia,antigaPendente:antigaPendente,antigaMontada:antigaMontada,at:new Date(),dateStr:hoje};
     liveErr.separacao='';
   }).catch(function(e){liveErr.separacao='Não consegui ler a planilha agora.'})
@@ -4449,7 +4456,7 @@ function render(){
   if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+kpis((function(){var d=live.separacao;if(!d)return[['Total de Etiquetas Pendentes','—','red','lendo planilha'],['Total de Etiquetas Montadas','—','green','lendo planilha'],['Total de Etiquetas em Montagem','—','','lendo planilha']];
    var c=state.view==='cross'?d.cross:state.view==='estocado'?d.estocado:{pendentes:d.cross.pendentes+d.estocado.pendentes,montadas:d.cross.montadas+d.estocado.montadas,emMontagem:d.cross.emMontagem+d.estocado.emMontagem};
    var sub=state.view==='cross'?'Cross Docking · hoje':state.view==='estocado'?'Estocado · hoje':'Cross + Estocado · hoje';
-   return[['Total de Etiquetas Pendentes',c.pendentes,'red',sub],['Total de Etiquetas Montadas',c.montadas,'green',sub],['Total de Etiquetas em Montagem',c.emMontagem,'',sub]]})())+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Status da coluna I no Cross e da coluna M no Estocado, só de hoje.</p></section>'+(state.view==='geral'?separacaoChart():'')+(state.view==='geral'&&live.separacao?'<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+(live.separacao.antigaPendente?esc(live.separacao.antigaPendente.loja)+' — '+live.separacao.antigaPendente.qtd+' etiqueta(s) · '+live.separacao.antigaPendente.data:'Nenhuma pendente')+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+(live.separacao.antigaMontada?esc(live.separacao.antigaMontada.loja)+' — '+live.separacao.antigaMontada.qtd+' etiqueta(s) · '+live.separacao.antigaMontada.data:'Nenhuma montada')+'</p></section></div>':'')}
+   return[['Total de Etiquetas Pendentes',c.pendentes,'red',sub],['Total de Etiquetas Montadas',c.montadas,'green',sub],['Total de Etiquetas em Montagem',c.emMontagem,'',sub]]})())+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Status da coluna I no Cross e da coluna M no Estocado, só de hoje.</p></section>'+(state.view==='geral'?separacaoChart():'')+(state.view==='geral'&&live.separacao?'<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+(live.separacao.antigaPendente?esc(live.separacao.antigaPendente.item)+' — '+live.separacao.antigaPendente.qtd+' etiqueta(s) · Etiqueta Master '+esc(live.separacao.antigaPendente.etiqueta)+' · '+live.separacao.antigaPendente.data+' · '+live.separacao.antigaPendente.origem:'Nenhuma pendente')+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+(live.separacao.antigaMontada?esc(live.separacao.antigaMontada.item)+' — '+live.separacao.antigaMontada.qtd+' etiqueta(s) · Etiqueta Master '+esc(live.separacao.antigaMontada.etiqueta)+' · '+live.separacao.antigaMontada.data+' · '+live.separacao.antigaMontada.origem:'Nenhuma montada')+'</p></section></div>':'')}
   else if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
