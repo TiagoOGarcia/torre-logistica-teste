@@ -2389,7 +2389,7 @@ function fetchSeparacao(){
         var k=map[norm(cell(r,col))];if(k)c[k]++});return c}
     res[1]=res[1].filter(function(r,i){return i===0||norm(cell(r,13)).indexOf('PERECIVEL')===0});
     var cross=conta(res[0],8,{'PENDENTE':'pendentes','MONTADO':'montadas','EM MONTAGEM':'emMontagem'});
-    var est=conta(res[1],12,{'AGUARDANDO SEPARACAO':'pendentes','SEPARACAO FINALIZADA':'montadas','EM SEPARACAO':'emMontagem'});
+    var est=conta(res[1],12,{'AGUARDANDO SEPARACAO':'pendentes','AGUARDANDO MOVIMENTACAO PARA BOX':'pendentes','SEPARACAO FINALIZADA':'montadas','MOVIMENTACAO STAGE OUT FINALIZADA':'montadas','EM SEPARACAO':'emMontagem'});
     var porDia={};
     [[res[0],'cross',8], [res[1],'estocado',12]].forEach(function(pair){
       pair[0].slice(1).forEach(function(r){var d=parseDateStr(cell(r,0));if(!d)return;
