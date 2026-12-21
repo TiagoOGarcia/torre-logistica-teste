@@ -1375,6 +1375,14 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
 @media(max-width:860px){
  body.menu-open main,body.menu-open aside.right{display:none!important}
 }
+
+/* sem engasgada ao voltar do menu (Tiago, 2026-12-21): o
+   conteudo fica renderizado, so invisivel e fora do fluxo,
+   em vez de sumir e redesenhar tudo ao fechar */
+@media(max-width:860px){
+ body.menu-open main,body.menu-open aside.right{display:block!important;
+  position:absolute;visibility:hidden;pointer-events:none;left:0;right:0}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -1385,7 +1393,7 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
 <div class="top-marquee" aria-label="Novo Atacarejo, o Melhor Disparado!!!"><span class="marquee-text" aria-hidden="true"><b>Novo Atacarejo</b>, o Melhor Disparado!!!</span></div>
 <div class="layout">
 <aside class="left">
-  <div class="brand"><button id="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" onclick="var o=document.body.classList.toggle('menu-open');this.setAttribute('aria-expanded',o?'true':'false');this.setAttribute('aria-label',o?'Fechar menu':'Abrir menu')"><span></span><span></span><span></span></button><span class="brand-name">Novo Atacarejo<strong>Torre de Controle <span>998</span></strong></span></div>
+  <div class="brand"><button id="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" onclick="var o=document.body.classList.toggle('menu-open');this.setAttribute('aria-expanded',o?'true':'false');this.setAttribute('aria-label',o?'Fechar menu':'Abrir menu');window.scrollTo(0,0)"><span></span><span></span><span></span></button><span class="brand-name">Novo Atacarejo<strong>Torre de Controle <span>998</span></strong></span></div>
   <nav id="nav" aria-label="Telas do dash"></nav>
   <div id="calendar"></div>
   <div id="presence"><div class="presence" aria-live="polite">
