@@ -2843,12 +2843,13 @@ function renderRecebimento(id){
     +'</div>';
 
   if(isFLV){
-    var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'&&parseHM(x.termo_qualidade)!=null})
-      .map(function(x){return{car:x,mins:c.nowM-parseHM(x.termo_qualidade)}})
-      .sort(function(a,b){return b.mins-a.mins});
+    var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'})
+      .map(function(x){var ini=parseHM(x.termo_qualidade);
+        return{car:x,mins:ini==null?null:c.nowM-ini}})
+      .sort(function(a,b){return (b.mins==null?-1:b.mins)-(a.mins==null?-1:a.mins)});
     if(aval.length)mainCol+='<section class="panel"><h2>Carga em <span>Avaliação</span> <span class="hint">AG qualidade · tempo desde a coluna N</span></h2>'
       +'<div class="aval">'+aval.map(function(a){
-        return '<div class="mini"><b>'+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtClock(a.mins)+' minutos</span></div>'}).join('')+'</div></section>';
+        return '<div class="mini"><b>'+esc(resumo(a.car.fornecedor))+'</b><span>'+(a.mins==null?'sem horário na coluna N':fmtClock(a.mins)+' minutos')+'</span></div>'}).join('')+'</div></section>';
     /* carros frios agrupados, contorno vermelho > cinza > verde */
     var frios={};
     cars.forEach(function(x){if(x.status==='NO SHOW')return;var m=coldMatch(x.fornecedor);if(!m)return;
