@@ -1536,6 +1536,22 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  main .kpi .klabel,main .kpi .knum,main .kpi .ksub{margin-left:auto;margin-right:auto;text-align:center}
 }
 .cargas-conf{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+
+.login-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 600px at 50% 0%,rgba(255,122,89,.14),transparent 60%),#120b08}
+.login-card{width:min(400px,100%);background:rgba(255,248,240,.04);border:1px solid rgba(244,237,225,.16);border-radius:20px;padding:34px 30px 28px;backdrop-filter:blur(8px);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.login-brand{text-align:center;margin-bottom:26px}
+.login-brand small{display:block;letter-spacing:.34em;font-size:10.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.login-brand h1{font-family:Newsreader,serif;font-weight:500;font-size:30px;color:var(--ink);margin:0;line-height:1.15}
+.login-brand h1 b{color:#ffb300;font-weight:600}
+.login-line{height:2px;margin:16px auto 0;width:120px;background:linear-gradient(90deg,#e30613,#ffb300);border-radius:2px}
+.login-card label{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:16px 0 7px}
+.login-card input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);border:1px solid rgba(244,237,225,.2);border-radius:12px;color:var(--ink);font:500 16px Inter,sans-serif;padding:13px 14px;outline:none}
+.login-card input:focus{border-color:#ff8a5c}
+.login-btn{width:100%;margin-top:24px;border:0;border-radius:12px;padding:14px;font:700 15px Inter,sans-serif;letter-spacing:.06em;color:#241207;background:linear-gradient(90deg,#ffb300,#ff8a5c);cursor:pointer}
+.login-links{display:flex;justify-content:space-between;margin-top:16px;font-size:13px}
+.login-links a{color:var(--muted);text-decoration:none}
+.login-demo{margin-top:18px;text-align:center;font-size:12px;color:#ff8a5c;min-height:16px}
+.login-close{position:absolute;top:16px;right:18px;background:none;border:1px solid rgba(244,237,225,.25);color:var(--ink);width:38px;height:38px;border-radius:50%;font-size:16px;cursor:pointer}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -4515,5 +4531,35 @@ document.addEventListener('visibilitychange',function(){
   if(!isHist()){fetchSheet('flv');fetchSheet('pereciveis');fetchSheet('expedicao');fetchSheet('chamados')}
 });
 </script>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script></body>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>
+<div class="login-overlay" id="loginOverlay" hidden>
+ <button class="login-close" id="loginClose" aria-label="Fechar">×</button>
+ <form class="login-card" id="loginForm">
+  <div class="login-brand"><small>Novo Atacarejo</small>
+   <h1>Torre de Controle <b>998</b></h1><div class="login-line"></div></div>
+  <label for="loginUser">Usuário</label>
+  <input id="loginUser" autocomplete="username" placeholder="Seu usuário">
+  <label for="loginPass">Senha</label>
+  <input id="loginPass" type="password" autocomplete="current-password" placeholder="Sua senha">
+  <button class="login-btn" type="submit">ENTRAR</button>
+  <div class="login-links"><a href="#" id="loginForgot">Esqueci a senha</a>
+  <a href="#" id="loginRequest">Solicitar acesso</a></div>
+  <div class="login-demo" id="loginDemo"></div>
+ </form>
+</div>
+<script>
+(function(){
+ var ov=document.getElementById('loginOverlay');
+ function sync(){ov.hidden=(location.hash!=='#login')}
+ window.addEventListener('hashchange',sync);sync();
+ document.getElementById('loginClose').addEventListener('click',function(){
+   history.replaceState(null,'',location.pathname+location.search);sync();});
+ function demo(e){e.preventDefault();
+   document.getElementById('loginDemo').textContent='Tela de demonstração — o login de verdade entra com o domínio e o app.';}
+ document.getElementById('loginForm').addEventListener('submit',demo);
+ document.getElementById('loginForgot').addEventListener('click',demo);
+ document.getElementById('loginRequest').addEventListener('click',demo);
+})();
+</script>
+</body>
 </html>
