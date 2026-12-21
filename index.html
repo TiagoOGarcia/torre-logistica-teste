@@ -1383,6 +1383,31 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  body.menu-open main,body.menu-open aside.right{display:block!important;
   position:absolute;visibility:hidden;pointer-events:none;left:0;right:0}
 }
+
+/* tela inicial do celular igual ao desenho do Tiago (2026-12-21):
+   titulo, 6 KPIs em 3x2, CARROS POR STATUS ao lado do circulo %,
+   blocos seguintes dois a dois; tudo redimensionado p/ caber */
+@media(max-width:860px){
+ main{padding:14px 12px 34px}
+ .topbar h1{font-size:30px}
+ .kpis{grid-template-columns:repeat(3,1fr);gap:0}
+ .kpi{padding:10px 8px 9px;min-width:0}
+ .kpi .n{font-size:27px}
+ .kpi .l{font-size:9.5px;letter-spacing:.08em;line-height:1.35}
+ .grid2{grid-template-columns:1fr 1fr;gap:10px 16px;align-items:start}
+ .grid2>.panel{padding:12px 2px;min-width:0}
+ .grid2>.panel:nth-child(2){padding-left:14px}
+ .panel h2{font-size:16.5px;line-height:1.25}
+ .panel h2 .hint{display:block;font-size:10px;margin-top:2px}
+ .bar-row{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:11px;padding:5px 0}
+ .bar-row .bar-track{grid-column:1/-1;order:3}
+ .ringwrap{gap:8px}
+ .ring{width:min(150px,38vw);height:min(150px,38vw)}
+ .row{font-size:12.5px;gap:8px}
+ .conf-table th{font-size:10.5px}
+ .conf-table td{font-size:11.5px;padding:5px 1px}
+ .hour-grid{font-size:10px}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
