@@ -3801,7 +3801,7 @@ function renderTempos(id){
    na planilha, observada nas leituras da sessao */
 var qualInferidaSessao={};
 try{qualInferidaSessao=JSON.parse(localStorage.getItem('torre-qual-inferida')||'{}')}catch(e){}
-if(qualInferidaSessao['2026-12-21|WASHINGTON FRUTAS|PEA-1817']==null)qualInferidaSessao['2026-12-21|WASHINGTON FRUTAS|PEA-1817']=909;
+if(qualInferidaSessao['2026-12-21|WASHINGTON FRUTAS|PEA-1817']==null)qualInferidaSessao['2026-12-21|WASHINGTON FRUTAS|PEA-1817']=895;
 function iniQualidade(x,nowM){
   var ini=parseHM(x.termo_qualidade);
   if(ini!=null)return ini;
