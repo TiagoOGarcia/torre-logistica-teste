@@ -2425,8 +2425,8 @@ function fetchSeparacao(){
     var antigaEstM=antigaAba(res[1],12,['EM SEPARACAO','AGUARDANDO MOVIMENTACAO PARA BOX'],2,5,2);
     var antigaMontada=antigaGeral(['MONTADO'],['SEPARACAO FINALIZADA']);
     live.separacao={cross:cross,estocado:est,porDia:porDia,antigaPendente:antigaPendente,antigaMontada:antigaMontada,emMontagemLista:(function(){var out=[];
-      res[0].slice(1).forEach(function(r){if(norm(cell(r,8))==='EM MONTAGEM')out.push({etiqueta:cell(r,7),desc:cell(r,3),origem:'Cross'})});
-      res[1].slice(1).forEach(function(r){if(norm(cell(r,12))==='EM SEPARACAO')out.push({etiqueta:cell(r,5),desc:cell(r,9),origem:'Estocado'})});
+      res[0].slice(1).forEach(function(r){if(norm(cell(r,8))==='EM MONTAGEM')out.push({etiqueta:cell(r,7),desc:cell(r,3),data:parseDateStr(cell(r,0)),origem:'Cross'})});
+      res[1].slice(1).forEach(function(r){if(norm(cell(r,12))==='EM SEPARACAO')out.push({etiqueta:cell(r,5),desc:cell(r,9),data:parseDateStr(cell(r,0)),origem:'Estocado'})});
       return out.slice(0,30)})(),
     antigaCrossP:antigaCrossP,antigaCrossM:antigaCrossM,antigaEstP:antigaEstP,antigaEstM:antigaEstM,at:new Date(),dateStr:hoje};
     liveErr.separacao='';
