@@ -1447,6 +1447,16 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  main .grid2>.panel{border-top:0}
  aside.right{border-top:1px solid rgba(244,237,225,.30)}
 }
+
+/* PC do jeito que estava (Tiago, 2026-12-21): linha suave
+   reforçada é só do telefone; no computador volta ao fio
+   bem clarinho de antes */
+@media(min-width:861px){
+ main .panel{border-top:1px solid var(--hair)}
+ main .kpis{border-bottom:0}
+ main .grid2{border-top:0}
+ .row{border-bottom-color:rgba(244,237,225,.08)}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
