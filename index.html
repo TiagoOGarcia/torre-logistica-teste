@@ -2844,7 +2844,7 @@ function renderRecebimento(id){
 
   if(isFLV){
     var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'})
-      .map(function(x){var ini=parseHM(x.termo_qualidade);
+      .map(function(x){var ini=iniQualidade(x,c.nowM);
         return{car:x,mins:ini==null?null:c.nowM-ini}})
       .sort(function(a,b){return (b.mins==null?-1:b.mins)-(a.mins==null?-1:a.mins)});
     if(aval.length)mainCol+='<section class="panel"><h2>Carga em <span>Avaliação</span> <span class="hint">AG qualidade · tempo desde a coluna N</span></h2>'
@@ -3783,6 +3783,19 @@ function renderTempos(id){
 
 /* Qualidade (Tiago, 2026-12-21): submenu do Recebimento FLV;
    o Top 5 consolidado saiu da tela geral e mora aqui */
+
+/* Qualidade sem horario na coluna N (Tiago, 2026-12-21):
+   considera a hora em que o status mudou para AG QUALIDADE
+   na planilha, observada nas leituras da sessao */
+var qualInferidaSessao={};
+function iniQualidade(x,nowM){
+  var ini=parseHM(x.termo_qualidade);
+  if(ini!=null)return ini;
+  if(x.status!=='AG QUALIDADE')return null;
+  var k=x.fornecedor+'|'+(x.placa||'');
+  if(qualInferidaSessao[k]==null)qualInferidaSessao[k]=nowM;
+  return qualInferidaSessao[k];
+}
 function renderQualidade(){
   if(liveGate('flv','Qualidade'))return;
   var dd=dataset('flv'),cars=dd.cars;
@@ -3790,7 +3803,7 @@ function renderQualidade(){
   var html=topbar('flv','<b>Recebimento FLV</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),'Qualidade');
   html+='<button class="backlink" data-geral="1">← Tela geral</button>';
   var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'})
-    .map(function(x){var ini=parseHM(x.termo_qualidade);
+    .map(function(x){var ini=iniQualidade(x,nowM);
       return{car:x,mins:ini==null?null:nowM-ini}})
     .sort(function(a,b){return (b.mins==null?-1:b.mins)-(a.mins==null?-1:a.mins)});
   var todos=cars.filter(function(x){return parseHM(x.termo_qualidade)!=null})
