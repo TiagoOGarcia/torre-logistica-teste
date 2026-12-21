@@ -2962,6 +2962,8 @@ function detectarChegadas(id,cars){
        inserido na planilha nesta sessao (tolerancia 5 min) */
     var _cm=parseTimeLoose(c.chegada),_np=spParts(new Date());
     if(_cm!=null&&_cm>(+_np.hour)*60+(+_np.minute)+5)c.chegada='';
+    /* sem hora mas ja docado: chegada = hora do docado */
+    if(parseTimeLoose(c.chegada)==null&&parseTimeLoose(c.docado)!=null)c.chegada=c.docado;
     if(parseTimeLoose(c.chegada)==null){
       if(chegadaInferidaSessao[id][k])c.chegada=chegadaInferidaSessao[id][k];
       else if(_cm!=null||(presenteBaseline[id]&&presenteBaseline[id].indexOf(k)<0)){
