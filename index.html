@@ -1294,6 +1294,23 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  .nav-estados{margin:6px 3px 0;gap:4px}
  nav button.sub.estado{min-height:34px;margin:0;font-size:10.5px}
 }
+
+/* menu hamburguer no celular (Tiago, 2026-12-21): os 3 tracinhos
+   ao lado do nome abrem o menu (calendario de historico +
+   Acompanhando agora) logo abaixo das abas; fechado, some */
+#menu-toggle{display:none}
+@media(max-width:860px){
+ #menu-toggle{display:inline-flex;flex-direction:column;justify-content:center;gap:6px;
+  width:46px;height:46px;padding:10px 9px;background:transparent;border:0;cursor:pointer;flex:0 0 auto}
+ #menu-toggle span{display:block;height:3.5px;border-radius:3px;background:var(--ink)}
+ .brand{align-items:center;gap:8px}
+ .brand-name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
+ #calendar,#presence{display:none}
+ body.menu-open #calendar{display:block;order:3;border-top:0;padding-top:6px}
+ body.menu-open #presence{display:block;order:4}
+ body.menu-open main{order:5}
+ body.menu-open aside.right{order:6}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -1304,7 +1321,7 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
 <div class="top-marquee" aria-label="Novo Atacarejo, o Melhor Disparado!!!"><span class="marquee-text" aria-hidden="true"><b>Novo Atacarejo</b>, o Melhor Disparado!!!</span></div>
 <div class="layout">
 <aside class="left">
-  <div class="brand">Novo Atacarejo<strong>Torre de Controle <span>998</span></strong></div>
+  <div class="brand"><button id="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button><span class="brand-name">Novo Atacarejo<strong>Torre de Controle <span>998</span></strong></span></div>
   <nav id="nav" aria-label="Telas do dash"></nav>
   <div id="calendar"></div>
   <div id="presence"><div class="presence" aria-live="polite">
@@ -1347,6 +1364,12 @@ var live={flv:null,pereciveis:null,expedicao:null,chamados:null}; // {cars, at:D
 var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:''};
 var loading={flv:false,pereciveis:false,expedicao:false,chamados:false};
 var nav=document.getElementById('nav'),app=document.getElementById('app');
+var menuToggle=document.getElementById('menu-toggle');
+if(menuToggle)menuToggle.addEventListener('click',function(){
+  var open=document.body.classList.toggle('menu-open');
+  menuToggle.setAttribute('aria-expanded',open?'true':'false');
+  menuToggle.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');
+});
 /* histórico: selDate = 'dd/mm/aaaa' de um dia passado escolhido no
    calendário; null = ao vivo (hoje, tempo real, padrão ao abrir).
    As planilhas não guardam os dias passados, então cada dia tem uma
