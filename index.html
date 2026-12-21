@@ -1522,6 +1522,13 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
    width:1px;background:rgba(244,237,225,.22)}
  .bar-row .track{margin-left:0}
 }
+
+/* Telefone: linha entre Em Conferencia e Nao Liberado
+   (Tiago, 2026-12-21) — posicoes explicitas */
+@media(max-width:860px){
+ main .kpis>.kpi{border-left:1px solid rgba(244,237,225,.30)!important}
+ main .kpis>.kpi:nth-child(1),main .kpis>.kpi:nth-child(4){border-left:0!important}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
