@@ -3440,7 +3440,7 @@ function regioesEstouradas(){
    ao vivo, mais nova no topo) + tempo estourado da Expedição (só na
    tela da Expedição, como antes). No Histórico, nenhum popup: os de
    chegada ficam guardados na fila e voltam ao retornar ao Ao vivo. */
-var popupSig='';
+var popupSig='';var expPopupExpira={};
 function chegadaPopupHtml(a){
   var rotulo=(a.id==='flv'?'Chegada FLV':'Chegada Perecíveis');
   var extra='';
@@ -3493,6 +3493,12 @@ function renderPopups(){
        avança (mais 1h sem entregar), o popup volta a subir */
     visible=overdue.filter(function(a){
       return !(alertDismissed[a.key]>=a.marco)});
+    visible=visible.filter(function(a){
+      var k=a.key+'@'+a.marco;
+      if(!expPopupExpira[k])expPopupExpira[k]=Date.now()+30000;
+      return expPopupExpira[k]>Date.now()});
+    if(visible.length&&!window.__expPopupTimer){
+      window.__expPopupTimer=setTimeout(function(){window.__expPopupTimer=null;renderPopups()},30500)}
   }
   /* marco na assinatura: ao virar a hora do marco, remonta o popup
      (texto "Passou HH:MM hora." novo + animação de entrada) */
