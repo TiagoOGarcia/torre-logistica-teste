@@ -2815,14 +2815,6 @@ function renderRecebimento(id){
     if(aval.length)mainCol+='<section class="panel"><h2>Carga em <span>Avaliação</span> <span class="hint">AG qualidade · tempo desde a coluna N</span></h2>'
       +'<div class="aval">'+aval.map(function(a){
         return '<div class="mini"><b>'+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtClock(a.mins)+' minutos</span></div>'}).join('')+'</div></section>';
-    var topQ=cars.filter(function(x){return parseHM(x.termo_qualidade)!=null})
-      .map(function(x){var ini=parseHM(x.termo_qualidade),te=parseHM(x.termo);
-        var fim=(x.status==='FINALIZADA'||x.status==='DEVOLVIDO')&&te!=null?te:c.nowM;
-        return{car:x,mins:fim-ini}})
-      .filter(function(a){return a.mins>=0}).sort(function(a,b){return b.mins-a.mins}).slice(0,5);
-    if(topQ.length)mainCol+='<section class="panel"><h2>Top 5 — <span>Demoraram na Qualidade</span></h2><div class="list">'
-      +topQ.map(function(a,i){return '<div class="mini"><b>'+(i+1)+'. '+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtDur(a.mins)+' · '+esc(a.car.status)+'</span></div>'}).join('')
-      +'</div></section>';
     /* carros frios agrupados, contorno vermelho > cinza > verde */
     var frios={};
     cars.forEach(function(x){if(x.status==='NO SHOW')return;var m=coldMatch(x.fornecedor);if(!m)return;
@@ -3753,6 +3745,40 @@ function renderTempos(id){
    +'</section>'+footerTxt(dd);
   app.innerHTML=html;bindTools();
 }
+
+/* Qualidade (Tiago, 2026-12-21): submenu do Recebimento FLV;
+   o Top 5 consolidado saiu da tela geral e mora aqui */
+function renderQualidade(){
+  if(liveGate('flv','Qualidade'))return;
+  var dd=dataset('flv'),cars=dd.cars;
+  var nowM=nowMinutesSP();
+  var html=topbar('flv','<b>Recebimento FLV</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),'Qualidade');
+  html+='<button class="backlink" data-geral="1">← Tela geral</button>';
+  var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'&&parseHM(x.termo_qualidade)!=null})
+    .map(function(x){return{car:x,mins:nowM-parseHM(x.termo_qualidade)}})
+    .sort(function(a,b){return b.mins-a.mins});
+  var todos=cars.filter(function(x){return parseHM(x.termo_qualidade)!=null})
+    .map(function(x){var ini=parseHM(x.termo_qualidade),te=parseHM(x.termo);
+      var fim=(x.status==='FINALIZADA'||x.status==='DEVOLVIDO')&&te!=null?te:nowM;
+      return{car:x,mins:fim-ini}})
+    .filter(function(a){return a.mins>=0}).sort(function(a,b){return b.mins-a.mins});
+  var media=todos.length?avg(todos.map(function(a){return a.mins})):null;
+  html+=kpis([['Em Avaliação Agora',aval.length,'purple','AG qualidade'],
+    ['Avaliados no Dia',todos.length,'white','com horário na coluna N'],
+    ['Tempo Médio',media==null?'—':fmtDur(media)],
+    ['Maior Tempo',todos.length?fmtDur(todos[0].mins):'—','red',todos.length?esc(resumo(todos[0].car.fornecedor)):'']]);
+  html+='<section class="panel"><h2>Carga em <span>Avaliação</span> <span class="hint">AG qualidade · tempo desde a coluna N</span></h2>'
+    +(aval.length?'<div class="aval">'+aval.map(function(a){
+      return '<div class="mini"><b>'+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtClock(a.mins)+' minutos</span></div>'}).join('')+'</div>'
+      :'<div class="empty">Nenhum carro em avaliação agora.</div>')+'</section>';
+  html+='<section class="panel"><h2>Top 5 — <span>Demoraram na Qualidade</span> <span class="hint">consolidado do dia</span></h2><div class="list">'
+    +todos.slice(0,5).map(function(a,i){return '<div class="mini"><b>'+(i+1)+'. '+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtDur(a.mins)+' · '+esc(a.car.status)+'</span></div>'}).join('')
+    +'</div></section>';
+  html+='<section class="panel"><h2>Todos que <span>passaram pela qualidade</span></h2><div class="list">'
+    +todos.map(function(a){return '<div class="mini"><b>'+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtDur(a.mins)+' · '+esc(a.car.status)+'</span></div>'}).join('')
+    +'</div></section>'+footerTxt(dd);
+  app.innerHTML=html;bindTools();
+}
 function renderProdutividade(id){
   var isExp=(id==='expedicao'),title='Produtividade dos Conferentes';
   if(liveGate(id,title))return;
@@ -4084,7 +4110,8 @@ function renderNav(){
     /* Chamados é tela única (sem subtemas de tempos/produtividade) */
     var subs=(id==='chamados')?''
       :sub('tempos',temposFull,temposShort)
-       +sub('produtividade','Produtividade','Produtividade');
+       +sub('produtividade','Produtividade','Produtividade')
+       +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'');
     return '<div class="nav-group'+(open?' open':'')
      +(id==='chamados'?' nav-group-chamados':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
@@ -4250,6 +4277,7 @@ function render(){
   renderSideFunnel();
   if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
+  else if(state.view==='qualidade')renderQualidade();
   else if(state.view==='produtividade')renderProdutividade(state.screen);
   else if(state.screen==='expedicao')renderExpedicao();
   else renderRecebimento(state.screen);
