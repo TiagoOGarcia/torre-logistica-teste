@@ -1493,6 +1493,12 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  main .kpi:nth-child(n+4){border-top:1px solid rgba(244,237,225,.22)}
  main .panel h2{font-size:14px}
 }
+
+/* Carga em Avaliacao: espaco nome->tempo mais curto
+   (Tiago, 2026-12-21) */
+.aval .row{justify-content:flex-start;gap:20px}
+.aval .row>*:first-child{flex:0 1 250px}
+@media(max-width:860px){.aval .row>*:first-child{flex-basis:150px}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
