@@ -2390,9 +2390,13 @@ function fetchSeparacao(){
     var cross=conta(res[0],8,{'PENDENTE':'pendentes','MONTADO':'montadas','EM MONTAGEM':'emMontagem'});
     var est=conta(res[1],12,{'AGUARDANDO SEPARACAO':'pendentes','SEPARACAO FINALIZADA':'montadas','EM SEPARACAO':'emMontagem'});
     var porDia={};
-    [[res[0],'cross'],[res[1],'estocado']].forEach(function(pair){
+    [[res[0],'cross',8], [res[1],'estocado',12]].forEach(function(pair){
       pair[0].slice(1).forEach(function(r){var d=parseDateStr(cell(r,0));if(!d)return;
-        porDia[d]=porDia[d]||{cross:0,estocado:0};porDia[d][pair[1]]++})});
+        porDia[d]=porDia[d]||{cross:0,estocado:0,crossStatus:{},estStatus:{}};
+        porDia[d][pair[1]]++;
+        var st=cell(r,pair[2])||'Sem status';
+        var bucket=pair[1]==='cross'?'crossStatus':'estStatus';
+        porDia[d][bucket][st]=(porDia[d][bucket][st]||0)+1})});
     function maisAntiga(rows,col,vals,lojaCol){
       var cand=rows.slice(1).filter(function(r){return vals.indexOf(norm(cell(r,col)))>=0&&parseDateStr(cell(r,0))});
       if(!cand.length)return null;
@@ -4214,20 +4218,25 @@ function separacaoChart(){
   var d=live.separacao;if(!d||!d.porDia)return '';
   var dias=Object.keys(d.porDia).sort(function(a,b){return dateKeyFromStr(a)-dateKeyFromStr(b)}).slice(-14);
   if(!dias.length)return '';
-  var W=900,H=300,pl=50,pr=20,pt=30,pb=40;
-  var max=1;dias.forEach(function(x){max=Math.max(max,d.porDia[x].cross,d.porDia[x].estocado)});
-  function X(i){return pl+(W-pl-pr)*(dias.length===1?0.5:i/(dias.length-1))}
-  function Y(v){return pt+(H-pt-pb)*(1-v/max)}
-  function line(key,color){return '<polyline fill="none" stroke="'+color+'" stroke-width="3" points="'+dias.map(function(x,i){return X(i)+','+Y(d.porDia[x][key])}).join(' ')+'"/>'
-    +dias.map(function(x,i){return '<circle cx="'+X(i)+'" cy="'+Y(d.porDia[x][key])+'" r="4" fill="'+color+'"/><text x="'+X(i)+'" y="'+(Y(d.porDia[x][key])-10)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+color+'">'+d.porDia[x][key]+'</text>'}).join('')}
-  return '<section class="panel"><h2>Etiquetas <span>Cross × Estocado</span><span class="hint">por dia · <span style="color:#FFB300">Cross</span> · <span style="color:#39e58c">Estocado</span></span></h2>'
-   +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img">'
-   +[0,0.5,1].map(function(f){var y=Y(max*f);return '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,255,255,.12)"/><text x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="#999">'+Math.round(max*f)+'</text>'}).join('')
-   +line('cross','#FFB300')+line('estocado','#39e58c')
-   +dias.map(function(x,i){return '<text x="'+X(i)+'" y="'+(H-12)+'" text-anchor="middle" font-size="12" fill="#bbb">'+x.slice(0,5)+'</text>'}).join('')
-   +'</svg></section>';
+  var cores=['#FFB300','#39e58c','#e0655f','#c4a3e8','#5ac8fa','#f5f5f5'];
+  function chart(titulo,bucket){
+    var status=[];dias.forEach(function(x){Object.keys(d.porDia[x][bucket]||{}).forEach(function(s){if(status.indexOf(s)<0)status.push(s)})});
+    var W=900,H=300,pl=50,pr=20,pt=34,pb=40,max=1;
+    dias.forEach(function(x){status.forEach(function(s){max=Math.max(max,(d.porDia[x][bucket]||{})[s]||0)})});
+    function X(i){return pl+(W-pl-pr)*(dias.length===1?0.5:i/(dias.length-1))}
+    function Y(v){return pt+(H-pt-pb)*(1-v/max)}
+    return '<section class="panel"><h2>'+titulo+' <span>por status</span><span class="hint">'
+      +status.map(function(s,i){return '<span style="color:'+cores[i%cores.length]+'">'+esc(s)+'</span>'}).join(' · ')+'</span></h2>'
+      +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img">'
+      +[0,0.5,1].map(function(f){var y=Y(max*f);return '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,255,255,.12)"/><text x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="#999">'+Math.round(max*f)+'</text>'}).join('')
+      +status.map(function(s,i){var cor=cores[i%cores.length];
+        return '<polyline fill="none" stroke="'+cor+'" stroke-width="3" points="'+dias.map(function(x,j){return X(j)+','+Y((d.porDia[x][bucket]||{})[s]||0)}).join(' ')+'"/>'
+        +dias.map(function(x,j){var v=(d.porDia[x][bucket]||{})[s]||0;return '<circle cx="'+X(j)+'" cy="'+Y(v)+'" r="4" fill="'+cor+'"/><text x="'+X(j)+'" y="'+(Y(v)-10)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+cor+'">'+v+'</text>'}).join('')}).join('')
+      +dias.map(function(x,i){return '<text x="'+X(i)+'" y="'+(H-12)+'" text-anchor="middle" font-size="12" fill="#bbb">'+x.slice(0,5)+'</text>'}).join('')
+      +'</svg></section>';
+  }
+  return chart('Etiquetas Cross Docking','crossStatus')+chart('Etiquetas Estocado','estStatus');
 }
-
 /* ---------- navegação / ciclo ---------- */
 var NAV_ICONS={
  flv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 4 13c0-5 4.5-9 16-9 0 11.5-4 16-9 16Z"/><path d="M4 21c3.5-6 7.5-9.5 12-12"/></svg>',
