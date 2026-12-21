@@ -2958,9 +2958,13 @@ function detectarChegadas(id,cars){
     var k=[(c.fornecedor||'').toUpperCase(),(c.placa||'').toUpperCase(),
       (c.motorista||'').toUpperCase()].join('|');
     _cont[k]=(_cont[k]||0)+1;k=k+'|'+_cont[k];_presentes.push(k);
+    /* hora futura lancada: corrige para a hora em que foi
+       inserido na planilha nesta sessao (tolerancia 5 min) */
+    var _cm=parseTimeLoose(c.chegada),_np=spParts(new Date());
+    if(_cm!=null&&_cm>(+_np.hour)*60+(+_np.minute)+5)c.chegada='';
     if(parseTimeLoose(c.chegada)==null){
       if(chegadaInferidaSessao[id][k])c.chegada=chegadaInferidaSessao[id][k];
-      else if(presenteBaseline[id]&&presenteBaseline[id].indexOf(k)<0){
+      else if(_cm!=null||(presenteBaseline[id]&&presenteBaseline[id].indexOf(k)<0)){
         var _p=spParts(new Date());
         c.chegada=_p.hour+':'+_p.minute;
         chegadaInferidaSessao[id][k]=c.chegada;
