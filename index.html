@@ -1485,6 +1485,14 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  main .grid2>.panel:nth-child(2){border-left:1px solid rgba(244,237,225,.22)}
  .aval .row,.aval-item{border-bottom:0!important;border-top:0!important}
 }
+
+/* Telefone: linha dividindo cada KPI (Tiago, 2026-12-21) */
+@media(max-width:860px){
+ main .kpi{border-left:1px solid rgba(244,237,225,.22)}
+ main .kpi:nth-child(3n+1){border-left:0}
+ main .kpi:nth-child(n+4){border-top:1px solid rgba(244,237,225,.22)}
+ main .panel h2{font-size:14px}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
