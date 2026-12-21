@@ -4396,7 +4396,7 @@ function render(){
   renderNav();
   renderCalendar();
   renderSideFunnel();
-  if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Planilha conectada. Ainda não estamos puxando os dados — montamos a tela juntos no próximo passo.</p></section>'}
+  if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+kpis([['Total de Etiquetas Pendentes','—','red','aguardando leitura'],['Total de Etiquetas Montadas','—','green','aguardando leitura'],['Total de Etiquetas em Montagem','—','','aguardando leitura']])+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Planilha conectada. Ainda não estamos puxando os dados — montamos a tela juntos no próximo passo.</p></section>'}
   else if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
