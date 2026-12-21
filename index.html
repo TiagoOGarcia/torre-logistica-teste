@@ -1464,6 +1464,20 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  .big-name{font-size:23px}
  .panel h2{font-size:17px}
 }
+
+/* PC sem linhas dividindo (Tiago, 2026-12-21): as linhas
+   suaves ficam so no telefone */
+@media(min-width:861px){
+ main .panel{border-top:0}
+ main .panel h2{border-bottom:0}
+ main .kpis{border-top:0;border-bottom:0}
+ main .kpi{border-left:0;border-right:0;border-top:0;border-bottom:0}
+ main .grid2{border-top:0}
+ main .grid2>.panel:nth-child(2){border-left:0}
+ .row{border-bottom:0}
+ .bar-row{border-bottom:0}
+ aside.right{border-top:0}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
