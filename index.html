@@ -1423,11 +1423,6 @@ var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:''};
 var loading={flv:false,pereciveis:false,expedicao:false,chamados:false};
 var nav=document.getElementById('nav'),app=document.getElementById('app');
 var menuToggle=document.getElementById('menu-toggle');
-if(menuToggle)menuToggle.addEventListener('click',function(){
-  var open=document.body.classList.toggle('menu-open');
-  menuToggle.setAttribute('aria-expanded',open?'true':'false');
-  menuToggle.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');
-});
 /* histórico: selDate = 'dd/mm/aaaa' de um dia passado escolhido no
    calendário; null = ao vivo (hoje, tempo real, padrão ao abrir).
    As planilhas não guardam os dias passados, então cada dia tem uma
