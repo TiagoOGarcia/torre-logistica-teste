@@ -1535,6 +1535,7 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  main .kpi{text-align:center}
  main .kpi .klabel,main .kpi .knum,main .kpi .ksub{margin-left:auto;margin-right:auto;text-align:center}
 }
+.cargas-conf{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -2401,9 +2402,9 @@ function compute(cars,refMin,id){
     if(!fastest||te-ch<fastest.total_min)fastest={car:c,total_min:te-ch}});
   var prod={};
   cars.forEach(function(c){if(!c.conferente)return;
-    var p=prod[c.conferente]=prod[c.conferente]||{conferente:c.conferente,producao:0,finalizada:0,devolvido:0,em_processo:0};
-    if(c.status==='FINALIZADA'){p.finalizada++;p.producao++}
-    else if(c.status==='DEVOLVIDO'){p.devolvido++;p.producao++}
+    var p=prod[c.conferente]=prod[c.conferente]||{conferente:c.conferente,producao:0,finalizada:0,devolvido:0,em_processo:0,cargas:[]};
+    if(c.status==='FINALIZADA'){p.finalizada++;p.producao++;p.cargas.push(resumo(c.fornecedor))}
+    else if(c.status==='DEVOLVIDO'){p.devolvido++;p.producao++;p.cargas.push(resumo(c.fornecedor)+' (devolvido)')}
     else if(c.status!=='NO SHOW')p.em_processo++});
   var produtividade=Object.keys(prod).map(function(k){return prod[k]})
     .sort(function(a,b){return b.producao-a.producao||b.finalizada-a.finalizada||a.conferente.localeCompare(b.conferente)});
@@ -3916,7 +3917,9 @@ function renderProdutividade(id){
    +(rows2.length?'<div class="rows">'+rows2.map(function(p,i){
       var part=totProd?Math.round(p.producao/totProd*100):0;
       return '<div class="row row-prod"><div>'+(i<3&&p.producao>0?'<span class="medal '+medals[i]+'" style="width:36px;height:36px;font-size:17px">'+(i+1)+'</span>':'<span class="num" style="color:var(--muted)">'+(i+1)+'</span>')+'</div>'
-       +'<div><div class="name">'+esc(p.conferente)+'</div><div class="partbar"><i style="width:'+part+'%"></i></div></div>'
+       +'<div><div class="name">'+esc(p.conferente)+'</div>'
+       +(p.cargas&&p.cargas.length?'<div class="cargas-conf">'+esc(p.cargas.join(' · '))+'</div>':'')
+       +'<div class="partbar"><i style="width:'+part+'%"></i></div></div>'
        +'<div class="num" style="color:var(--yellow)">'+p.producao+'<small>Concluídos</small></div>'
        +'<div class="num hide-m" style="color:#39e58c">'+p.finalizada+'<small>Finalizadas</small></div>'
        +'<div class="num hide-m">'+p.devolvido+'<small>Devolvidos</small></div>'
