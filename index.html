@@ -1499,6 +1499,10 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
 .aval .row{justify-content:flex-start;gap:20px}
 .aval .row>*:first-child{flex:0 1 250px}
 @media(max-width:860px){.aval .row>*:first-child{flex-basis:150px}}
+
+.truck-ico{display:inline-flex;vertical-align:-2px;margin-right:2px}
+.truck-ico.laranja{color:#ff8c1a}
+.truck-ico.verde{color:#37d67a}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -3247,7 +3251,7 @@ function detectarChegadas(id,cars){
     if(arrivalShown[key])return;   /* mesmo carro/chegada não repete na sessão */
     arrivalShown[key]=1;
     if(isHist())return;            /* histórico: absorve sem popup */
-    arrivalPopups.push({key:key,id:id,fornecedor:resumo(c.fornecedor),
+    arrivalPopups.push({key:key,id:id,expira:Date.now()+30000,fornecedor:resumo(c.fornecedor),
       chegada:a.chegada,status:c.status||'SEM STATUS',
       placa:txtOk(c.placa).toUpperCase(),motorista:txtOk(c.motorista)});
   });
@@ -3323,7 +3327,7 @@ function chegadaPopupHtml(a){
   if(a.motorista)extra+='<span>Motorista: <b>'+esc(a.motorista)+'</b></span>';
   return '<article class="time-alert arrival" role="alert" aria-label="'
    +esc(rotulo)+': '+esc(a.fornecedor)+' às '+esc(a.chegada)+', '+esc(a.status)+'">'
-   +'<div class="time-alert-head"><span class="time-alert-tag">🚛 '+esc(rotulo)+'</span>'
+   +'<div class="time-alert-head"><span class="time-alert-tag"><span class="truck-ico '+(a.id==='pereciveis'?'laranja':'verde')+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M2 5h12v10H2zM14 9h4l4 4v2h-8z"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg></span> '+esc(rotulo)+'</span>'
    +'<span class="time-alert-kind">'+esc(a.status)+'</span>'
    +'<button class="time-alert-close" data-dismiss-arrival="'+esc(a.key)+'" '
    +'aria-label="Fechar aviso de chegada de '+esc(a.fornecedor)+'">×</button></div>'
@@ -3352,6 +3356,8 @@ function tempoPopupHtml(a){
 }
 function renderPopups(){
   var stack=document.getElementById('alert-stack');if(!stack)return;
+  arrivalPopups=arrivalPopups.filter(function(a){return !a.expira||a.expira>Date.now()});
+  if(arrivalPopups.length&&!window.__popupTimer){window.__popupTimer=setTimeout(function(){window.__popupTimer=null;renderPopups()},30500)}
   var chegadas=isHist()?[]:arrivalPopups.slice().reverse();
   var visible=[];
   if(state.screen==='expedicao'&&!isHist()){
