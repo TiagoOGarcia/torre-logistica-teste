@@ -2221,7 +2221,7 @@ function expData(){var d=dataset('expedicao');return d?d.exp:null}
    docs.google.com é bloqueado por CORS na origem pública; script tag não sofre CORS.
    Callback global único por leitura, timeout de 15s, script e callback removidos ao concluir. */
 var jsonpSeq=0;
-function loadSheetJSONP(id){
+function loadSheetJSONP(id,sheetNameOverride){
   return new Promise(function(resolve,reject){
     var cb='__dashSheetCb_'+id+'_'+(++jsonpSeq)+'_'+Date.now();
     var script=document.createElement('script');
@@ -2249,7 +2249,7 @@ function loadSheetJSONP(id){
     script.onerror=function(){finish(new Error('falha de rede ao carregar a planilha'))};
     script.src='https://docs.google.com/spreadsheets/d/'+SHEETS[id].sheetId
       +'/gviz/tq?tqx=out:json;responseHandler:'+cb
-      +'&sheet='+encodeURIComponent(SHEETS[id].sheetName)
+      +'&sheet='+encodeURIComponent(sheetNameOverride||SHEETS[id].sheetName)
       +'&headers=1&_cb='+Date.now();
     document.head.appendChild(script);
   });
@@ -2381,8 +2381,7 @@ function congelarTempoTotalEstados(exp,agora){
 function fetchSeparacao(){
   if(loading.separacao)return Promise.resolve();
   loading.separacao=true;renderNav();
-  function tab(name){var old=SHEETS.separacao.sheetName;SHEETS.separacao.sheetName=name;
-    return loadSheetJSONP('separacao').then(function(r){SHEETS.separacao.sheetName=old;return gvizRows(r.table)})}
+  function tab(name){return loadSheetJSONP('separacao',name).then(function(r){return gvizRows(r.table)})}
   return Promise.all([tab('Cross'),tab('Estocado')]).then(function(res){
     var hoje=todaySP();
     function conta(rows,col,map){var c={pendentes:0,montadas:0,emMontagem:0};
