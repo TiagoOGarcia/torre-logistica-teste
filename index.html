@@ -1266,6 +1266,34 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  .row-chamado .valor{display:none}
  .row-impr .valor,.row-chamado .valor{font-size:17px}
 }
+
+/* celular estilo app (referencia Facebook, Tiago 2026-12-21):
+   cabecalho compacto, fileira de abas com icone + nome curto e
+   linha embaixo da ativa travada no topo, conteudo logo abaixo
+   (feed), calendario e Acompanhando agora no fim da pagina */
+@media(max-width:860px){
+ .brand{order:1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:14px 16px 8px}
+ .brand strong{display:inline;font-size:24px;margin-left:0}
+ nav{order:2;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 4px 8px}
+ main{order:3}
+ aside.right{order:4}
+ #calendar{order:5;border-top:1px solid var(--hair);padding-top:18px}
+ #presence{order:6}
+ .nav-group,.nav-group-chamados{grid-column:auto;gap:0}
+ .nav-group-chamados .nav-main{flex-direction:column;justify-content:flex-start;gap:5px;text-align:center}
+ nav .nav-group>button:first-child{background:transparent;border:0;border-radius:0;
+  padding:10px 2px 9px;box-shadow:inset 0 -3px 0 transparent}
+ nav .nav-group>button:first-child.active{background:transparent;color:var(--coral-soft);
+  box-shadow:inset 0 -3px 0 var(--coral)}
+ nav .nav-group>button:first-child.parent{background:transparent;color:var(--ink);
+  box-shadow:inset 0 -3px 0 rgba(224,122,82,.55)}
+ .nav-main{gap:5px;font-size:11.5px;font-weight:700}
+ .nav-ico{width:27px;height:27px}
+ nav button small{display:none}
+ nav button.sub{min-height:34px;margin:6px 3px 0;padding:5px 2px;font-size:10px;border-radius:16px}
+ .nav-estados{margin:6px 3px 0;gap:4px}
+ nav button.sub.estado{min-height:34px;margin:0;font-size:10.5px}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -3848,7 +3876,7 @@ function renderNav(){
     return '<div class="nav-group'+(open?' open':'')
      +(id==='chamados'?' nav-group-chamados':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
-     +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span>'+esc(s.label)+'<small>'+small+'</small></span></span></button>'
+     +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span><span class="lbl-full">'+esc(s.label)+'</span><span class="lbl-short">'+esc({flv:'FLV',pereciveis:'Perecíveis',expedicao:'Expedição',chamados:'Chamados'}[id])+'</span><small>'+small+'</small></span></span></button>'
      +estados
      +subs
      +'</div>'}).join('');
