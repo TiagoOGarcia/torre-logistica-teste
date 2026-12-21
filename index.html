@@ -2358,10 +2358,12 @@ function renderKeepSearch(){
 }
 
 /* ---------- cálculos do recebimento ---------- */
-function compute(cars,refMin){
+function compute(cars,refMin,id){
   var counts={},order=STATUS_ORDER.slice();
+  /* Pereciveis sem AG QUALIDADE no Carros por Status (Tiago, 2026-12-21) */
+  if(id==='pereciveis')order=order.filter(function(s){return s!=='AG QUALIDADE'});
   cars.forEach(function(c){counts[c.status]=(counts[c.status]||0)+1;
-    if(order.indexOf(c.status)<0)order.push(c.status)});
+    if(order.indexOf(c.status)<0&&!(id==='pereciveis'&&c.status==='AG QUALIDADE'))order.push(c.status)});
   order.forEach(function(s){if(!(s in counts))counts[s]=0});
   var presentes=cars.filter(function(c){return !!c.chegada||(c.status_raw&&norm(c.status_raw)!=='NO SHOW')}).length;
   var recebidos=(counts['FINALIZADA']||0)+(counts['DEVOLVIDO']||0);
@@ -2661,7 +2663,7 @@ function funnelSteps(id){
     ];
   }
   var dd=dataset(id);if(!dd)return null;
-  var cars=dd.cars,c=compute(cars,refMinFor(cars));
+  var cars=dd.cars,c=compute(cars,refMinFor(cars),id);
   var meio=avg(cars.map(function(x){var ch=parseHM(x.chegada),dc=parseHM(x.docado);
     return ch!=null&&dc!=null&&dc>=ch?dc-ch:null}).filter(function(v){return v!=null}));
   var fim=avg(cars.filter(function(x){return x.status==='FINALIZADA'}).map(function(x){
@@ -2782,7 +2784,7 @@ function renderRecebimento(id){
          +'</div></section>');
     bindTools();return;
   }
-  var cars=d.cars,c=compute(cars,refMinFor(cars)),counts=c.counts;
+  var cars=d.cars,c=compute(cars,refMinFor(cars),id),counts=c.counts;
   var pct=c.presentes?Math.round(c.recebidos/c.presentes*100):0;
   var foraLim=isFLV?540:900;
   var fora=cars.filter(function(x){var m=parseHM(x.chegada);return m!=null&&m>foraLim});
