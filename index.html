@@ -2378,7 +2378,25 @@ function congelarTempoTotalEstados(exp,agora){
   });
   totalEstadoSessao.base=false;
 }
+function fetchSeparacao(){
+  if(loading.separacao)return Promise.resolve();
+  loading.separacao=true;renderNav();
+  function tab(name){var old=SHEETS.separacao.sheetName;SHEETS.separacao.sheetName=name;
+    return loadSheetJSONP('separacao').then(function(r){SHEETS.separacao.sheetName=old;return gvizRows(r.table)})}
+  return Promise.all([tab('Cross'),tab('Estocado')]).then(function(res){
+    var hoje=todaySP();
+    function conta(rows,col,map){var c={pendentes:0,montadas:0,emMontagem:0};
+      rows.slice(1).forEach(function(r){if(parseDateStr(cell(r,0))!==hoje)return;
+        var k=map[norm(cell(r,col))];if(k)c[k]++});return c}
+    var cross=conta(res[0],8,{'PENDENTE':'pendentes','MONTADO':'montadas','EM MONTAGEM':'emMontagem'});
+    var est=conta(res[1],12,{'AGUARDANDO SEPARACAO':'pendentes','SEPARACAO FINALIZADA':'montadas','EM SEPARACAO':'emMontagem'});
+    live.separacao={cross:cross,estocado:est,at:new Date(),dateStr:hoje};
+    liveErr.separacao='';
+  }).catch(function(e){liveErr.separacao='Não consegui ler a planilha agora.'})
+  .then(function(){loading.separacao=false;renderKeepSearch()});
+}
 function fetchSheet(id){
+  if(id==='separacao')return fetchSeparacao();
   if(loading[id])return Promise.resolve();
   loading[id]=true;renderNav();
   return loadSheetJSONP(id).then(function(resp){
@@ -4188,7 +4206,7 @@ function renderNav(){
     else if(isHist())small='histórico · '+selDate.slice(0,5);
     else if(live[id])small='ao vivo · '+clockSP(live[id].at);
     else if(liveErr[id])small='erro de leitura';
-    else small=(id==='separacao'?'conectada · aguardando':'ao vivo');
+    else small='ao vivo';
     var open=(state.screen===id);
     var temposFull=(id==='expedicao'?'Lojas/carregamentos liberados com seus tempos':'Fornecedores recebidos com seus tempos');
     var temposShort=(id==='expedicao'?'Liberados · tempos':'Recebidos · tempos');
@@ -4247,7 +4265,7 @@ function renderNav(){
     /* Expedição FLV (tela geral) = tudo: limpa o filtro de estado */
     if(state.screen==='expedicao'&&state.view==='geral')state.expEstado=null;
     render();window.scrollTo(0,0);
-    if(state.screen!=='separacao'&&(!isHist()||!live[state.screen]))fetchSheet(state.screen);
+    if(!isHist()||!live[state.screen])fetchSheet(state.screen);
   })});
   nav.querySelectorAll('[data-estado]').forEach(function(b){
     b.addEventListener('click',function(){
@@ -4326,7 +4344,7 @@ function goLive(){
   fetchSheet('flv');
   fetchSheet('pereciveis');
   fetchSheet('expedicao');
-  fetchSheet('chamados');
+  fetchSheet('chamados');fetchSheet('separacao');
 }
 function renderCalendar(){
   var el=document.getElementById('calendar');if(!el)return;
@@ -4396,7 +4414,10 @@ function render(){
   renderNav();
   renderCalendar();
   renderSideFunnel();
-  if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+kpis([['Total de Etiquetas Pendentes','—','red','aguardando leitura'],['Total de Etiquetas Montadas','—','green','aguardando leitura'],['Total de Etiquetas em Montagem','—','','aguardando leitura']])+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Planilha conectada. Ainda não estamos puxando os dados — montamos a tela juntos no próximo passo.</p></section>'}
+  if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+kpis((function(){var d=live.separacao;if(!d)return[['Total de Etiquetas Pendentes','—','red','lendo planilha'],['Total de Etiquetas Montadas','—','green','lendo planilha'],['Total de Etiquetas em Montagem','—','','lendo planilha']];
+   var c=state.view==='cross'?d.cross:state.view==='estocado'?d.estocado:{pendentes:d.cross.pendentes+d.estocado.pendentes,montadas:d.cross.montadas+d.estocado.montadas,emMontagem:d.cross.emMontagem+d.estocado.emMontagem};
+   var sub=state.view==='cross'?'Cross Docking · hoje':state.view==='estocado'?'Estocado · hoje':'Cross + Estocado · hoje';
+   return[['Total de Etiquetas Pendentes',c.pendentes,'red',sub],['Total de Etiquetas Montadas',c.montadas,'green',sub],['Total de Etiquetas em Montagem',c.emMontagem,'',sub]]})())+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Status da coluna I no Cross e da coluna M no Estocado, só de hoje.</p></section>'}
   else if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
@@ -4528,7 +4549,7 @@ fetchHistIndex();   /* pontos verdes dos dias com cópia guardada */
 fetchSheet('flv');
 fetchSheet('pereciveis');
 fetchSheet('expedicao');
-fetchSheet('chamados');
+fetchSheet('chamados');fetchSheet('separacao');
 setInterval(function(){
   if(document.hidden)return;
   fetchHistIndex();   /* dia novo guardado entra no calendário sozinho */
@@ -4538,7 +4559,7 @@ setInterval(function(){
   fetchSheet('flv');
   fetchSheet('pereciveis');
   fetchSheet('expedicao');
-  fetchSheet('chamados');
+  fetchSheet('chamados');fetchSheet('separacao');
 },60000);
 /* popup de tempo estourado: além de cada atualização dos dados
    (render chama renderPopups), confere a cada minuto
@@ -4551,7 +4572,7 @@ setInterval(function(){
 document.addEventListener('visibilitychange',function(){
   if(document.hidden)return;
   fetchHistIndex();
-  if(!isHist()){fetchSheet('flv');fetchSheet('pereciveis');fetchSheet('expedicao');fetchSheet('chamados')}
+  if(!isHist()){fetchSheet('flv');fetchSheet('pereciveis');fetchSheet('expedicao');fetchSheet('chamados');fetchSheet('separacao')}
 });
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>
