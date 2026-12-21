@@ -1966,7 +1966,7 @@ function mapExpedicao(rows,targetKey){
     total_lojas:day.length,total_carregamentos:Object.keys(byPlate).length,
     counts:counts,counts_carr:countsCarr,loadings:loadings,por_conferente:porConferente,
     bdv_por_rm:(function(){var m={};day.forEach(function(x){
-      if(x.status_norm==='BDV'&&x.rm&&plateOk(x.placa))(m[x.rm]=m[x.rm]||{})[x.placa]=1});
+      if((x.status_norm==='BDV'||x.status_norm==='LIBERADO')&&x.rm&&plateOk(x.placa))(m[x.rm]=m[x.rm]||{})[x.placa]=1});
       return Object.keys(m).map(function(k){return{rm:k,bdv:Object.keys(m[k]).length}})
         .sort(function(a,b){return b.bdv-a.bdv||a.rm.localeCompare(b.rm)})})(),
     por_regiao:porRegiao,liberado:counts['LIBERADO']||0,
