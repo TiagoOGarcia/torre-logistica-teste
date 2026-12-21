@@ -1589,7 +1589,11 @@ var SHEETS = {
   /* Chamados (Tiago, 2026-12-20): item "Chamados" no menu lateral,
      contagem mensal da aba CHAMADOS, somente leitura */
   chamados:{label:'Chamados',short:'Chamados',title:'Status de Chamados',
-    sheetId:'1dWSvYGggdIBHGdvQLJRzZRz462HdRwcao91ghR32WUQ',sheetName:'CHAMADOS'}
+    sheetId:'1dWSvYGggdIBHGdvQLJRzZRz462HdRwcao91ghR32WUQ',sheetName:'CHAMADOS'},
+  /* Separação Perecíveis (Tiago, 2026-12-21): conectada no menu,
+     ainda sem puxar dados */
+  separacao:{label:'Separação Perecíveis',short:'Separação',title:'Separação Perecíveis',
+    sheetId:'1zI84iObE4WjfOlaPWrzJro2sp70e0dDfgRe6wO5-xTk',sheetName:'Página1'}
 };
 /* expEstado: estado da Expedição filtrado no menu (Tiago,
    2026-12-20) — 'PERNAMBUCO'/'PARAÍBA'/'ALAGOAS' mostra só a
@@ -1600,9 +1604,9 @@ function expEstadoNome(estado){
   return estado==='PARAÍBA'?'Paraíba':estado==='ALAGOAS'?'Alagoas':'Pernambuco';
 }
 var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null,menuAberto:null};
-var live={flv:null,pereciveis:null,expedicao:null,chamados:null}; // {cars, at:Date, dateStr}
-var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:''};
-var loading={flv:false,pereciveis:false,expedicao:false,chamados:false};
+var live={flv:null,pereciveis:null,expedicao:null,chamados:null,separacao:null}; // {cars, at:Date, dateStr}
+var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:'',separacao:''};
+var loading={flv:false,pereciveis:false,expedicao:false,chamados:false,separacao:false};
 var nav=document.getElementById('nav'),app=document.getElementById('app');
 var menuToggle=document.getElementById('menu-toggle');
 /* histórico: selDate = 'dd/mm/aaaa' de um dia passado escolhido no
@@ -4172,6 +4176,7 @@ var NAV_ICONS={
  flv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 4 13c0-5 4.5-9 16-9 0 11.5-4 16-9 16Z"/><path d="M4 21c3.5-6 7.5-9.5 12-12"/></svg>',
  pereciveis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7l14 10M19 7L5 17M12 3l-2 2.5M12 3l2 2.5M12 21l-2-2.5M12 21l2-2.5"/></svg>',
  expedicao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/><path d="M8.3 18h6.9"/></svg>',
+ separacao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
  chamados:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>'
 };
 function renderNav(){
@@ -4183,7 +4188,7 @@ function renderNav(){
     else if(isHist())small='histórico · '+selDate.slice(0,5);
     else if(live[id])small='ao vivo · '+clockSP(live[id].at);
     else if(liveErr[id])small='erro de leitura';
-    else small='ao vivo';
+    else small=(id==='separacao'?'conectada · aguardando':'ao vivo');
     var open=(state.screen===id);
     var temposFull=(id==='expedicao'?'Lojas/carregamentos liberados com seus tempos':'Fornecedores recebidos com seus tempos');
     var temposShort=(id==='expedicao'?'Liberados · tempos':'Recebidos · tempos');
@@ -4224,14 +4229,14 @@ function renderNav(){
     return '<div class="nav-group'+(open?' open':'')
      +(id==='chamados'?' nav-group-chamados':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
-     +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span><span class="lbl-full">'+esc(s.label)+'</span><span class="lbl-short">'+esc({flv:'FLV',pereciveis:'Perecíveis',expedicao:'Expedição',chamados:'Chamados'}[id])+'</span><small>'+small+'</small></span></span></button>'
+     +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span><span class="lbl-full">'+esc(s.label)+'</span><span class="lbl-short">'+esc({flv:'FLV',pereciveis:'Perecíveis',expedicao:'Expedição',chamados:'Chamados',separacao:'Separação'}[id])+'</span><small>'+small+'</small></span></span></button>'
      +(state.menuAberto===id?estados+subs:'')
      +'</div>'}).join('');
   nav.querySelectorAll('[data-screen]').forEach(function(b){b.addEventListener('click',function(){
     /* Submenus so aparecem ao clicar no setor (Tiago, 2026-12-21):
        primeiro clique abre os submenus e fica no menu */
     if((b.dataset.view||'geral')==='geral'&&state.menuAberto!==b.dataset.screen
-       &&b.dataset.screen!=='chamados'){
+       &&b.dataset.screen!=='chamados'&&b.dataset.screen!=='separacao'){
       state.menuAberto=b.dataset.screen;renderNav();return;
     }
     state.menuAberto=b.dataset.screen;
@@ -4241,7 +4246,7 @@ function renderNav(){
     /* Expedição FLV (tela geral) = tudo: limpa o filtro de estado */
     if(state.screen==='expedicao'&&state.view==='geral')state.expEstado=null;
     render();window.scrollTo(0,0);
-    if(!isHist()||!live[state.screen])fetchSheet(state.screen);
+    if(state.screen!=='separacao'&&(!isHist()||!live[state.screen]))fetchSheet(state.screen);
   })});
   nav.querySelectorAll('[data-estado]').forEach(function(b){
     b.addEventListener('click',function(){
@@ -4390,7 +4395,8 @@ function render(){
   renderNav();
   renderCalendar();
   renderSideFunnel();
-  if(state.screen==='chamados')renderChamados();
+  if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+'<section class="panel"><h2>Separação <span>Perecíveis</span></h2><p class="count">Planilha conectada. Ainda não estamos puxando os dados — montamos a tela juntos no próximo passo.</p></section>'}
+  else if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
   else if(state.view==='carros')renderCarros(state.screen);
