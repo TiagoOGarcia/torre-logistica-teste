@@ -2393,7 +2393,16 @@ function fetchSeparacao(){
     [[res[0],'cross'],[res[1],'estocado']].forEach(function(pair){
       pair[0].slice(1).forEach(function(r){var d=parseDateStr(cell(r,0));if(!d)return;
         porDia[d]=porDia[d]||{cross:0,estocado:0};porDia[d][pair[1]]++})});
-    live.separacao={cross:cross,estocado:est,porDia:porDia,at:new Date(),dateStr:hoje};
+    function maisAntiga(rows,col,vals,lojaCol){
+      var cand=rows.slice(1).filter(function(r){return vals.indexOf(norm(cell(r,col)))>=0&&parseDateStr(cell(r,0))});
+      if(!cand.length)return null;
+      cand.sort(function(a,b){return dateKeyFromStr(parseDateStr(cell(a,0)))-dateKeyFromStr(parseDateStr(cell(b,0)))});
+      var d0=parseDateStr(cell(cand[0],0)),loja=cell(cand[0],lojaCol);
+      var q=cand.filter(function(r){return parseDateStr(cell(r,0))===d0&&cell(r,lojaCol)===loja}).length;
+      return {data:d0,loja:loja,qtd:q};}
+    var antigaPendente=maisAntiga(res[1],12,['AGUARDANDO SEPARACAO'],2)||maisAntiga(res[0],8,['PENDENTE'],3);
+    var antigaMontada=maisAntiga(res[1],12,['SEPARACAO FINALIZADA'],2)||maisAntiga(res[0],8,['MONTADO'],3);
+    live.separacao={cross:cross,estocado:est,porDia:porDia,antigaPendente:antigaPendente,antigaMontada:antigaMontada,at:new Date(),dateStr:hoje};
     liveErr.separacao='';
   }).catch(function(e){liveErr.separacao='Não consegui ler a planilha agora.'})
   .then(function(){loading.separacao=false;renderKeepSearch()});
@@ -4440,7 +4449,7 @@ function render(){
   if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+kpis((function(){var d=live.separacao;if(!d)return[['Total de Etiquetas Pendentes','—','red','lendo planilha'],['Total de Etiquetas Montadas','—','green','lendo planilha'],['Total de Etiquetas em Montagem','—','','lendo planilha']];
    var c=state.view==='cross'?d.cross:state.view==='estocado'?d.estocado:{pendentes:d.cross.pendentes+d.estocado.pendentes,montadas:d.cross.montadas+d.estocado.montadas,emMontagem:d.cross.emMontagem+d.estocado.emMontagem};
    var sub=state.view==='cross'?'Cross Docking · hoje':state.view==='estocado'?'Estocado · hoje':'Cross + Estocado · hoje';
-   return[['Total de Etiquetas Pendentes',c.pendentes,'red',sub],['Total de Etiquetas Montadas',c.montadas,'green',sub],['Total de Etiquetas em Montagem',c.emMontagem,'',sub]]})())+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Status da coluna I no Cross e da coluna M no Estocado, só de hoje.</p></section>'+(state.view==='geral'?separacaoChart():'')}
+   return[['Total de Etiquetas Pendentes',c.pendentes,'red',sub],['Total de Etiquetas Montadas',c.montadas,'green',sub],['Total de Etiquetas em Montagem',c.emMontagem,'',sub]]})())+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Status da coluna I no Cross e da coluna M no Estocado, só de hoje.</p></section>'+(state.view==='geral'?separacaoChart():'')+(state.view==='geral'&&live.separacao?'<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+(live.separacao.antigaPendente?esc(live.separacao.antigaPendente.loja)+' — '+live.separacao.antigaPendente.qtd+' etiqueta(s) · '+live.separacao.antigaPendente.data:'Nenhuma pendente')+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+(live.separacao.antigaMontada?esc(live.separacao.antigaMontada.loja)+' — '+live.separacao.antigaMontada.qtd+' etiqueta(s) · '+live.separacao.antigaMontada.data:'Nenhuma montada')+'</p></section></div>':'')}
   else if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
