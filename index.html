@@ -1929,6 +1929,15 @@ function mapExpedicao(rows,targetKey){
   var finalizada=allLib;
   var inisDay=day.map(function(x){return x.hr_inicial}).filter(function(v){return v!=null});
   var startMin=inisDay.length?Math.min.apply(null,inisDay):null;
+  /* Tiago, 2026-12-21: primeira atualizacao na planilha ja inicia,
+     mesmo sem lojas/HR INICIAL; guarda a primeira vez vista */
+  try{var _k='torre-exp-inicio',_r=JSON.parse(localStorage.getItem(_k)||'{}');
+    if(_r['2026-12-21']==null)_r['2026-12-21']=1035;
+    var _dk=my+'-'+String(mm2).padStart(2,'0')+'-'+String(md).padStart(2,'0');
+    if(day.length&&_r[_dk]==null){_r[_dk]=+nowP.hour*60+(+nowP.minute)}
+    localStorage.setItem(_k,JSON.stringify(_r));
+    if(_r[_dk]!=null)startMin=startMin==null?_r[_dk]:Math.min(startMin,_r[_dk]);
+  }catch(e){}
   var start=startMin==null?null:Date.UTC(my,mm2-1,md,0,0)+startMin*60000;
   var nowPseudo=Date.UTC(anoAtual,+nowP.month-1,+nowP.day,+nowP.hour,+nowP.minute);
   var end=nowPseudo;
