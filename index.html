@@ -3696,16 +3696,11 @@ function renderChamados(){
    +'<span><i class="vt-dot fal"></i>Quebra/Falta <b>'+brl(c.faltaRes)+'</b> ('+c.pctFal+'%)</span>'
    +'</div></div></div></section>';
 
-  mainCol+='<div class="grid-chart"><section class="panel"><h2>Chamados <span>por dia</span>'
+  /* Tiago, 2026-12-21: bloco % RESOLVIDOS removido dos Chamados
+     para o CHAMADOS POR DIA ocupar a largura toda e ficar melhor. */
+  mainCol+='<section class="panel"><h2>Chamados <span>por dia</span>'
    +'<span class="hint">por dia de tratativa</span></h2>'
-   +chamadosPorDiaChart(c.porDia)+'</section>'
-   +'<section class="panel"><h2>% <span>Resolvidos</span></h2>'
-   +ring(c.pct,'<b>'+c.finalizados+' de '+c.total+'</b> finalizados<br>resolvidos + improcedentes',true)
-   +'<div class="legend-rows list">'
-   +'<div class="mini"><b><i class="lg-dot green"></i>Resolvido</b><span>'+c.resolvidos+'</span></div>'
-   +'<div class="mini"><b><i class="lg-dot red"></i>Improcedente</b><span>'+c.improcedentes+'</span></div>'
-   +'<div class="mini"><b><i class="lg-dot amber"></i>Pendente</b><span>'+c.pendentes+'</span></div>'
-   +'</div></section></div>';
+   +chamadosPorDiaChart(c.porDia)+'</section>';
 
   /* improcedentes (top 5 por valor) + por tipo (sem improcedente) */
   var tipos=['SOBRA','FALTA','AVARIA'].concat(Object.keys(c.porTipo).filter(function(t){
