@@ -1437,6 +1437,16 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  .big-name{font-size:16px}
  .big-time{font-size:26px}
 }
+
+/* linha suave dividindo uma informacao da outra no celular
+   (Tiago, 2026-12-21) */
+@media(max-width:860px){
+ main .panel{border-top:1px solid rgba(244,237,225,.30)}
+ main .kpis{border-bottom:1px solid rgba(244,237,225,.30);padding-bottom:6px}
+ main .grid2{border-top:1px solid rgba(244,237,225,.30)}
+ main .grid2>.panel{border-top:0}
+ aside.right{border-top:1px solid rgba(244,237,225,.30)}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
