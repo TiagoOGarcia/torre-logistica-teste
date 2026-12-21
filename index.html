@@ -4223,7 +4223,7 @@ function renderNav(){
     /* Chamados é tela única (sem subtemas de tempos/produtividade) */
     var subs=(id==='chamados')?''
       :sub('tempos',temposFull,temposShort)
-       +sub('produtividade','Produtividade','Produtividade')
+       +sub('produtividade','Produtividade','Produtividade'))
        +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'')
        +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):'');
     return '<div class="nav-group'+(open?' open':'')
@@ -4236,7 +4236,7 @@ function renderNav(){
     /* Submenus so aparecem ao clicar no setor (Tiago, 2026-12-21):
        primeiro clique abre os submenus e fica no menu */
     if((b.dataset.view||'geral')==='geral'&&state.menuAberto!==b.dataset.screen
-       &&b.dataset.screen!=='chamados'&&b.dataset.screen!=='separacao'){
+       &&b.dataset.screen!=='chamados'){
       state.menuAberto=b.dataset.screen;renderNav();return;
     }
     state.menuAberto=b.dataset.screen;
@@ -4395,7 +4395,7 @@ function render(){
   renderNav();
   renderCalendar();
   renderSideFunnel();
-  if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+'<section class="panel"><h2>Separação <span>Perecíveis</span></h2><p class="count">Planilha conectada. Ainda não estamos puxando os dados — montamos a tela juntos no próximo passo.</p></section>'}
+  if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Planilha conectada. Ainda não estamos puxando os dados — montamos a tela juntos no próximo passo.</p></section>'}
   else if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
