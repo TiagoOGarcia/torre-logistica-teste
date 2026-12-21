@@ -1416,6 +1416,15 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  .bar-row .track{grid-column:1/-1;order:3;height:5px}
  .bar-row .v{font-size:17px;line-height:1}
 }
+
+/* rolagem do menu trava no calendario (Tiago, 2026-12-21):
+   com o menu aberto a pagina nao desce alem dele */
+@media(max-width:860px){
+ body.menu-open{overflow:hidden}
+ body.menu-open .layout{height:calc(100dvh - var(--marquee-h));overflow-y:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ body.menu-open main,body.menu-open aside.right{height:0;overflow:hidden;top:0}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
