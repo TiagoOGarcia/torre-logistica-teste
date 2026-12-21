@@ -2011,16 +2011,16 @@ function cronometrarBdv(exp,agora){
    LIBERADO (correção ou carregamento novo), descongela e volta a
    contar até agora; a próxima virada para tudo LIBERADO congela de
    novo. Virada da operação (a data monitorada muda) zera a sessão. */
-var totalExpSessao={data:null,base:true,congeladoMin:null,congeladoDesc:''};
+var totalExpSessao={data:null,base:true,congeladoMin:null,congeladoDesc:'',jaLiberado:false};
 function congelarTempoTotalExpedicao(exp,agora){
   if(!exp||!exp.funil)return;
   if(totalExpSessao.data!==exp.data)
-    totalExpSessao={data:exp.data,base:true,congeladoMin:null,congeladoDesc:''};
+    totalExpSessao={data:exp.data,base:true,congeladoMin:null,congeladoDesc:'',jaLiberado:false};
   /* sem programação ainda: segue semeando a base, para a primeira
      leitura com lojas já tudo LIBERADO cair na última HR FINAL */
   if(!exp.total_lojas)return;
   if(exp.all_liberado){
-    if(!totalExpSessao.base&&totalExpSessao.congeladoMin==null){
+    if(!totalExpSessao.base&&!totalExpSessao.jaLiberado&&totalExpSessao.congeladoMin==null){
       var dp=exp.data.split('/'),p=spParts(agora);
       var start=Date.UTC(+dp[2],+dp[1]-1,+dp[0],14,0);
       var end=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
@@ -2030,6 +2030,7 @@ function congelarTempoTotalExpedicao(exp,agora){
         totalExpSessao.congeladoDesc='14:00 → '+p.hour+':'+p.minute+' · último liberado';
       }
     }
+    totalExpSessao.jaLiberado=true;
     if(totalExpSessao.congeladoMin!=null){
       exp.funil.total_min=totalExpSessao.congeladoMin;
       exp.funil.total_desc=totalExpSessao.congeladoDesc;
@@ -2039,6 +2040,7 @@ function congelarTempoTotalExpedicao(exp,agora){
        relógio correndo até agora, como mapExpedicao() calculou */
     totalExpSessao.congeladoMin=null;
     totalExpSessao.congeladoDesc='';
+    totalExpSessao.jaLiberado=false;
   }
   totalExpSessao.base=false;
 }
@@ -2049,18 +2051,18 @@ function congelarTempoTotalExpedicao(exp,agora){
    Primeira leitura com lojas só semeia a base (estado já todo
    liberado ao abrir cai na última HR FINAL, em expFiltrado);
    se o estado reabrir, descongela. */
-var totalEstadoSessao={data:null,base:true,congelado:{}};
+var totalEstadoSessao={data:null,base:true,congelado:{},jaLiberado:{}};
 function congelarTempoTotalEstados(exp,agora){
   if(!exp)return;
   if(totalEstadoSessao.data!==exp.data)
-    totalEstadoSessao={data:exp.data,base:true,congelado:{}};
+    totalEstadoSessao={data:exp.data,base:true,congelado:{},jaLiberado:{}};
   if(!exp.total_lojas)return;
   EXP_ESTADOS.forEach(function(estado){
     var cars=exp.cars.filter(function(x){return regiaoDe(x.loja)===estado});
     var tudo=cars.length>0&&cars.every(function(x){
       return norm(x.status_raw)==='LIBERADO'});
     if(tudo){
-      if(!totalEstadoSessao.base&&!totalEstadoSessao.congelado[estado]){
+      if(!totalEstadoSessao.base&&!totalEstadoSessao.jaLiberado[estado]&&!totalEstadoSessao.congelado[estado]){
         var dp=exp.data.split('/'),p=spParts(agora);
         var start=Date.UTC(+dp[2],+dp[1]-1,+dp[0],14,0);
         var end=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
@@ -2068,7 +2070,9 @@ function congelarTempoTotalEstados(exp,agora){
         if(min>0)totalEstadoSessao.congelado[estado]={min:min,
           desc:'14:00 → '+p.hour+':'+p.minute+' · último liberado'};
       }
-    }else delete totalEstadoSessao.congelado[estado];
+      totalEstadoSessao.jaLiberado[estado]=true;
+    }else{delete totalEstadoSessao.congelado[estado];
+      totalEstadoSessao.jaLiberado[estado]=false;}
   });
   totalEstadoSessao.base=false;
 }
