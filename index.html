@@ -3800,12 +3800,17 @@ function renderTempos(id){
    considera a hora em que o status mudou para AG QUALIDADE
    na planilha, observada nas leituras da sessao */
 var qualInferidaSessao={};
+try{qualInferidaSessao=JSON.parse(localStorage.getItem('torre-qual-inferida')||'{}')}catch(e){}
 function iniQualidade(x,nowM){
   var ini=parseHM(x.termo_qualidade);
   if(ini!=null)return ini;
   if(x.status!=='AG QUALIDADE')return null;
-  var k=x.fornecedor+'|'+(x.placa||'');
-  if(qualInferidaSessao[k]==null)qualInferidaSessao[k]=nowM;
+  var hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+  var k=hoje+'|'+x.fornecedor+'|'+(x.placa||'');
+  if(qualInferidaSessao[k]==null){
+    qualInferidaSessao[k]=nowM;
+    try{localStorage.setItem('torre-qual-inferida',JSON.stringify(qualInferidaSessao))}catch(e){}
+  }
   return qualInferidaSessao[k];
 }
 function renderQualidade(){
