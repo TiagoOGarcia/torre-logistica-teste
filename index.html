@@ -1511,6 +1511,17 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  .sub-carros{display:block!important}
  main .tabela-centro{display:none}
 }
+
+/* PC: linhas ligando certinho (Tiago, 2026-12-21) — sem
+   pedacos de linha soltos; so a linha do meio, continua */
+@media(min-width:861px){
+ main .kpis,main .kpi{border:0!important}
+ main .grid2{position:relative}
+ main .grid2>.panel:nth-child(2){border-left:0}
+ main .grid2::before{content:"";position:absolute;top:0;bottom:0;left:50%;
+   width:1px;background:rgba(244,237,225,.22)}
+ .bar-row .track{margin-left:0}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
