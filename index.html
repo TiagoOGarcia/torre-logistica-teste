@@ -4475,10 +4475,12 @@ function render(){
   renderNav();
   renderCalendar();
   renderSideFunnel();
-  if(state.screen==='separacao'){app.innerHTML=topbar('separacao','Planilha conectada')+kpis((function(){var d=live.separacao;if(!d)return[['Total de Etiquetas Pendentes','—','red','lendo planilha'],['Total de Etiquetas Montadas','—','green','lendo planilha'],['Total de Etiquetas em Montagem','—','','lendo planilha']];
-   var c=state.view==='cross'?d.cross:state.view==='estocado'?d.estocado:{pendentes:d.cross.pendentes+d.estocado.pendentes,montadas:d.cross.montadas+d.estocado.montadas,emMontagem:d.cross.emMontagem+d.estocado.emMontagem};
-   var sub=state.view==='cross'?'Cross Docking · hoje':state.view==='estocado'?'Estocado · hoje':'Cross + Estocado · hoje';
-   return[['Total de Etiquetas Pendentes',c.pendentes,'red',sub],['Total de Etiquetas Montadas',c.montadas,'green',sub],['Total de Etiquetas em Montagem',c.emMontagem,'',sub]]})())+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Status da coluna I no Cross e da coluna M no Estocado, só de hoje.</p></section>'+(separacaoChart())+(live.separacao?(function(){var a=state.view==='cross'?live.separacao.antigaCrossP:state.view==='estocado'?live.separacao.antigaEstP:live.separacao.antigaPendente;
+  if(state.screen==='separacao'){var dsep=live.separacao;
+   function kpiSep(c,sub){return kpis([['Total de Etiquetas Pendentes',c?c.pendentes:'—','red',sub],['Total de Etiquetas Montadas',c?c.montadas:'—','green',sub],['Total de Etiquetas em Montagem',c?c.emMontagem:'',sub]])}
+   var kpiHtml=state.view==='cross'?kpiSep(dsep&&dsep.cross,'Cross Docking · hoje')
+    :state.view==='estocado'?kpiSep(dsep&&dsep.estocado,'Estocado · hoje')
+    :kpiSep(dsep&&dsep.cross,'Cross Docking · hoje')+kpiSep(dsep&&dsep.estocado,'Estocado · hoje');
+   app.innerHTML=topbar('separacao','Planilha conectada')+kpiHtml+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Status da coluna I no Cross e da coluna M no Estocado, só de hoje.</p></section>'+(separacaoChart())+(live.separacao?(function(){var a=state.view==='cross'?live.separacao.antigaCrossP:state.view==='estocado'?live.separacao.antigaEstP:live.separacao.antigaPendente;
    var b=state.view==='cross'?live.separacao.antigaCrossM:state.view==='estocado'?live.separacao.antigaEstM:live.separacao.antigaMontada;
    function fmt(x){return x?esc(x.item)+' — '+x.qtd+' etiqueta(s)'+(x.loja?' · Loja '+esc(x.loja):'')+' · Etiqueta Master '+esc(x.etiqueta)+' · '+x.data+(x.origem?' · '+x.origem:''):'Nenhuma'}
    return '<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+fmt(a)+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+fmt(b)+'</p></section></div>'})():'')}
