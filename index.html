@@ -1478,6 +1478,13 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  .bar-row{border-bottom:0}
  aside.right{border-top:0}
 }
+
+/* PC: so UMA linha no meio separando esquerda de direita
+   (Tiago, 2026-12-21); sem linhas horizontais */
+@media(min-width:861px){
+ main .grid2>.panel:nth-child(2){border-left:1px solid rgba(244,237,225,.22)}
+ .aval .row,.aval-item{border-bottom:0!important;border-top:0!important}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
