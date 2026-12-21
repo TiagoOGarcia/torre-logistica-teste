@@ -2855,8 +2855,8 @@ function renderRecebimento(id){
     +ring(pct,'<b>'+c.recebidos+' de '+c.presentes+'</b> carros finalizados<br>sobre os carros presentes',true,true)
     +'</section></div>';
   mainCol+='<div class="grid2">'
-    +demorandoBlock('Demorando Mais <span>- Liberação</span>',c.demorando,c.nowM,'Nenhum carro aguardando liberação.')
-    +demorandoBlock('Demorando em <span>Conferência</span>',c.emConferencia,c.nowM,'Nenhum em conferência.')
+    +demorandoBlock('Liberação <span>- Mais Tempo Aguardando</span>',c.demorando,c.nowM,'Nenhum carro aguardando liberação.')
+    +demorandoBlock('Conferência <span>- Mais Tempo</span>',c.emConferencia,c.nowM,'Nenhum em conferência.')
     +'</div>';
 
   if(isFLV){
