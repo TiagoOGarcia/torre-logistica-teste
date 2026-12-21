@@ -1426,12 +1426,13 @@ function normStatus(raw){
   if(s.indexOf('QUALIDADE')>-1||s.indexOf('AVALIA')>-1)return 'AG QUALIDADE';
   if(s==='NAO LIBERADO')return 'NÃO LIBERADO';
   if(s==='EM CONFERENCIA')return 'EM CONFERÊNCIA';
+  if(s.replace(/\./g,'').replace(/\s+/g,' ').trim()==='AG DOCA')return 'AG DOCA';
   if(s.indexOf('DEVOLV')>-1)return 'DEVOLVIDO';
   if(s.indexOf('FINALIZAD')>-1)return 'FINALIZADA';
   if(s==='NO SHOW')return 'NO SHOW';
   return String(raw).trim().toUpperCase();
 }
-var STATUS_ORDER=['NÃO LIBERADO','ENCAMINHADO P/ PORTARIA','AG MOTORISTA','AG QUALIDADE','EM CONFERÊNCIA','FINALIZADA','DEVOLVIDO','NO SHOW'];
+var STATUS_ORDER=['NÃO LIBERADO','ENCAMINHADO P/ PORTARIA','AG MOTORISTA','AG DOCA','AG QUALIDADE','EM CONFERÊNCIA','FINALIZADA','DEVOLVIDO','NO SHOW'];
 function statusColors(s){s=norm(s);
   if(s.indexOf('FINALIZADA')>-1||s==='LIBERADO')return['#0a7a45','#39e58c'];
   if(s==='RESOLVIDO')return['#0a7a45','#7fd8a4'];
