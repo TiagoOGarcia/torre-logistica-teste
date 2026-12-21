@@ -37,11 +37,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--yellow);outline
 .marquee-text{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + (var(--marquee-h) - env(safe-area-inset-top,0px))/2);white-space:nowrap;
  font-family:"Barlow Condensed",sans-serif;font-size:clamp(16px,1.6vw,21px);font-weight:700;letter-spacing:.08em;
  text-transform:uppercase;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55);
- transform:translate(-50%,-50%);animation:marquee-loop 22s linear infinite;will-change:transform}
+ transform:translate(-50%,-50%);animation:marquee-loop 34s linear infinite;will-change:transform}
 .marquee-text b{color:var(--yellow);font-weight:700}
 /* entra pela direita, rola até sumir no canto esquerdo e reaparece na direita */
-@keyframes marquee-loop{from{transform:translate(50vw,-50%)}to{transform:translate(calc(-50vw - 100%),-50%)}}
-@media(max-width:860px){.marquee-text{animation-duration:13s}}
+@keyframes marquee-loop{from{transform:translate3d(50vw,-50%,0)}to{transform:translate3d(calc(-50vw - 100%),-50%,0)}}
+@media(max-width:860px){.marquee-text{animation-duration:20s}}
 /* laterais pretas #000 (menu, tempo da operação e faixas fora do
    dash); o vinho bem escuro, quase preto, fica só no centro (main),
    atrás dos blocos de vidro — Tiago, 2026-12-19 */
