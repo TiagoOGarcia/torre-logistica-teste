@@ -1311,6 +1311,14 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  body.menu-open main{order:5}
  body.menu-open aside.right{order:6}
 }
+
+/* menu inteiro escondido nos 3 tracinhos (Tiago, 2026-12-21):
+   abas, subtemas, calendario e Acompanhando agora so aparecem
+   ao apertar o hamburguer, para mudar de tela */
+@media(max-width:860px){
+ nav{display:none}
+ body.menu-open nav{display:grid;order:2}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
@@ -3905,6 +3913,8 @@ function renderNav(){
      +'</div>'}).join('');
   nav.querySelectorAll('[data-screen]').forEach(function(b){b.addEventListener('click',function(){
     state.screen=b.dataset.screen;state.view=b.dataset.view||'geral';state.q='';state.filter='TODOS';
+    document.body.classList.remove('menu-open'); /* mudou de tela: menu fecha */
+    if(menuToggle){menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Abrir menu')}
     /* Expedição FLV (tela geral) = tudo: limpa o filtro de estado */
     if(state.screen==='expedicao'&&state.view==='geral')state.expEstado=null;
     render();window.scrollTo(0,0);
