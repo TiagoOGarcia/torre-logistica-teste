@@ -1604,6 +1604,8 @@ function expEstadoNome(estado){
   return estado==='PARAÍBA'?'Paraíba':estado==='ALAGOAS'?'Alagoas':'Pernambuco';
 }
 var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null,menuAberto:null};
+try{var _saved=JSON.parse(localStorage.getItem('torre-tela')||'null');
+ if(_saved&&_saved.screen){state.screen=_saved.screen;state.view=_saved.view||'geral';state.expEstado=_saved.expEstado||null;state.menuAberto=_saved.screen}}catch(e){}
 var live={flv:null,pereciveis:null,expedicao:null,chamados:null,separacao:null}; // {cars, at:Date, dateStr}
 var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:'',separacao:''};
 var loading={flv:false,pereciveis:false,expedicao:false,chamados:false,separacao:false};
@@ -4325,6 +4327,7 @@ function renderNav(){
     }
     state.menuAberto=b.dataset.screen;
     state.screen=b.dataset.screen;state.view=b.dataset.view||'geral';state.q='';state.filter='TODOS';
+    try{localStorage.setItem('torre-tela',JSON.stringify({screen:state.screen,view:state.view,expEstado:state.expEstado}))}catch(e){}
     document.body.classList.remove('menu-open'); /* mudou de tela: menu fecha */
     if(menuToggle){menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Abrir menu')}
     /* Expedição FLV (tela geral) = tudo: limpa o filtro de estado */
