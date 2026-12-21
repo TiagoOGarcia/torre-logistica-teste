@@ -2932,7 +2932,8 @@ function agruparCarregamentos(cars){
    até fechar no ×, vários empilham sem travar a tela e o mesmo
    carro/chegada não repete na sessão. Só no modo Ao vivo: leitura
    que chega no Histórico é absorvida sem popup. */
-var arrivalBaseline={flv:null,pereciveis:null};  /* assinaturas dos que já chegaram */
+var arrivalBaseline={flv:null,pereciveis:null};
+var chegadaInferidaSessao={flv:{},pereciveis:{}};var presenteBaseline={flv:null,pereciveis:null};  /* assinaturas dos que já chegaram */
 var arrivalBaselineDay={flv:'',pereciveis:''};
 var arrivalShown={};    /* chave da chegada -> já subiu popup nesta sessão */
 var arrivalPopups=[];   /* fila de popups de chegada aguardando o × */
@@ -2948,6 +2949,25 @@ function assinaturaChegada(c){
 function detectarChegadas(id,cars){
   if(id!=='flv'&&id!=='pereciveis')return;
   var hoje=todaySP();
+  /* Tiago, 2026-12-21: presente sem hora lancada usa a hora em que
+     apareceu/mudou na planilha nesta sessao; quem ja estava presente
+     sem hora ao abrir nao ganha hora inventada. */
+  var _cont={},_presentes=[];
+  cars.forEach(function(c){
+    if(!c.status||c.status==='NO SHOW')return;
+    var k=[(c.fornecedor||'').toUpperCase(),(c.placa||'').toUpperCase(),
+      (c.motorista||'').toUpperCase()].join('|');
+    _cont[k]=(_cont[k]||0)+1;k=k+'|'+_cont[k];_presentes.push(k);
+    if(parseTimeLoose(c.chegada)==null){
+      if(chegadaInferidaSessao[id][k])c.chegada=chegadaInferidaSessao[id][k];
+      else if(presenteBaseline[id]&&presenteBaseline[id].indexOf(k)<0){
+        var _p=spParts(new Date());
+        c.chegada=_p.hour+':'+_p.minute;
+        chegadaInferidaSessao[id][k]=c.chegada;
+      }
+    }
+  });
+  presenteBaseline[id]=_presentes;
   var atuais=cars.filter(function(c){
     return parseTimeLoose(c.chegada)!=null&&c.status!=='NO SHOW'});
   var base=arrivalBaseline[id];
