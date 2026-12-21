@@ -3751,7 +3751,7 @@ function renderTempos(id){
 function renderQualidade(){
   if(liveGate('flv','Qualidade'))return;
   var dd=dataset('flv'),cars=dd.cars;
-  var nowM=nowMinutesSP();
+  var nowM=nowMinSP();
   var html=topbar('flv','<b>Recebimento FLV</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),'Qualidade');
   html+='<button class="backlink" data-geral="1">← Tela geral</button>';
   var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'&&parseHM(x.termo_qualidade)!=null})
