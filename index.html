@@ -4222,10 +4222,11 @@ function renderNav(){
     }
     /* Chamados é tela única (sem subtemas de tempos/produtividade) */
     var subs=(id==='chamados')?''
+      :(id==='separacao'?sub('cross','Cross Docking','Cross')+sub('estocado','Estocado','Estocado')
       :sub('tempos',temposFull,temposShort)
-       +sub('produtividade','Produtividade','Produtividade'))
+       +sub('produtividade','Produtividade','Produtividade')
        +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'')
-       +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):'');
+       +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):''));
     return '<div class="nav-group'+(open?' open':'')
      +(id==='chamados'?' nav-group-chamados':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
