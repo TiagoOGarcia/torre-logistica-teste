@@ -1339,6 +1339,29 @@ aside.right{position:sticky;z-index:1;background:transparent;background-image:no
  body.menu-open .nav-estados{margin:4px 0 0 46px}
  body.menu-open nav button.sub.estado{margin:0;width:auto;text-align:center}
 }
+
+/* menu aberto igual ao site (lateral do computador): um embaixo
+   do outro, botao principal em pilula e subtemas indentados
+   com pontinho, sem caixa (Tiago, 2026-12-21) */
+@media(max-width:860px){
+ body.menu-open nav{gap:8px;padding:10px 16px 16px}
+ body.menu-open .nav-group{gap:4px;padding:0;border-bottom:0}
+ body.menu-open nav .nav-group>button:first-child{border:1px solid var(--hair);
+  background:transparent;border-radius:24px;padding:10px 16px}
+ body.menu-open nav .nav-group>button:first-child.active{background:var(--ink);color:#211712;border-color:var(--ink)}
+ body.menu-open nav .nav-group>button:first-child.parent{border-color:rgba(224,122,82,.6);background:rgba(224,122,82,.08)}
+ body.menu-open .nav-main{font-size:15px}
+ body.menu-open nav button.sub{position:relative;margin:2px 0 0 16px;width:calc(100% - 16px);
+  min-height:38px;padding:8px 14px 8px 28px;font-size:13.5px;border:1px solid transparent;
+  background:transparent;border-radius:99px;color:var(--muted)}
+ body.menu-open nav button.sub::before{content:"";display:block;position:absolute;left:13px;top:50%;
+  width:6px;height:6px;border-radius:50%;transform:translateY(-50%);background:rgba(244,237,225,.3)}
+ body.menu-open nav button.sub.active{background:rgba(224,122,82,.12);color:var(--ink);border-color:rgba(224,122,82,.55)}
+ body.menu-open nav button.sub.active::before{background:var(--coral)}
+ body.menu-open .nav-estados{margin:2px 0 0 16px}
+ body.menu-open nav button.sub.estado{width:auto;padding:8px 14px;text-align:center}
+ body.menu-open nav button.sub.estado::before{display:none}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17100c">
