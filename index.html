@@ -3788,9 +3788,10 @@ function renderQualidade(){
   var nowM=nowMinSP();
   var html=topbar('flv','<b>Recebimento FLV</b> · '+(isHist()?'histórico de '+selDate:'ao vivo da planilha'),'Qualidade');
   html+='<button class="backlink" data-geral="1">← Tela geral</button>';
-  var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'&&parseHM(x.termo_qualidade)!=null})
-    .map(function(x){return{car:x,mins:nowM-parseHM(x.termo_qualidade)}})
-    .sort(function(a,b){return b.mins-a.mins});
+  var aval=cars.filter(function(x){return x.status==='AG QUALIDADE'})
+    .map(function(x){var ini=parseHM(x.termo_qualidade);
+      return{car:x,mins:ini==null?null:nowM-ini}})
+    .sort(function(a,b){return (b.mins==null?-1:b.mins)-(a.mins==null?-1:a.mins)});
   var todos=cars.filter(function(x){return parseHM(x.termo_qualidade)!=null})
     .map(function(x){var ini=parseHM(x.termo_qualidade),te=parseHM(x.termo);
       var fim=(x.status==='FINALIZADA'||x.status==='DEVOLVIDO')&&te!=null?te:nowM;
@@ -3803,7 +3804,7 @@ function renderQualidade(){
     ['Maior Tempo',todos.length?fmtDur(todos[0].mins):'—','red',todos.length?esc(resumo(todos[0].car.fornecedor)):'']]);
   html+='<section class="panel"><h2>Carga em <span>Avaliação</span> <span class="hint">AG qualidade · tempo desde a coluna N</span></h2>'
     +(aval.length?'<div class="aval">'+aval.map(function(a){
-      return '<div class="mini"><b>'+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtClock(a.mins)+' minutos</span></div>'}).join('')+'</div>'
+      return '<div class="mini"><b>'+esc(resumo(a.car.fornecedor))+'</b><span>'+(a.mins==null?'sem horário na coluna N':fmtClock(a.mins)+' minutos')+'</span></div>'}).join('')+'</div>'
       :'<div class="empty">Nenhum carro em avaliação agora.</div>')+'</section>';
   html+='<section class="panel"><h2>Top 5 — <span>Demoraram na Qualidade</span> <span class="hint">consolidado do dia</span></h2><div class="list">'
     +todos.slice(0,5).map(function(a,i){return '<div class="mini"><b>'+(i+1)+'. '+esc(resumo(a.car.fornecedor))+'</b><span>'+fmtDur(a.mins)+' · '+esc(a.car.status)+'</span></div>'}).join('')
