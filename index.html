@@ -2421,8 +2421,8 @@ function fetchSeparacao(){
       return {data:d0,item:item,etiqueta:cell(r0,etqCol),loja:lojaCol!=null?cell(r0,lojaCol):'',qtd:cand.filter(function(r){return parseDateStr(cell(r,0))===d0&&cell(r,itemCol)===item}).length};}
     var antigaCrossP=antigaAba(res[0],8,['PENDENTE'],3,7,null);
     var antigaCrossM=antigaAba(res[0],8,['MONTADO'],3,7,null);
-    var antigaEstP=antigaAba(res[1],12,['AGUARDANDO SEPARACAO'],9,5,2);
-    var antigaEstM=antigaAba(res[1],12,['SEPARACAO FINALIZADA'],9,5,2);
+    var antigaEstP=antigaAba(res[1],12,['AGUARDANDO SEPARACAO','AGUARDANDO MOVIMENTACAO PARA BOX','EM SEPARACAO'],2,5,2);
+    var antigaEstM=antigaAba(res[1],12,['SEPARACAO FINALIZADA','MOVIMENTACAO STAGE OUT FINALIZADA'],2,5,2);
     var antigaMontada=antigaGeral(['MONTADO'],['SEPARACAO FINALIZADA']);
     live.separacao={cross:cross,estocado:est,porDia:porDia,antigaPendente:antigaPendente,antigaMontada:antigaMontada,antigaCrossP:antigaCrossP,antigaCrossM:antigaCrossM,antigaEstP:antigaEstP,antigaEstM:antigaEstM,at:new Date(),dateStr:hoje};
     liveErr.separacao='';
@@ -4483,7 +4483,7 @@ function render(){
    app.innerHTML=topbar('separacao','Planilha conectada')+kpiHtml+'<section class="panel"><h2>'+(state.view==='cross'?'Cross <span>Docking</span>':state.view==='estocado'?'Estocado':'Separação <span>Perecíveis</span>')+'</h2><p class="count">'+(state.view==='geral'?'Geral: Cross Docking + Estocado juntos. ':'')+'Status da coluna I no Cross e da coluna M no Estocado, só de hoje.</p></section>'+(separacaoChart())+(live.separacao?(function(){var a=state.view==='cross'?live.separacao.antigaCrossP:state.view==='estocado'?live.separacao.antigaEstP:live.separacao.antigaPendente;
    var b=state.view==='cross'?live.separacao.antigaCrossM:state.view==='estocado'?live.separacao.antigaEstM:live.separacao.antigaMontada;
    function fmt(x){return x?esc(x.item)+' — '+x.qtd+' etiqueta(s)'+(x.loja?' · Loja '+esc(x.loja):'')+' · Etiqueta Master '+esc(x.etiqueta)+' · '+x.data+(x.origem?' · '+x.origem:''):'Nenhuma'}
-   return '<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+fmt(a)+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+fmt(b)+'</p></section></div>'})():'')}
+   return state.view==='estocado'?'<div class="grid2"><section class="panel"><h2>Loja Mais Antiga <span>Pendente</span></h2><p class="count">'+(a?esc(a.loja)+' — '+a.qtd+' etiqueta(s) · '+a.data:'Nenhuma')+'</p></section><section class="panel"><h2>Loja Mais Antiga <span>Montada</span></h2><p class="count">'+(b?esc(b.loja)+' — '+b.qtd+' etiqueta(s) · '+b.data:'Nenhuma')+'</p></section></div>':'<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+fmt(a)+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+fmt(b)+'</p></section></div>'})():'')}
   else if(state.screen==='chamados')renderChamados();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
