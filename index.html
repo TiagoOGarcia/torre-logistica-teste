@@ -2543,11 +2543,14 @@ function fetchProdSep(){
       var t=topMesMap[op.nome]||(topMesMap[op.nome]={abrev:op.abrev,equipe:op.equipe,volume:0,itens:0,etiquetas:{}});
       t.volume+=num(cell(r,4));t.itens+=num(cell(r,3));
       var etq=cell(r,17);if(etq)t.etiquetas[etq]=1;});
-    var topMes=Object.keys(topMesMap).map(function(k){var t=topMesMap[k];
+    var topMesTodos=Object.keys(topMesMap).map(function(k){var t=topMesMap[k];
       return {abrev:t.abrev,equipe:t.equipe,volume:Math.round(t.volume),itens:Math.round(t.itens),
               etiquetas:Object.keys(t.etiquetas).length}})
-      .sort(function(a,b){return b.volume-a.volume}).slice(0,5);
-    live.prodSep={cross:lista('cross'),estocado:lista('estocado'),at:new Date(),dateStr:alvo,porDia:porDia,topMes:topMes,mes:mesAlvo};
+      .sort(function(a,b){return b.volume-a.volume});
+    var topMes=topMesTodos.slice(0,5);
+    var topMesCross=topMesTodos.filter(function(x){return x.equipe==='cross'}).slice(0,5);
+    var topMesEstocado=topMesTodos.filter(function(x){return x.equipe==='estocado'}).slice(0,3);
+    live.prodSep={cross:lista('cross'),estocado:lista('estocado'),at:new Date(),dateStr:alvo,porDia:porDia,topMes:topMes,topMesCross:topMesCross,topMesEstocado:topMesEstocado,mes:mesAlvo};
     liveErr.prodSep='';
   }).catch(function(e){liveErr.prodSep='Não consegui ler a planilha de produtividade. Ela precisa estar compartilhada como "qualquer pessoa com o link pode ver" para o site ler ao vivo.'})
   .then(function(){loading.prodSep=false;renderKeepSearch()});
@@ -4819,12 +4822,14 @@ function render(){
                       ['Total de Etiquetas '+(eqSel==='cross'?'Cross':'Estocadas'),pd[eqSel].reduce(function(a,x){return a+x.etiquetas},0),eqSel==='estocado'?'green':'']],'kpis-cross')
                 +blocoProd('Volume <span>'+(eqSel==='cross'?'Cross':'Estocado')+'</span>',pd[eqSel])
         :('<p style="display:none"></p>'
-        +(pd.topMes&&pd.topMes.length?'<section class="panel"><h2>Top 5 <span>do mês ('+esc(pd.mes||'')+') · volume total separado</span></h2>'
-          +'<table class="conf-table"><colgroup><col style="width:34%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>'
-          +'<thead><tr><th>Operador</th><th>Equipe</th><th>Volume</th><th>Itens</th><th>Etiquetas</th></tr></thead><tbody>'
-          +pd.topMes.map(function(x,i){return '<tr><td class="conf-name">'+(i<3?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td>'
-            +'<td>'+(x.equipe==='cross'?'Cross':'Estocado')+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.itens.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
-          +'</tbody></table></section>':'')
+        +(pd.topMesCross?'<div class="grid2">'
+          +[["Top 5 Cross",pd.topMesCross],["Top 3 Estocado",pd.topMesEstocado||[]]].map(function(par){
+            return '<section class="panel"><h2>'+par[0]+' <span>do mês ('+esc(pd.mes||'')+')</span></h2>'
+            +'<table class="conf-table"><colgroup><col style="width:40%"><col style="width:20%"><col style="width:20%"><col style="width:20%"></colgroup>'
+            +'<thead><tr><th>Operador</th><th>Volume</th><th>Itens</th><th>Etiquetas</th></tr></thead><tbody>'
+            +par[1].map(function(x,i){return '<tr><td class="conf-name">'+(i<3?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.itens.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
+            +'</tbody></table></section>'}).join('')
+          +'</div>':'')
         +kpis([['Total de Volume Cross',pd.cross.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR')],
                ['Total de Volume Estocado',pd.estocado.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR'),'green'],
                ['Total de Etiquetas Cross',pd.cross.reduce(function(a,x){return a+x.etiquetas},0)],
