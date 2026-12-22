@@ -1955,6 +1955,7 @@ function mapExpedicao(rows,targetKey){
      mesmo sem lojas/HR INICIAL; guarda a primeira vez vista */
   try{var _k='torre-exp-inicio',_r=JSON.parse(localStorage.getItem(_k)||'{}');
     if(_r['2026-12-21']==null)_r['2026-12-21']=1035;
+    _r['2026-12-22']=960; /* Tiago, 2026-12-22: inicio da operacao de hoje = 16:00 */
     var _dk=my+'-'+String(mm2).padStart(2,'0')+'-'+String(md).padStart(2,'0');
     if(day.length&&_r[_dk]==null){_r[_dk]=+nowP.hour*60+(+nowP.minute)}
     localStorage.setItem(_k,JSON.stringify(_r));
