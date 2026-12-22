@@ -422,6 +422,7 @@ h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacin
 .chip:hover{color:#fff;border-color:rgba(255,179,0,.55)}
 .chip.active{background:var(--yellow);color:#33040b;border-color:var(--yellow)}
 .rows{display:grid;gap:7px}
+.row-exp{grid-template-columns:minmax(0,1.7fr) .65fr .65fr .8fr .95fr}
 .row{display:grid;grid-template-columns:minmax(0,1.7fr) .65fr .8fr .95fr;gap:12px;align-items:center;background:rgba(0,0,0,.20);border:1px solid var(--hair);border-radius:12px;padding:11px 14px;min-width:0;transition:border-color .15s,background .15s}
 .rows .row:nth-child(even){background:rgba(255,255,255,.032)}
 .row:hover{border-color:rgba(255,179,0,.38)}
@@ -3593,13 +3594,14 @@ function agruparCarregamentos(cars){
     var key=placaOk?'P:'+norm(x.placa):'S:'+idx;
     var g=map[key];
     if(!g){g=map[key]={placa:placaOk?x.placa:'',lojas:[],lojasVistas:{},
-      conferentes:{},regioes:{},statuses:{},todasLiberadas:true,
+      conferentes:{},rms:{},regioes:{},statuses:{},todasLiberadas:true,
       data:x.data||'',inis:[],finais:[]};ordem.push(g)}
     if(norm(x.status_raw)!=='LIBERADO')g.todasLiberadas=false;
     g.statuses[x.status_raw]=(g.statuses[x.status_raw]||0)+1;
     var lk=norm(x.loja);
     if(x.loja&&!g.lojasVistas[lk]){g.lojasVistas[lk]=1;g.lojas.push(x.loja)}
     if(x.conferente)g.conferentes[x.conferente]=1;
+    if(x.rm)g.rms[x.rm]=1;
     g.regioes[regiaoDe(x.loja)]=1;
     var ini=parseHM(x.hr_inicial),fin=parseHM(x.hr_final);
     if(ini!=null)g.inis.push(ini);
@@ -3632,6 +3634,7 @@ function agruparCarregamentos(cars){
     return {titulo:g.lojas.join(' / ')+' - Placa '+(g.placa||'—'),
       lojas:g.lojas,placa:g.placa,conjugado:g.lojas.length>1,
       conferentes:Object.keys(g.conferentes).join(' / '),
+      rms:Object.keys(g.rms).join(' / '),
       regioes:Object.keys(g.regioes).join(' / '),data:g.data,
       status:status,statuses:g.statuses,todasLiberadas:g.todasLiberadas,
       iniMin:iniMin,hr_inicial:iniMin==null?'':fmtClock(iniMin%1440),
@@ -4211,7 +4214,7 @@ function renderExpedicao(){
     if(state.filter!=='TODOS'&&!Object.keys(g.statuses).some(function(s){return norm(s)===norm(state.filter)}))return false;
     if(!qExp)return true;
     return norm(g.titulo).indexOf(qExp)>-1||norm(g.placa).indexOf(qExp)>-1
-      ||norm(g.conferentes).indexOf(qExp)>-1
+      ||norm(g.conferentes).indexOf(qExp)>-1||norm(g.rms).indexOf(qExp)>-1
       ||Object.keys(g.statuses).some(function(s){return norm(s).indexOf(qExp)>-1});
   });
   html+='<section class="panel"><h2>Carregamentos <span>da expedição</span></h2>'
@@ -4224,10 +4227,11 @@ function renderExpedicao(){
         :'<span class="pill '+pillClass(g.status)+'">'+esc(g.status)+'</span>';
       var finTxt=g.hr_final?' · Finalizado às '+esc(g.hr_final)
         :(g.todasLiberadas?' · sem hora final lançada':'');
-      return '<div class="row"><div><div class="name">'+esc(g.titulo)+'</div>'
+      return '<div class="row row-exp"><div><div class="name">'+esc(g.titulo)+'</div>'
        +'<div class="meta">'+esc(g.regioes)
        +(g.conjugado?' · Conjugado '+g.lojas.length+' lojas':'')+finTxt+'</div></div>'
        +'<div class="meta">Conferente<br><b>'+esc(g.conferentes||'—')+'</b></div>'
+       +'<div class="meta">RM<br><b>'+esc(g.rms||'—')+'</b></div>'
        +'<div class="meta">'+esc(g.data)+'</div>'
        +'<div style="display:flex;flex-wrap:wrap;gap:6px">'+pills+'</div></div>'}).join('')+'</div>'
      :'<div class="empty">Nenhum carregamento encontrado com esse filtro.</div>')
