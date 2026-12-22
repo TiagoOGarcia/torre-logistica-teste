@@ -466,6 +466,10 @@ h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacin
 .conf-table td.v-lib{color:#6ff2ab}
 .conf-table td.v-bdv{color:#d8b4fe}
 .conf-table td.v-tempo-rm{color:#a7f3c7;font-style:italic}
+.rm-sub{display:block;font-size:11.5px;font-style:italic;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:.02em}
+.rm-sub b{color:#a7f3c7;font-weight:600}
+.rm-sub{display:block;font-size:11.5px;font-style:italic;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:.02em}
+.rm-sub b{color:#a7f3c7;font-weight:600}
 .conf-table td.v-pend{color:#ff8a93}
 .conf-table tr.sem td{color:var(--muted)}
 .conf-table tr.sem td.zero{color:var(--faint)}
@@ -2373,6 +2377,8 @@ function cronometrarBdv(exp,agora){
     x.tempo_n=ds.length;
     x.tempo_media_min=ds.length
       ?Math.round(ds.reduce(function(a,b){return a+b},0)/ds.length):null;
+    x.tempo_rapido_min=ds.length?Math.min.apply(null,ds):null;
+    x.tempo_demorado_min=ds.length?Math.max.apply(null,ds):null;
   });
 }
 /* ---------- tempo total da Expedição congelado no último LIBERADO ----------
@@ -3635,13 +3641,19 @@ function tabelaConferentesExp(rows,total){
 }
 /* BDV por RM (Tiago, 2026-12-21/22): quantidade na coluna BDV e,
    depois dela, o tempo medio de BDV do RM em verde claro italico */
+function rmNomeCell(x){
+  var sub=(x.tempo_rapido_min!=null)
+    ?'<span class="rm-sub">mais rápido <b>'+fmtDur(x.tempo_rapido_min)+'</b>'
+     +' &nbsp;&nbsp;·&nbsp;&nbsp; mais demorado <b>'+fmtDur(x.tempo_demorado_min)+'</b></span>':'';
+  return '<td class="conf-name"><span class="conf-who"><span class="nm">'
+   +esc(x.rm)+'</span></span>'+sub+'</td>';
+}
 function bdvRmTable(d){
   return '<table class="conf-table"><colgroup><col class="c-name">'
    +'<col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>'
    +'<thead><tr><th>RM</th><th></th><th></th><th></th><th>BDV</th><th>Tempo</th></tr></thead><tbody>'
    +d.bdv_por_rm.map(function(x){
-     return '<tr><td class="conf-name"><span class="conf-who"><span class="nm">'
-      +esc(x.rm)+'</span></span></td><td></td><td></td><td></td>'
+     return '<tr>'+rmNomeCell(x)+'<td></td><td></td><td></td>'
       +'<td class="v-bdv">'+x.bdv+'</td>'
       +'<td class="v-tempo-rm">'+(x.tempo_media_min!=null?fmtDur(x.tempo_media_min):'—')+'</td></tr>'}).join('')
    +'</tbody></table>';
@@ -3777,7 +3789,9 @@ function expFiltrado(d){
       return Object.keys(m).map(function(k){
         var ds=bdvDurs.filter(function(y){return y.rm===k}).map(function(y){return y.min});
         return{rm:k,bdv:Object.keys(m[k]).length,tempo_n:ds.length,
-          tempo_media_min:ds.length?Math.round(ds.reduce(function(a,b){return a+b},0)/ds.length):null}})
+          tempo_media_min:ds.length?Math.round(ds.reduce(function(a,b){return a+b},0)/ds.length):null,
+          tempo_rapido_min:ds.length?Math.min.apply(null,ds):null,
+          tempo_demorado_min:ds.length?Math.max.apply(null,ds):null}})
         .sort(function(a,b){return b.bdv-a.bdv||a.rm.localeCompare(b.rm)})})(),
     liberado:counts['LIBERADO']||0,
     carr_liberado:countsCarr['LIBERADO']||0,
@@ -3842,7 +3856,7 @@ function renderExpedicao(){
     +'<section class="panel"><h2>BDV <span>por RM</span></h2>'
     +((d.bdv_por_rm&&d.bdv_por_rm.length)?'<table class="conf-table"><colgroup><col class="c-name"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup><thead><tr><th>RM</th><th></th><th></th><th></th><th>BDV</th><th>Tempo</th></tr></thead><tbody>'
        +d.bdv_por_rm.map(function(x){
-       return '<tr><td class="conf-name"><span class="conf-who"><span class="nm">'+esc(x.rm)+'</span></span></td><td></td><td></td><td></td><td class="v-bdv">'+x.bdv+'</td><td class="v-tempo-rm">'+(x.tempo_media_min!=null?fmtDur(x.tempo_media_min):'—')+'</td></tr>'}).join('')
+       return '<tr>'+rmNomeCell(x)+'<td></td><td></td><td></td><td class="v-bdv">'+x.bdv+'</td><td class="v-tempo-rm">'+(x.tempo_media_min!=null?fmtDur(x.tempo_media_min):'—')+'</td></tr>'}).join('')
        +'</tbody></table>'
       :'<div class="empty">Nenhum BDV com RM lançado ainda.</div>')
     +'</section></div>';
