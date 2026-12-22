@@ -2805,8 +2805,12 @@ function funnelSteps(id){
       ['Início',String(d.total_carregamentos),'carregamentos',d.total_lojas+' lojas no dia',pct(d.total_carregamentos)],
       ['Meio',String(c['EM CONFERÊNCIA']||0),'em conferência','tempo médio: '+(f.meio_media_min!=null?fmtDur(f.meio_media_min):'—'),pct(c['EM CONFERÊNCIA']||0)],
       ['Fim',String(c['LIBERADO']||0),'liberados','média total: '+(f.fim_media_min!=null?fmtDur(f.fim_media_min):'—'),pct(c['LIBERADO']||0)],
+      /* Tiago, 2026-12-22: media de BDV por hora = BDVs (em BDV +
+         liberados, que ja passaram pelo BDV) / horas da operacao */
       ['BDV',f.bdv_media_min==null?'—':fmtDur(f.bdv_media_min),'média do BDV',
-        'tempo total: '+(f.bdv_total_min==null?'—':fmtDur(f.bdv_total_min))+' • '+(f.bdv_feitos||0)+' BDV feitos',''],
+        'tempo total: '+(f.bdv_total_min==null?'—':fmtDur(f.bdv_total_min))
+        +' • '+((c['LIBERADO']||0)+(c['BDV']||0))+' BDV'
+        +(f.total_min>0?' • '+(((c['LIBERADO']||0)+(c['BDV']||0))/(f.total_min/60)).toFixed(1).replace('.',',')+' BDV/hora':''),''],
       ['Tempo Total da Operação',f.total_min==null?'—':fmtDur(f.total_min),'tempo total',totalDesc,'']
     ];
   }
