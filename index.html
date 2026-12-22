@@ -2522,14 +2522,21 @@ function fetchProdSep(){
       if(dia){if(!porDia[dia])porDia[dia]={cross:0,estocado:0,etqCross:{},etqEstocado:{}};
         porDia[dia][op.equipe]+=num(cell(r,4));
         var etqDia=cell(r,17);
-        if(etqDia)porDia[dia][op.equipe==='cross'?'etqCross':'etqEstocado'][etqDia]=1;}
-      if(dia!==hoje)return;
+        if(etqDia)porDia[dia][op.equipe==='cross'?'etqCross':'etqEstocado'][etqDia]=1;}});
+    /* Tiago, 2026-12-22: Base virou historico do mes sem o dia de
+       hoje e os numeros sumiram; sem linhas de hoje, mostra o dia
+       mais recente que existe na Base */
+    var diasBase=Object.keys(porDia).sort(function(a,b){return dateKeyFromStr(a)-dateKeyFromStr(b)});
+    var alvo=porDia[hoje]?hoje:(diasBase.length?diasBase[diasBase.length-1]:hoje);
+    res[0].slice(1).forEach(function(r){
+      if(parseDateStr(cell(r,6))!==alvo)return;
+      var op=ops[norm(cell(r,1))];if(!op)return;
       op.volume+=num(cell(r,4));op.itens+=num(cell(r,3));op.linhas++;
       var etq=cell(r,17);if(etq)op.etiquetas[etq]=1;});
     function lista(eq){return ordem.map(function(k){return ops[k]}).filter(function(o){return o.equipe===eq})
       .map(function(o){return {abrev:o.abrev,volume:Math.round(o.volume),itens:Math.round(o.itens),etiquetas:Object.keys(o.etiquetas).length}})
       .sort(function(a,b){return b.volume-a.volume||b.etiquetas-a.etiquetas})}
-    live.prodSep={cross:lista('cross'),estocado:lista('estocado'),at:new Date(),dateStr:hoje,porDia:porDia};
+    live.prodSep={cross:lista('cross'),estocado:lista('estocado'),at:new Date(),dateStr:alvo,porDia:porDia};
     liveErr.prodSep='';
   }).catch(function(e){liveErr.prodSep='Não consegui ler a planilha de produtividade. Ela precisa estar compartilhada como "qualquer pessoa com o link pode ver" para o site ler ao vivo.'})
   .then(function(){loading.prodSep=false;renderKeepSearch()});
@@ -4792,7 +4799,7 @@ function render(){
       +'<tr><td class="conf-name">TOTAL</td><td>'+totV.toLocaleString('pt-BR')+'</td><td>'+totI.toLocaleString('pt-BR')+'</td><td>'+totE+'</td></tr>'
       +'</tbody></table></section>';}
    app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis <span style="font-size:.45em">- Produtividade</span>')
-    +(pd?'<p class="count">Produtividade de hoje ('+esc(pd.dateStr)+') · leitura '+clockSP(pd.at)+'</p>'
+    +(pd?'<p class="count">Produtividade de '+esc(pd.dateStr)+' · leitura '+clockSP(pd.at)+'</p>'
         +kpis([['Total de Volume Cross',pd.cross.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR')],
                ['Total de Volume Estocado',pd.estocado.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR'),'green'],
                ['Total de Etiquetas Cross',pd.cross.reduce(function(a,x){return a+x.etiquetas},0)],
