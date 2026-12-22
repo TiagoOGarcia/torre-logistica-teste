@@ -2309,23 +2309,27 @@ function cronometrarBdv(exp,agora){
        p/ abrir depois do fim nao mostrar media vazia */
     if((!salvo||salvo.data!==exp.data||!(salvo.duracoes||[]).length)
        &&exp.data==='21/12/2026'){
-      var _seed={'EDINILDO':[29,30,60,30,30,209,269],
-        'JOSINALDO':[120,120,30,30,30,29,60],
-        'NATALI':[269,30,149,269,180,30],'GABRIELA':[30,60],
-        'MAURÍCIO':[30,29]};
+      var _seed={'EDINILDO':[[29,'054-JABOATAO + 017-MURIBECA'],[30],[60],[30],[30],[209],[269,'016-BELOJARD']],
+        'JOSINALDO':[[120,'002-VIT.SA'],[120],[30],[30],[30],[29,'023-PEDRA FG + 026-FORROCK'],[60]],
+        'NATALI':[[269,'027-VARZEA + 010-S LOUREN'],[30,'008-2 IRMAOS + 024-DOIS UNI'],[149],[269],[180],[30]],
+        'GABRIELA':[[30,'035-ABREU E LIMA'],[60,'030-PAUL CT']],
+        'MAURÍCIO':[[30,'049-C.FORTE'],[29,'038-GARANHUNS + 066-ARAPIRACA']]};
       salvo={data:exp.data,emBdv:{},semEntrada:{},duracoes:[]};
       Object.keys(_seed).forEach(function(rm){
-        _seed[rm].forEach(function(min){
-          salvo.duracoes.push({placa:'',rm:rm,min:min})})});
+        _seed[rm].forEach(function(e){
+          salvo.duracoes.push({placa:'',rm:rm,min:e[0],lojas:e[1]||''})})});
     }
     if(salvo&&salvo.data===exp.data&&salvo.emBdv)
       bdvSessao={data:exp.data,base:false,emBdv:salvo.emBdv,
         semEntrada:salvo.semEntrada||{},duracoes:salvo.duracoes||[]};
     else bdvSessao={data:exp.data,base:true,emBdv:{},semEntrada:{},duracoes:[]};
   }
-  var rmPorPlaca={};
+  var rmPorPlaca={},lojasPorPlaca={};
   (exp.cars||[]).forEach(function(x){
-    if(x.placa&&x.rm)rmPorPlaca[String(x.placa).toUpperCase()]=x.rm});
+    if(!x.placa)return;
+    var _p=String(x.placa).toUpperCase();
+    if(x.rm)rmPorPlaca[_p]=x.rm;
+    if(x.loja)(lojasPorPlaca[_p]=lojasPorPlaca[_p]||[]).push(x.loja)});
   var loadings=exp.loadings||{};
   Object.keys(loadings).forEach(function(p){
     var st=loadings[p];
@@ -2339,6 +2343,7 @@ function cronometrarBdv(exp,agora){
       if(p in bdvSessao.emBdv){
         bdvSessao.duracoes.push({placa:p,
           rm:bdvSessao.emBdv[p].rm||rmPorPlaca[p]||'',
+          lojas:(lojasPorPlaca[p]||[]).join(' + '),
           min:Math.round((agora.getTime()-bdvSessao.emBdv[p].inicio)/60000)});
         delete bdvSessao.emBdv[p];
       }
@@ -2371,14 +2376,19 @@ function cronometrarBdv(exp,agora){
   /* tempo medio de BDV de cada RM, p/ coluna depois do BDV */
   var porRm={};
   bdvSessao.duracoes.forEach(function(d){
-    if(!d.rm)return;(porRm[d.rm]=porRm[d.rm]||[]).push(d.min)});
+    if(!d.rm)return;(porRm[d.rm]=porRm[d.rm]||[]).push(d)});
   (exp.bdv_por_rm||[]).forEach(function(x){
     var ds=porRm[x.rm]||[];
+    var mins=ds.map(function(d){return d.min});
     x.tempo_n=ds.length;
     x.tempo_media_min=ds.length
-      ?Math.round(ds.reduce(function(a,b){return a+b},0)/ds.length):null;
-    x.tempo_rapido_min=ds.length?Math.min.apply(null,ds):null;
-    x.tempo_demorado_min=ds.length?Math.max.apply(null,ds):null;
+      ?Math.round(mins.reduce(function(a,b){return a+b},0)/ds.length):null;
+    var _r=ds.slice().sort(function(a,b){return a.min-b.min})[0];
+    var _d=ds.slice().sort(function(a,b){return b.min-a.min})[0];
+    x.tempo_rapido_min=_r?_r.min:null;
+    x.tempo_rapido_lojas=_r?(_r.lojas||''):'';
+    x.tempo_demorado_min=_d?_d.min:null;
+    x.tempo_demorado_lojas=_d?(_d.lojas||''):'';
   });
 }
 /* ---------- tempo total da Expedição congelado no último LIBERADO ----------
@@ -3644,7 +3654,10 @@ function tabelaConferentesExp(rows,total){
 function rmNomeCell(x){
   var sub=(x.tempo_rapido_min!=null)
     ?'<span class="rm-sub">mais rápido <b>'+fmtDur(x.tempo_rapido_min)+'</b>'
-     +' &nbsp;&nbsp;·&nbsp;&nbsp; mais demorado <b>'+fmtDur(x.tempo_demorado_min)+'</b></span>':'';
+     +(x.tempo_rapido_lojas?' ('+esc(x.tempo_rapido_lojas)+')':'')
+     +' &nbsp;&nbsp;·&nbsp;&nbsp; mais demorado <b>'+fmtDur(x.tempo_demorado_min)+'</b>'
+     +(x.tempo_demorado_lojas?' ('+esc(x.tempo_demorado_lojas)+')':'')
+     +'</span>':'';
   return '<td class="conf-name"><span class="conf-who"><span class="nm">'
    +esc(x.rm)+'</span></span>'+sub+'</td>';
 }
@@ -3787,11 +3800,17 @@ function expFiltrado(d){
     bdv_por_rm:(function(){var m={};cars.forEach(function(x){
       if((norm(x.status_raw)==='BDV'||norm(x.status_raw)==='LIBERADO')&&x.rm&&x.placa)(m[x.rm]=m[x.rm]||{})[String(x.placa).toUpperCase()]=1});
       return Object.keys(m).map(function(k){
-        var ds=bdvDurs.filter(function(y){return y.rm===k}).map(function(y){return y.min});
+        var _objs=bdvDurs.filter(function(y){return y.rm===k});
+        var ds=_objs.map(function(y){return y.min});
+        var _r=_objs.slice().sort(function(a,b){return a.min-b.min})[0];
+        var _d=_objs.slice().sort(function(a,b){return b.min-a.min})[0];
         return{rm:k,bdv:Object.keys(m[k]).length,tempo_n:ds.length,
           tempo_media_min:ds.length?Math.round(ds.reduce(function(a,b){return a+b},0)/ds.length):null,
-          tempo_rapido_min:ds.length?Math.min.apply(null,ds):null,
-          tempo_demorado_min:ds.length?Math.max.apply(null,ds):null}})
+          tempo_rapido_min:_r?_r.min:null,
+          tempo_rapido_lojas:_r?(_r.lojas||''):'',
+          tempo_demorado_min:_d?_d.min:null,
+          tempo_demorado_lojas:_d?(_d.lojas||''):''
+        }})
         .sort(function(a,b){return b.bdv-a.bdv||a.rm.localeCompare(b.rm)})})(),
     liberado:counts['LIBERADO']||0,
     carr_liberado:countsCarr['LIBERADO']||0,
