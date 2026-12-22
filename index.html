@@ -422,7 +422,7 @@ h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacin
 .chip:hover{color:#fff;border-color:rgba(255,179,0,.55)}
 .chip.active{background:var(--yellow);color:#33040b;border-color:var(--yellow)}
 .rows{display:grid;gap:7px}
-.row.row-exp{grid-template-columns:minmax(0,1.7fr) .65fr .65fr .8fr .95fr}
+.row.row-exp{grid-template-columns:minmax(0,1.7fr) .65fr .65fr .65fr .8fr .95fr}
 .row{display:grid;grid-template-columns:minmax(0,1.7fr) .65fr .8fr .95fr;gap:12px;align-items:center;background:rgba(0,0,0,.20);border:1px solid var(--hair);border-radius:12px;padding:11px 14px;min-width:0;transition:border-color .15s,background .15s}
 .rows .row:nth-child(even){background:rgba(255,255,255,.032)}
 .row:hover{border-color:rgba(255,179,0,.38)}
@@ -4232,6 +4232,17 @@ function renderExpedicao(){
        +(g.conjugado?' · Conjugado '+g.lojas.length+' lojas':'')+finTxt+'</div></div>'
        +'<div class="meta">Conferente<br><b>'+esc(g.conferentes||'—')+'</b></div>'
        +'<div class="meta">RM<br><b>'+esc(g.rms||'—')+'</b></div>'
+       +'<div class="meta">Tempo BDV<br>'+(function(){
+          var _d=(bdvSessao.duracoes||[]).filter(function(x){
+            return x.placa&&g.placa
+              &&x.placa.toUpperCase()===g.placa.toUpperCase()})[0];
+          if(_d)return '<i style="color:#6ab8ff;font-weight:700">'
+            +fmtDur(_d.min)+'</i>';
+          var _e=g.placa&&bdvSessao.emBdv[g.placa.toUpperCase()];
+          if(_e)return '<i style="color:#6ab8ff;font-weight:700">'
+            +fmtDur(Math.max(0,Math.round((Date.now()-_e.inicio)/60000)))
+            +' (em BDV)</i>';
+          return '—'})()+'</div>'
        +'<div class="meta">'+esc(g.data)+'</div>'
        +'<div style="display:flex;flex-wrap:wrap;gap:6px">'+pills+'</div></div>'}).join('')+'</div>'
      :'<div class="empty">Nenhum carregamento encontrado com esse filtro.</div>')
