@@ -2468,12 +2468,15 @@ function cronometrarBdv(exp,agora){
     }
   })();
   /* Tiago, 2026-12-22: tira 1h20 de intervalo do tempo total de
-     cada RM (piso zero); media geral recalcula no total ajustado */
+     cada RM (piso zero), mas o desconto so considera depois de 6h
+     de trabalho (lei: ninguem fica mais de 6h sem intervalo);
+     antes disso a media e a real. */
+  var _desc=(exp.funil.total_min!=null&&exp.funil.total_min>=360)?80:0;
   var _totRm={};
   bdvSessao.duracoes.forEach(function(d){
     var k=d.rm||'';_totRm[k]=(_totRm[k]||0)+d.min});
   var total=Object.keys(_totRm).reduce(function(a,k){
-    return a+(k?Math.max(0,_totRm[k]-80):_totRm[k])},0);
+    return a+(k?Math.max(0,_totRm[k]-_desc):_totRm[k])},0);
   exp.funil.bdv_feitos=bdvSessao.duracoes.length;
   exp.funil.bdv_total_min=bdvSessao.duracoes.length?total:null;
   exp.funil.bdv_media_min=bdvSessao.duracoes.length
@@ -2487,7 +2490,7 @@ function cronometrarBdv(exp,agora){
     var mins=ds.map(function(d){return d.min});
     x.tempo_n=ds.length;
     x.tempo_media_min=ds.length
-      ?Math.round(Math.max(0,mins.reduce(function(a,b){return a+b},0)-80)/ds.length):null;
+      ?Math.round(Math.max(0,mins.reduce(function(a,b){return a+b},0)-_desc)/ds.length):null;
     var _r=ds.slice().sort(function(a,b){return a.min-b.min})[0];
     var _d=ds.slice().sort(function(a,b){return b.min-a.min})[0];
     x.tempo_rapido_min=_r?_r.min:null;
@@ -4123,7 +4126,7 @@ function expFiltrado(d){
         var _r=_objs.slice().sort(function(a,b){return a.min-b.min})[0];
         var _d=_objs.slice().sort(function(a,b){return b.min-a.min})[0];
         return{rm:k,bdv:Object.keys(m[k]).length,tempo_n:ds.length,
-          tempo_media_min:ds.length?Math.round(Math.max(0,ds.reduce(function(a,b){return a+b},0)-80)/ds.length):null,
+          tempo_media_min:ds.length?Math.round(Math.max(0,ds.reduce(function(a,b){return a+b},0)-((totalMin!=null&&totalMin>=360)?80:0))/ds.length):null,
           tempo_rapido_min:_r?_r.min:null,
           tempo_rapido_lojas:_r?(_r.lojas||''):'',
           tempo_demorado_min:_d?_d.min:null,
