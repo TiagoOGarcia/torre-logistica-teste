@@ -1935,7 +1935,8 @@ function mapExpedicao(rows,targetKey){
      que o último virou LIBERADO e congela ali, mesmo que HR FINAL
      seja lançada depois. */
   var finalizada=allLib;
-  var inisDay=day.map(function(x){return x.hr_inicial}).filter(function(v){return v!=null});
+  var inisDay=day.map(function(x){return x.hr_inicial}).filter(function(v){return v!=null})
+    .map(function(v){return v<840?v+1440:v}); /* madrugada = dia seguinte */
   var startMin=inisDay.length?Math.min.apply(null,inisDay):null;
   /* Tiago, 2026-12-21: primeira atualizacao na planilha ja inicia,
      mesmo sem lojas/HR INICIAL; guarda a primeira vez vista */
@@ -1944,7 +1945,8 @@ function mapExpedicao(rows,targetKey){
     var _dk=my+'-'+String(mm2).padStart(2,'0')+'-'+String(md).padStart(2,'0');
     if(day.length&&_r[_dk]==null){_r[_dk]=+nowP.hour*60+(+nowP.minute)}
     localStorage.setItem(_k,JSON.stringify(_r));
-    if(_r[_dk]!=null)startMin=startMin==null?_r[_dk]:Math.min(startMin,_r[_dk]);
+    if(_r[_dk]!=null){var _rv=_r[_dk]<840&&monitored<todayKey?_r[_dk]+1440:_r[_dk];
+      startMin=startMin==null?_rv:Math.min(startMin,_rv)}
   }catch(e){}
   var start=startMin==null?null:Date.UTC(my,mm2-1,md,0,0)+startMin*60000;
   var nowPseudo=Date.UTC(anoAtual,+nowP.month-1,+nowP.day,+nowP.hour,+nowP.minute);
@@ -1981,7 +1983,7 @@ function mapExpedicao(rows,targetKey){
          Histórico não há leituras do dia, então fica "— · 0 feitos" */
       bdv_media_min:null,bdv_total_min:null,
       bdv_feitos:0,bdv_em_andamento:countsCarr['BDV']||0,
-      total_min:totalMin,
+      inicio_min:startMin,total_min:totalMin,
       total_desc:!day.length?'sem programação':(totalMin==null
         ?((targetKey||finalizada)?'sem hora final lançada':'aguardando primeira atualização')
         :(targetKey?'início → última hora final':(finalizada?'início → último liberado'
@@ -2358,7 +2360,7 @@ function congelarTempoTotalExpedicao(exp,agora){
   if(exp.all_liberado){
     if(!totalExpSessao.base&&!totalExpSessao.jaLiberado&&totalExpSessao.congeladoMin==null){
       var dp=exp.data.split('/'),p=spParts(agora);
-      var start=Date.UTC(+dp[2],+dp[1]-1,+dp[0],14,0);
+      var start=Date.UTC(+dp[2],+dp[1]-1,+dp[0],0,0)+((exp.funil&&exp.funil.inicio_min!=null)?exp.funil.inicio_min:840)*60000;
       var end=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
       var min=Math.round((end-start)/60000);
       if(min>0){
@@ -2400,7 +2402,7 @@ function congelarTempoTotalEstados(exp,agora){
     if(tudo){
       if(!totalEstadoSessao.base&&!totalEstadoSessao.jaLiberado[estado]&&!totalEstadoSessao.congelado[estado]){
         var dp=exp.data.split('/'),p=spParts(agora);
-        var start=Date.UTC(+dp[2],+dp[1]-1,+dp[0],14,0);
+        var start=Date.UTC(+dp[2],+dp[1]-1,+dp[0],0,0)+((exp.funil&&exp.funil.inicio_min!=null)?exp.funil.inicio_min:840)*60000;
         var end=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);
         var min=Math.round((end-start)/60000);
         if(min>0)totalEstadoSessao.congelado[estado]={min:min,
@@ -3710,13 +3712,14 @@ function expFiltrado(d){
     if(allLib&&congelado){
       totalMin=congelado.min;totalDesc=congelado.desc;
     }else if(allLib||isHist()){
-      if(ultimaFinal!=null&&ultimaFinal>840){
-        totalMin=ultimaFinal-840;totalDesc='14:00 → última hora final';
+      var _ini=(f.inicio_min!=null?f.inicio_min:840);
+      if(ultimaFinal!=null&&ultimaFinal>_ini){
+        totalMin=ultimaFinal-_ini;totalDesc='início → última hora final';
       }else totalDesc='sem hora final lançada';
     }else{
       totalMin=f.total_min;
-      totalDesc=totalMin==null?(f.total_desc||'começa às 14:00')
-        :'14:00 → agora';
+      totalDesc=totalMin==null?(f.total_desc||'aguardando primeira atualização')
+        :'início → agora';
     }
   }
   return {
@@ -3725,6 +3728,13 @@ function expFiltrado(d){
     total_carregamentos:Object.keys(byPlate).length,
     counts:counts,counts_carr:countsCarr,loadings:loadings,
     por_conferente:porConferente,por_regiao:d.por_regiao,
+    bdv_por_rm:(function(){var m={};cars.forEach(function(x){
+      if((norm(x.status_raw)==='BDV'||norm(x.status_raw)==='LIBERADO')&&x.rm&&x.placa)(m[x.rm]=m[x.rm]||{})[String(x.placa).toUpperCase()]=1});
+      return Object.keys(m).map(function(k){
+        var ds=bdvDurs.filter(function(y){return y.rm===k}).map(function(y){return y.min});
+        return{rm:k,bdv:Object.keys(m[k]).length,tempo_n:ds.length,
+          tempo_media_min:ds.length?Math.round(ds.reduce(function(a,b){return a+b},0)/ds.length):null}})
+        .sort(function(a,b){return b.bdv-a.bdv||a.rm.localeCompare(b.rm)})})(),
     liberado:counts['LIBERADO']||0,
     carr_liberado:countsCarr['LIBERADO']||0,
     carr_em_conf:countsCarr['EM CONFERÊNCIA']||0,
