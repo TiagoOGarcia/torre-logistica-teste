@@ -1621,9 +1621,9 @@ function expEstadoNome(estado){
 var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null,menuAberto:null};
 try{var _saved=JSON.parse(localStorage.getItem('torre-tela')||'null');
  if(_saved&&_saved.screen){state.screen=_saved.screen;state.view=_saved.view||'geral';state.expEstado=_saved.expEstado||null;state.menuAberto=_saved.screen}}catch(e){}
-var live={flv:null,pereciveis:null,expedicao:null,chamados:null,separacao:null}; // {cars, at:Date, dateStr}
-var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:'',separacao:''};
-var loading={flv:false,pereciveis:false,expedicao:false,chamados:false,separacao:false};
+var live={flv:null,pereciveis:null,expedicao:null,chamados:null,separacao:null,prodSep:null}; // {cars, at:Date, dateStr}
+var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:'',separacao:'',prodSep:''};
+var loading={flv:false,pereciveis:false,expedicao:false,chamados:false,separacao:false,prodSep:false};
 var nav=document.getElementById('nav'),app=document.getElementById('app');
 var menuToggle=document.getElementById('menu-toggle');
 /* histórico: selDate = 'dd/mm/aaaa' de um dia passado escolhido no
@@ -2246,7 +2246,7 @@ function expData(){var d=dataset('expedicao');return d?d.exp:null}
    docs.google.com é bloqueado por CORS na origem pública; script tag não sofre CORS.
    Callback global único por leitura, timeout de 15s, script e callback removidos ao concluir. */
 var jsonpSeq=0;
-function loadSheetJSONP(id,sheetNameOverride){
+function loadSheetJSONP(id,sheetNameOverride,sheetIdOverride){
   return new Promise(function(resolve,reject){
     var cb='__dashSheetCb_'+id+'_'+(++jsonpSeq)+'_'+Date.now();
     var script=document.createElement('script');
@@ -2272,7 +2272,7 @@ function loadSheetJSONP(id,sheetNameOverride){
       finish(null,resp);
     };
     script.onerror=function(){finish(new Error('falha de rede ao carregar a planilha'))};
-    script.src='https://docs.google.com/spreadsheets/d/'+SHEETS[id].sheetId
+    script.src='https://docs.google.com/spreadsheets/d/'+(sheetIdOverride||SHEETS[id].sheetId)
       +'/gviz/tq?tqx=out:json;responseHandler:'+cb
       +'&sheet='+encodeURIComponent(sheetNameOverride||SHEETS[id].sheetName)
       +'&headers=1&_cb='+Date.now();
@@ -2496,7 +2496,40 @@ function congelarTempoTotalEstados(exp,agora){
   });
   totalEstadoSessao.base=false;
 }
+/* Produtividade da Separacao (Tiago, 2026-12-22): planilha propria
+   (Base + Operadores). Operadores da aba Operadores (A nome, B equipe
+   MANHA CROSS/ESTOCADO, C nome abreviado exibido); na Base, volume =
+   soma QTDVOLUME (E) e etiquetas = contagem da coluna R (SEQTAREFA)
+   por operador, so do dia corrente (DATA_INICIO G). Duas visoes:
+   Volume Cross e Volume Estocado. */
+var PROD_SEP_ID='1negy1fX2Jl_eiKmt92CkuArHHlqq9l5h8gMs7wRcqt8';
+function fetchProdSep(){
+  if(loading.prodSep)return Promise.resolve();
+  loading.prodSep=true;
+  function tab(name){return loadSheetJSONP('separacao',name,PROD_SEP_ID).then(function(r){return gvizRows(r.table)})}
+  return Promise.all([tab('Base'),tab('Operadores')]).then(function(res){
+    var hoje=todaySP(),ops={},ordem=[];
+    res[1].slice(1).forEach(function(r){
+      var nome=cell(r,0);if(!nome)return;
+      var k=norm(nome);if(ops[k])return;
+      ops[k]={nome:nome,abrev:cell(r,2)||nome,equipe:norm(cell(r,1)).indexOf('ESTOCADO')>-1?'estocado':'cross',volume:0,etiquetas:{},linhas:0};
+      ordem.push(k);});
+    function num(s){var v=parseFloat(String(s||'').replace(/\./g,'').replace(',','.'));return isNaN(v)?0:v}
+    res[0].slice(1).forEach(function(r){
+      if(parseDateStr(cell(r,6))!==hoje)return;
+      var op=ops[norm(cell(r,1))];if(!op)return;
+      op.volume+=num(cell(r,4));op.linhas++;
+      var etq=cell(r,17);if(etq)op.etiquetas[etq]=1;});
+    function lista(eq){return ordem.map(function(k){return ops[k]}).filter(function(o){return o.equipe===eq})
+      .map(function(o){return {abrev:o.abrev,volume:Math.round(o.volume),etiquetas:Object.keys(o.etiquetas).length}})
+      .sort(function(a,b){return b.volume-a.volume||b.etiquetas-a.etiquetas})}
+    live.prodSep={cross:lista('cross'),estocado:lista('estocado'),at:new Date(),dateStr:hoje};
+    liveErr.prodSep='';
+  }).catch(function(e){liveErr.prodSep='Não consegui ler a planilha de produtividade. Ela precisa estar compartilhada como "qualquer pessoa com o link pode ver" para o site ler ao vivo.'})
+  .then(function(){loading.prodSep=false;renderKeepSearch()});
+}
 function fetchSeparacao(){
+  fetchProdSep();
   if(loading.separacao)return Promise.resolve();
   loading.separacao=true;renderNav();
   function tab(name){return loadSheetJSONP('separacao',name).then(function(r){return gvizRows(r.table)})}
@@ -4707,11 +4740,24 @@ function render(){
   renderCalendar();
   renderSideFunnel();
   if(state.screen==='separacao'&&state.view==='produtividade'){
-   /* Produtividade da Separacao (Tiago, 2026-12-22): menu abaixo do
-      Estocado; a base de produtividade ainda sera entregue por ele */
+   /* Produtividade da Separacao (Tiago, 2026-12-22): duas visoes,
+      Volume Cross e Volume Estocado, operadores da aba Operadores
+      (nome abreviado da coluna C), etiquetas da coluna R da Base */
+   var pd=live.prodSep;
+   function blocoProd(titulo,lista){
+     var totV=lista.reduce(function(a,x){return a+x.volume},0);
+     var totE=lista.reduce(function(a,x){return a+x.etiquetas},0);
+     return '<section class="panel"><h2>'+titulo+'</h2>'
+      +'<table class="conf-table"><colgroup><col style="width:46%"><col style="width:27%"><col style="width:27%"></colgroup>'
+      +'<thead><tr><th>Operador</th><th>Volume</th><th>Etiquetas</th></tr></thead><tbody>'
+      +lista.map(function(x,i){return '<tr><td class="conf-name">'+(i<3&&x.volume>0?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
+      +'<tr><td class="conf-name">TOTAL</td><td>'+totV.toLocaleString('pt-BR')+'</td><td>'+totE+'</td></tr>'
+      +'</tbody></table></section>';}
    app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis <span style="font-size:.45em">- Produtividade</span>')
-    +'<section class="panel"><h2>Produtividade <span>Cross Docking e Estocado</span></h2>'
-    +'<p class="count">Aguardando a base de produtividade para montar esta tela.</p></section>';}
+    +(pd?'<p class="count">Produtividade de hoje ('+esc(pd.dateStr)+') · leitura '+clockSP(pd.at)+'</p>'
+        +'<div class="grid2">'+blocoProd('Volume <span>Cross</span>',pd.cross)+blocoProd('Volume <span>Estocado</span>',pd.estocado)+'</div>'
+      :'<section class="panel"><h2>Produtividade <span>Cross e Estocado</span></h2>'
+        +'<p class="count">'+esc(liveErr.prodSep||'Carregando a planilha de produtividade…')+'</p></section>');}
   else if(state.screen==='separacao'){var dsep=live.separacao;
    function kpiSep(c,sub){return kpis([['Total de Etiquetas Pendentes',c?c.pendentes:'—','red',sub],['Total de Etiquetas Montadas',c?c.montadas:'—','green',sub],['Total de Etiquetas em Montagem',c?c.emMontagem:'',sub]],'kpis-cross')}
    /* Estocado: KPIs pelos significados da coluna R da planilha (Tiago, 2026-12-22) */
