@@ -3961,13 +3961,17 @@ function tabelaConferentesExp(rows,total){
 function rmNomeCell(x){
   /* Tiago, 2026-12-22 (desenho): embaixo do RM, uma linha p/ cada:
      BDV + Rapido: ... / BDV + Demorado: ... */
+  /* Tiago, 2026-12-22: RM com 1 BDV so mostra o rapido; rapido e
+     demorado so a partir de 2 BDVs */
   var sub=(x.tempo_rapido_min!=null)
     ?'<span class="rm-sub rm-rapido">BDV + Rápido: <b>'
      +fmtDur(x.tempo_rapido_min)+'</b>'
      +(x.tempo_rapido_lojas?' ('+esc(x.tempo_rapido_lojas)+')':'')+'</span>'
-     +'<span class="rm-sub rm-demorado">BDV + Demorado: <b>'
-     +fmtDur(x.tempo_demorado_min)+'</b>'
-     +(x.tempo_demorado_lojas?' ('+esc(x.tempo_demorado_lojas)+')':'')+'</span>'
+     +((x.tempo_n||0)>=2
+       ?'<span class="rm-sub rm-demorado">BDV + Demorado: <b>'
+        +fmtDur(x.tempo_demorado_min)+'</b>'
+        +(x.tempo_demorado_lojas?' ('+esc(x.tempo_demorado_lojas)+')':'')+'</span>'
+       :'')
      :'';
   return '<td class="conf-name"><span class="conf-who"><span class="nm">'
    +esc(x.rm)+'</span></span>'+sub+'</td>';
