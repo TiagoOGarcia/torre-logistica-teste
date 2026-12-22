@@ -2647,10 +2647,12 @@ function fetchSeparacao(){
     function conta(rows,col,map){var c={pendentes:0,montadas:0,emMontagem:0};
       rows.slice(1).forEach(function(r){
         var k=map[norm(cell(r,col))];if(k)c[k]++});return c}
-    /* Estocado: significado dos status vem da tabela Q (status) -> R (significado)
-       que o Tiago colocou na propria planilha (2026-12-22) */
+    /* Estocado: significado dos status vem da tabela P (status) -> Q (significado)
+       que o Tiago colocou na propria planilha (2026-12-22; corrigido
+       2026-12-22 15:22: a tabela e P/Q, nao Q/R - o status cru nao
+       aparece no site, so o significado) */
     var sigEst={};
-    res[1].slice(1).forEach(function(r){var q=cell(r,16),s=cell(r,17);
+    res[1].slice(1).forEach(function(r){var q=cell(r,15),s=cell(r,16);
       if(q&&s&&norm(q)!=='STATUS')sigEst[norm(q)]=s});
     function sig(status){return sigEst[norm(status)]||status}
     res[1]=res[1].filter(function(r,i){return i===0||norm(cell(r,13)).indexOf('PERECIVEL')===0});
