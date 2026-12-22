@@ -5220,8 +5220,30 @@ function initPresence(){
     }
   });
 }
+/* Tiago, 2026-12-22: tempos do registro do servidor (leitura
+   silenciosa de 1 em 1 min) publicados em topico MQTT retido;
+   o site assina e preenche sozinho o que estiver sem hora. */
+var temposClient=null;
+function initTemposSync(){
+  if(temposClient)return;
+  if(!window.mqtt){setTimeout(initTemposSync,2000);return}
+  try{
+    temposClient=window.mqtt.connect('wss://broker.emqx.io:8084/mqtt',{
+      clientId:'torre998-tempos-'+presenceId,clean:true,
+      connectTimeout:10000,reconnectPeriod:5000,keepalive:30,
+      forceNativeWebSocket:true});
+  }catch(e){temposClient=null;setTimeout(initTemposSync,30000);return}
+  temposClient.on('connect',function(){
+    temposClient.subscribe(TEMPOS_TOPIC,{qos:0})});
+  temposClient.on('message',function(topic,payload){
+    try{var _t=JSON.parse(payload.toString());
+      if(_t&&_t.data)temposRemotos=_t;}catch(e){}
+  });
+  temposClient.on('error',function(){});
+}
 render();
 initPresence();     /* contador de quem está acompanhando pelo link */
+initTemposSync();   /* tempos BDV do servidor, preenche sem hora */
 fetchHistIndex();   /* pontos verdes dos dias com cópia guardada */
 fetchSheet('flv');
 fetchSheet('pereciveis');
