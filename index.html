@@ -2469,9 +2469,11 @@ function cronometrarBdv(exp,agora){
   })();
   /* Tiago, 2026-12-22: tira 1h20 de intervalo do tempo total de
      cada RM (piso zero), mas o desconto so considera depois de 6h
-     de trabalho (lei: ninguem fica mais de 6h sem intervalo);
-     antes disso a media e a real. */
-  var _desc=(exp.funil.total_min!=null&&exp.funil.total_min>=360)?80:0;
+     de trabalho (lei: ninguem fica mais de 6h sem intervalo) e vai
+     entrando aos poucos, 20min por hora, ate os 1h20 completos com
+     10h de operacao (Tiago, 2026-12-22: tirar em periodos). */
+  var _desc=(exp.funil.total_min!=null&&exp.funil.total_min>360)
+    ?Math.min(80,Math.round((exp.funil.total_min-360)/3)):0;
   var _totRm={};
   bdvSessao.duracoes.forEach(function(d){
     var k=d.rm||'';_totRm[k]=(_totRm[k]||0)+d.min});
@@ -4126,7 +4128,7 @@ function expFiltrado(d){
         var _r=_objs.slice().sort(function(a,b){return a.min-b.min})[0];
         var _d=_objs.slice().sort(function(a,b){return b.min-a.min})[0];
         return{rm:k,bdv:Object.keys(m[k]).length,tempo_n:ds.length,
-          tempo_media_min:ds.length?Math.round(Math.max(0,ds.reduce(function(a,b){return a+b},0)-((totalMin!=null&&totalMin>=360)?80:0))/ds.length):null,
+          tempo_media_min:ds.length?Math.round(Math.max(0,ds.reduce(function(a,b){return a+b},0)-((totalMin!=null&&totalMin>360)?Math.min(80,Math.round((totalMin-360)/3)):0))/ds.length):null,
           tempo_rapido_min:_r?_r.min:null,
           tempo_rapido_lojas:_r?(_r.lojas||''):'',
           tempo_demorado_min:_d?_d.min:null,
