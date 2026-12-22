@@ -4078,6 +4078,7 @@ function expFiltrado(d){
     total_carregamentos:Object.keys(byPlate).length,
     counts:counts,counts_carr:countsCarr,loadings:loadings,
     por_conferente:porConferente,por_regiao:d.por_regiao,
+    impacto:d.impacto,
     bdv_por_rm:(function(){var m={};cars.forEach(function(x){
       if((norm(x.status_raw)==='BDV'||norm(x.status_raw)==='LIBERADO')&&x.rm&&x.placa)(m[x.rm]=m[x.rm]||{})[String(x.placa).toUpperCase()]=1});
       return Object.keys(m).map(function(k){
