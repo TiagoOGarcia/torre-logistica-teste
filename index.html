@@ -2389,6 +2389,48 @@ function cronometrarBdv(exp,agora){
            total_min:exp.funil.total_min}));
     }catch(e){}
   }
+  /* Tiago, 2026-12-22: AG TRANSPORTE e SISTEMA na coluna STATUS
+     cronometram desde que entram e ACUMULAM no dia (nao zera ao
+     sair/voltar), p/ mensurar o impacto na operacao. Por
+     carregamento (placa), somado por RM e no total do dia;
+     guardado no aparelho, zera so na proxima operacao. */
+  (function(){
+    var imp=null;
+    try{imp=JSON.parse(localStorage.getItem('torre-impacto-exp')||'null')}catch(e){}
+    if(!imp||imp.data!==exp.data)imp={data:exp.data,acum:{},em:{}};
+    var statusPlaca={};
+    (exp.cars||[]).forEach(function(x){
+      if(!x.placa)return;
+      var st=norm(x.status_norm||x.status_raw||'');
+      if(st==='AG TRANSPORTE'||st==='SISTEMA')statusPlaca[x.placa]=st;});
+    Object.keys(imp.em).forEach(function(pl){
+      if(statusPlaca[pl]!==imp.em[pl].status){
+        var e=imp.em[pl];
+        imp.acum[e.status]=imp.acum[e.status]||{};
+        var rm=e.rm||rmPorPlaca[pl]||'';
+        imp.acum[e.status][rm]=(imp.acum[e.status][rm]||0)
+          +Math.max(0,Math.round((agora.getTime()-e.inicio)/60000));
+        delete imp.em[pl];
+      }});
+    Object.keys(statusPlaca).forEach(function(pl){
+      if(!imp.em[pl])imp.em[pl]={status:statusPlaca[pl],
+        inicio:agora.getTime(),rm:rmPorPlaca[pl]||''};
+      else if(!imp.em[pl].rm&&rmPorPlaca[pl])imp.em[pl].rm=rmPorPlaca[pl];});
+    try{localStorage.setItem('torre-impacto-exp',JSON.stringify(imp))}catch(e){}
+    /* exibicao = acumulado + tempo correndo de quem esta no status */
+    var porRm={},totais={};
+    ['AG TRANSPORTE','SISTEMA'].forEach(function(st){
+      totais[st]=0;
+      Object.keys(imp.acum[st]||{}).forEach(function(rm){
+        porRm[rm]=porRm[rm]||{};porRm[rm][st]=(porRm[rm][st]||0)+imp.acum[st][rm];
+        totais[st]+=imp.acum[st][rm];});});
+    Object.keys(imp.em).forEach(function(pl){
+      var e=imp.em[pl],rm=e.rm||rmPorPlaca[pl]||'';
+      var min=Math.max(0,Math.round((agora.getTime()-e.inicio)/60000));
+      porRm[rm]=porRm[rm]||{};porRm[rm][e.status]=(porRm[rm][e.status]||0)+min;
+      totais[e.status]+=min;});
+    exp.impacto={porRm:porRm,totais:totais};
+  })();
   /* Tiago, 2026-12-22: tira 1h20 de intervalo do tempo total de
      cada RM (piso zero); media geral recalcula no total ajustado */
   var _totRm={};
@@ -3885,14 +3927,29 @@ function rmNomeCell(x){
   return '<td class="conf-name"><span class="conf-who"><span class="nm">'
    +esc(x.rm)+'</span></span>'+sub+'</td>';
 }
-function bdvRmTable(d){
+function bdvRmTable(d,comImpacto){
+  var imp=(comImpacto&&d.impacto)?d.impacto:null;
+  var linhas=d.bdv_por_rm.slice();
+  if(imp)Object.keys(imp.porRm).forEach(function(rm){
+    if(rm&&!linhas.some(function(x){return x.rm===rm}))
+      linhas.push({rm:rm,bdv:0,tempo_media_min:null});});
+  function celImp(rm,st){
+    if(!imp)return '';
+    var v=(imp.porRm[rm]||{})[st];
+    return '<td class="v-tempo-rm">'+(v?fmtDur(v):'—')+'</td>';}
   return '<table class="conf-table"><colgroup><col class="c-name">'
-   +'<col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>'
-   +'<thead><tr><th>RM</th><th></th><th></th><th></th><th>BDV</th><th>Tempo</th></tr></thead><tbody>'
-   +d.bdv_por_rm.map(function(x){
+   +'<col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num">'
+   +(imp?'<col class="c-num"><col class="c-num">':'')+'</colgroup>'
+   +'<thead><tr><th>RM</th><th></th><th></th><th></th><th>BDV</th><th>Tempo</th>'
+   +(imp?'<th>AG Transporte</th><th>Sistema</th>':'')+'</tr></thead><tbody>'
+   +linhas.map(function(x){
      return '<tr>'+rmNomeCell(x)+'<td></td><td></td><td></td>'
       +'<td class="v-bdv">'+x.bdv+'</td>'
-      +'<td class="v-tempo-rm">'+(x.tempo_media_min!=null?fmtDur(x.tempo_media_min):'—')+'</td></tr>'}).join('')
+      +'<td class="v-tempo-rm">'+(x.tempo_media_min!=null?fmtDur(x.tempo_media_min):'—')+'</td>'
+      +celImp(x.rm,'AG TRANSPORTE')+celImp(x.rm,'SISTEMA')+'</tr>'}).join('')
+   +(imp?'<tr><td class="conf-name">TOTAL DO DIA</td><td></td><td></td><td></td><td></td><td></td>'
+      +'<td class="v-tempo-rm">'+(imp.totais['AG TRANSPORTE']?fmtDur(imp.totais['AG TRANSPORTE']):'—')+'</td>'
+      +'<td class="v-tempo-rm">'+(imp.totais['SISTEMA']?fmtDur(imp.totais['SISTEMA']):'—')+'</td></tr>':'')
    +'</tbody></table>';
 }
 function totalConferentesExp(d){
@@ -4363,7 +4420,7 @@ function renderProdutividade(id){
       })()
      +'</section>'
      +'<section class="panel"><h2>BDV por <span>RM</span></h2>'
-     +(d.bdv_por_rm&&d.bdv_por_rm.length?bdvRmTable(d):'<div class="empty">Nenhum BDV de RM ainda.</div>')
+     +((d.bdv_por_rm&&d.bdv_por_rm.length)||d.impacto?bdvRmTable(d,true):'<div class="empty">Nenhum BDV de RM ainda.</div>')
      +'</section>'+footerTxt(dd,'operação de '+esc(d.data));
     app.innerHTML=html;bindTools();return;
   }
