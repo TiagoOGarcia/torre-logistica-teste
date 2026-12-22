@@ -2502,15 +2502,27 @@ function fetchSeparacao(){
     function conta(rows,col,map){var c={pendentes:0,montadas:0,emMontagem:0};
       rows.slice(1).forEach(function(r){
         var k=map[norm(cell(r,col))];if(k)c[k]++});return c}
+    /* Estocado: significado dos status vem da tabela Q (status) -> R (significado)
+       que o Tiago colocou na propria planilha (2026-12-22) */
+    var sigEst={};
+    res[1].slice(1).forEach(function(r){var q=cell(r,16),s=cell(r,17);
+      if(q&&s&&norm(q)!=='STATUS')sigEst[norm(q)]=s});
+    function sig(status){return sigEst[norm(status)]||status}
     res[1]=res[1].filter(function(r,i){return i===0||norm(cell(r,13)).indexOf('PERECIVEL')===0});
     var cross=conta(res[0],8,{'PENDENTE':'pendentes','MONTADO':'montadas','EM MONTAGEM':'emMontagem'});
     var est=conta(res[1],12,{'AGUARDANDO SEPARACAO':'pendentes','AGUARDANDO MOVIMENTACAO PARA BOX':'pendentes','SEPARACAO FINALIZADA':'montadas','MOVIMENTACAO STAGE OUT FINALIZADA':'montadas','EM SEPARACAO':'emMontagem'});
+    est.sig={};
+    res[1].slice(1).forEach(function(r){var m=sig(cell(r,12));if(m)est.sig[m]=(est.sig[m]||0)+1});
+    est.sigOrdem=['Pendente','Em Separação','Separado','Separado - Ñ Entregue','Separado - Entregue']
+      .filter(function(m){return Object.keys(sigEst).some(function(k){return sigEst[k]===m})});
+    Object.keys(est.sig).forEach(function(m){if(est.sigOrdem.indexOf(m)<0)est.sigOrdem.push(m)});
     var porDia={};
     [[res[0],'cross',8], [res[1],'estocado',12]].forEach(function(pair){
       pair[0].slice(1).forEach(function(r){var d=parseDateStr(cell(r,0));if(!d)return;
         porDia[d]=porDia[d]||{cross:0,estocado:0,crossStatus:{},estStatus:{}};
         porDia[d][pair[1]]++;
         var st=cell(r,pair[2])||'Sem status';
+        if(pair[1]==='estocado')st=sig(st);
         var bucket=pair[1]==='cross'?'crossStatus':'estStatus';
         porDia[d][bucket][st]=(porDia[d][bucket][st]||0)+1})});
     function maisAntiga(rows,col,vals,lojaCol){
@@ -4693,9 +4705,14 @@ function render(){
   renderSideFunnel();
   if(state.screen==='separacao'){var dsep=live.separacao;
    function kpiSep(c,sub){return kpis([['Total de Etiquetas Pendentes',c?c.pendentes:'—','red',sub],['Total de Etiquetas Montadas',c?c.montadas:'—','green',sub],['Total de Etiquetas em Montagem',c?c.emMontagem:'',sub]])}
+   /* Estocado: KPIs pelos significados da coluna R da planilha (Tiago, 2026-12-22) */
+   function kpiSepEst(c){var ordem=(c&&c.sigOrdem&&c.sigOrdem.length)?c.sigOrdem:['Pendente','Em Separação','Separado','Separado - Ñ Entregue','Separado - Entregue'];
+     return kpis(ordem.map(function(m){var n=m.toUpperCase();
+       var cor=n.indexOf('PENDENTE')>=0?'red':(n.indexOf('ENTREGUE')>=0&&n.indexOf('Ñ')<0&&n.indexOf('NAO')<0&&n.indexOf('NÃO')<0)?'green':(n==='SEPARADO'?'green':'');
+       return ['Total de Etiquetas — '+m,c?(c.sig[m]||0):'—',cor,'Estocado · total']}))}
    var kpiHtml=state.view==='cross'?kpiSep(dsep&&dsep.cross,'Cross Docking · total')
-    :state.view==='estocado'?kpiSep(dsep&&dsep.estocado,'Estocado · total')
-    :kpiSep(dsep&&dsep.cross,'Cross Docking · total')+kpiSep(dsep&&dsep.estocado,'Estocado · total');
+    :state.view==='estocado'?kpiSepEst(dsep&&dsep.estocado)
+    :kpiSep(dsep&&dsep.cross,'Cross Docking · total')+kpiSepEst(dsep&&dsep.estocado);
    app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis'+(state.view==='estocado'?' <span style="font-size:.45em">- Estocado</span>':state.view==='cross'?' <span style="font-size:.45em">- Cross Docking</span>':''))+kpiHtml+''+(separacaoChart())+(live.separacao?(function(){var a=state.view==='cross'?live.separacao.antigaCrossP:state.view==='estocado'?live.separacao.antigaEstP:live.separacao.antigaPendente;
    var b=state.view==='cross'?live.separacao.antigaCrossM:state.view==='estocado'?live.separacao.antigaEstM:live.separacao.antigaMontada;
    function fmt(x){return x?esc(x.item)+' — '+x.qtd+' etiqueta(s)'+(x.loja?' · Loja '+esc(x.loja):'')+' · Etiqueta Master <span style="color:#e0655f;font-weight:700">'+esc(x.etiqueta)+'</span>'+' · '+x.data+(x.origem?' · '+x.origem:''):'Nenhuma'}
