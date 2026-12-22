@@ -1621,9 +1621,9 @@ function expEstadoNome(estado){
 var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null,menuAberto:null};
 try{var _saved=JSON.parse(localStorage.getItem('torre-tela')||'null');
  if(_saved&&_saved.screen){state.screen=_saved.screen;state.view=_saved.view||'geral';state.expEstado=_saved.expEstado||null;state.menuAberto=_saved.screen}}catch(e){}
-var live={flv:null,pereciveis:null,expedicao:null,chamados:null,separacao:null,prodSep:null}; // {cars, at:Date, dateStr}
-var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:'',separacao:'',prodSep:''};
-var loading={flv:false,pereciveis:false,expedicao:false,chamados:false,separacao:false,prodSep:false};
+var live={flv:null,pereciveis:null,expedicao:null,chamados:null,separacao:null,prodSep:null,sobras:null}; // {cars, at:Date, dateStr}
+var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:'',separacao:'',prodSep:'',sobras:''};
+var loading={flv:false,pereciveis:false,expedicao:false,chamados:false,separacao:false,prodSep:false,sobras:false};
 var nav=document.getElementById('nav'),app=document.getElementById('app');
 var menuToggle=document.getElementById('menu-toggle');
 /* histórico: selDate = 'dd/mm/aaaa' de um dia passado escolhido no
@@ -2550,6 +2550,62 @@ function fetchProdSep(){
   }).catch(function(e){liveErr.prodSep='Não consegui ler a planilha de produtividade. Ela precisa estar compartilhada como "qualquer pessoa com o link pode ver" para o site ler ao vivo.'})
   .then(function(){loading.prodSep=false;renderKeepSearch()});
 }
+
+/* Sobra de Recebimento (Tiago, 2026-12-22): aba no menu Recebimento
+   Pereciveis. Planilha propria, somente leitura; fornecedor tem 72h
+   da data do recebimento p/ enviar NF acatando a sobra. Status =
+   ultima coluna (N) senao STATUS (K). */
+var SOBRAS_ID='1BxFb__hftCSt0hR7u5ujviOYQSrfdxNVijRQpexQ75k';
+function fetchSobras(){
+  if(loading.sobras)return Promise.resolve();
+  loading.sobras=true;
+  return loadSheetJSONP('pereciveis','',SOBRAS_ID).then(function(resp){
+    var rows=gvizRows(resp.table),now=new Date(),items=[];
+    rows.slice(1).forEach(function(r){
+      if(!r.some(function(c){return String(c||'').trim()}))return;
+      var rec=parseDateStr(cell(r,0));
+      var status=(cell(r,13)||cell(r,10)||'SEM STATUS').toUpperCase();
+      var prazoH=null,estado=null;
+      if(rec){var pp=rec.split('/');var limite=new Date(+pp[2],+pp[1]-1,+pp[0]).getTime()+72*3600*1000;
+        prazoH=(limite-now.getTime())/3600000;
+        estado=status==='RESOLVIDO'?'RESOLVIDO':prazoH<0?'ESTOURADO':prazoH<=24?'VENCENDO':'NO PRAZO';}
+      items.push({dataRec:rec||cell(r,0),codigo:cell(r,1),qtd:cell(r,2),emb:cell(r,3),
+        validade:parseDateStr(cell(r,4))||cell(r,4),carga:cell(r,7),conferente:cell(r,8),
+        fornecedor:cell(r,9)||'SEM FORNECEDOR',status:status,prazoH:prazoH,estado:estado});});
+    live.sobras={items:items,at:now};liveErr.sobras='';
+  }).catch(function(e){liveErr.sobras='Não consegui ler a planilha de sobras agora.'})
+  .then(function(){loading.sobras=false;renderKeepSearch()});
+}
+function renderSobras(){
+  var d=live.sobras;
+  var head=topbar('pereciveis','Planilha conectada','Recebimento Perecíveis <span style="font-size:.45em">- Sobra de Recebimento</span>');
+  if(!d){app.innerHTML=head+'<section class="panel"><h2>Sobra de <span>Recebimento</span></h2><p class="count">'+esc(liveErr.sobras||'Carregando a planilha de sobras…')+'</p></section>';return;}
+  var items=d.items.slice().sort(function(a,b){
+    var ord={ESTOURADO:0,VENCENDO:1,'NO PRAZO':2,RESOLVIDO:3};
+    return (ord[a.estado]==null?4:ord[a.estado])-(ord[b.estado]==null?4:ord[b.estado])
+      ||(a.prazoH==null?9e9:a.prazoH)-(b.prazoH==null?9e9:b.prazoH);});
+  function conta(f){return items.filter(f).length}
+  var estourados=items.filter(function(i){return i.estado==='ESTOURADO'});
+  function prazoTxt(i){
+    if(i.estado==='RESOLVIDO')return '<span style="color:#7ac74f;font-weight:700">Resolvido</span>';
+    if(i.prazoH==null)return '—';
+    if(i.prazoH<0)return '<span style="color:#e0655f;font-weight:700">Estourado há '+Math.floor(-i.prazoH/24)+'d '+Math.floor(-i.prazoH%24)+'h</span>';
+    return 'Restam '+Math.floor(i.prazoH)+'h'+pad(Math.round(i.prazoH%1*60));}
+  app.innerHTML=head
+   +'<p class="count">Leitura '+clockSP(d.at)+' · fornecedor tem 72h do recebimento para enviar a NF da sobra</p>'
+   +kpis([['Total de Sobras',items.length],
+          ['Resolvidos',conta(function(i){return i.status==='RESOLVIDO'}),'green'],
+          ['Pendentes',conta(function(i){return i.status!=='RESOLVIDO'})],
+          ['72h Estouradas',estourados.length,'red'],
+          ['No Prazo',conta(function(i){return i.estado==='NO PRAZO'||i.estado==='VENCENDO'}),'green']])
+   +(estourados.length?'<section class="panel"><h2>72h Vencidas <span>— liberado solicitar saldo ao Time de Controle de Estoque</span></h2>'
+     +estourados.map(function(i){return '<p class="count">⚠️ '+esc(i.fornecedor)+' · '+esc(i.codigo)+' · '+esc(i.qtd)+' · '+esc(i.status)+' · rec. '+esc(i.dataRec)+'</p>'}).join('')
+     +'</section>':'')
+   +'<section class="panel"><h2>Sobras <span>de Recebimento</span></h2>'
+   +'<table class="conf-table"><thead><tr><th>Data REC</th><th>Código</th><th>Qtd</th><th>Fornecedor</th><th>Conferente</th><th>Status</th><th>Prazo 72h</th><th>Validade</th></tr></thead><tbody>'
+   +items.map(function(i){return '<tr><td>'+esc(i.dataRec)+'</td><td>'+esc(i.codigo)+'</td><td>'+esc(i.qtd)+'</td><td class="conf-name">'+esc(i.fornecedor)+'</td><td>'+esc(i.conferente)+'</td><td>'+esc(i.status)+'</td><td>'+prazoTxt(i)+'</td><td>'+esc(i.validade)+'</td></tr>'}).join('')
+   +'</tbody></table></section>';
+}
 function fetchSeparacao(){
   fetchProdSep();
   if(loading.separacao)return Promise.resolve();
@@ -2620,6 +2676,7 @@ function fetchSeparacao(){
 }
 function fetchSheet(id){
   if(id==='separacao')return fetchSeparacao();
+  if(id==='pereciveis')fetchSobras();
   if(loading[id])return Promise.resolve();
   loading[id]=true;renderNav();
   return loadSheetJSONP(id).then(function(resp){
@@ -4621,7 +4678,8 @@ function renderNav(){
       :sub('tempos',temposFull,temposShort)
        +sub('produtividade','Produtividade','Produtividade')
        +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'')
-       +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):''));
+       +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):'')
+       +(id==='pereciveis'?sub('sobras','Sobra de Recebimento','Sobras'):''));
     return '<div class="nav-group'+(open?' open':'')
      +(id==='chamados'?' nav-group-chamados':'')+'">'
      +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
@@ -4845,6 +4903,7 @@ function render(){
    function fmt(x){return x?esc(x.item)+' — '+x.qtd+' etiqueta(s)'+(x.loja?' · Loja '+esc(x.loja):'')+' · Etiqueta Master <span style="color:#e0655f;font-weight:700">'+esc(x.etiqueta)+'</span>'+' · '+x.data+(x.origem?' · '+x.origem:''):'Nenhuma'}
    return state.view==='estocado'?'<div class="grid2"><section class="panel"><h2>Loja Mais Antiga <span>Pendente</span></h2><p class="count">'+(a?'<span style="color:#e0655f;font-weight:700">'+esc(a.loja)+'</span> — '+a.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(a.etiqueta)+'</span> · '+a.data:'Nenhuma')+'</p></section><section class="panel"><h2>Loja Mais Antiga <span>em Montagem</span></h2><p class="count">'+(b?'<span style="color:#e0655f;font-weight:700">'+esc(b.loja)+'</span> — '+b.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(b.etiqueta)+'</span> · '+b.data:'Nenhuma')+'</p></section></div>':'<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+fmt(a)+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+fmt(b)+'</p></section></div>'+'<section class="panel"><h2>Etiquetas em <span>Montagem</span></h2>'+(live.separacao.emMontagemLista&&live.separacao.emMontagemLista.length? '<div style="display:flex;gap:18px;flex-wrap:wrap;padding-bottom:8px">'+live.separacao.emMontagemLista.map(function(x){return '<p class="count" style="flex:1 1 240px"><span style="color:#e0655f;font-weight:700">'+esc(x.etiqueta)+'</span> — '+esc(x.desc)+' · '+x.data+' · '+x.origem+'</p>'}).join('')+'</div>':'<p class="count">Nenhuma etiqueta em montagem</p>')+'</section>'+(state.view==='geral'&&live.separacao?'<div class="grid2"><section class="panel"><h2>Loja Mais Antiga <span>Pendente</span></h2><p class="count">'+(live.separacao.antigaEstP?'<span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstP.loja)+'</span> — '+live.separacao.antigaEstP.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstP.etiqueta)+'</span> · '+live.separacao.antigaEstP.data:'Nenhuma')+'</p></section><section class="panel"><h2>Loja Mais Antiga <span>em Montagem</span></h2><p class="count">'+(live.separacao.antigaEstM?'<span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstM.loja)+'</span> — '+live.separacao.antigaEstM.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstM.etiqueta)+'</span> · '+live.separacao.antigaEstM.data:'Nenhuma')+'</p></section></div>':'')})():'')}
   else if(state.screen==='chamados')renderChamados();
+  else if(state.screen==='pereciveis'&&state.view==='sobras')renderSobras();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
   else if(state.view==='carros')renderCarros(state.screen);
