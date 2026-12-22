@@ -469,11 +469,11 @@ h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacin
 .rm-sub{display:block;font-size:11.5px;font-style:italic;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:.02em;text-transform:none}
 .rm-rapido{color:#a7f3c7;font-style:italic}
 .rm-demorado{color:#ff8a80;font-style:italic}
-.rm-sub b{color:#a7f3c7;font-weight:600}
+.rm-sub b{font-weight:600}.rm-rapido b{color:#a7f3c7}.rm-demorado b{color:#ff8a80}
 .rm-sub{display:block;font-size:11.5px;font-style:italic;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:.02em;text-transform:none}
 .rm-rapido{color:#a7f3c7;font-style:italic}
 .rm-demorado{color:#ff8a80;font-style:italic}
-.rm-sub b{color:#a7f3c7;font-weight:600}
+.rm-sub b{font-weight:600}.rm-rapido b{color:#a7f3c7}.rm-demorado b{color:#ff8a80}
 .conf-table td.v-pend{color:#ff8a93}
 .conf-table tr.sem td{color:var(--muted)}
 .conf-table tr.sem td.zero{color:var(--faint)}
@@ -3676,14 +3676,16 @@ function tabelaConferentesExp(rows,total){
 /* BDV por RM (Tiago, 2026-12-21/22): quantidade na coluna BDV e,
    depois dela, o tempo medio de BDV do RM em verde claro italico */
 function rmNomeCell(x){
+  /* Tiago, 2026-12-22 (desenho): embaixo do RM, uma linha p/ cada:
+     BDV + Rapido: ... / BDV + Demorado: ... */
   var sub=(x.tempo_rapido_min!=null)
-    ?'<span class="rm-sub"><span class="rm-rapido">mais rápido <b>'
+    ?'<span class="rm-sub rm-rapido">BDV + Rápido: <b>'
      +fmtDur(x.tempo_rapido_min)+'</b>'
      +(x.tempo_rapido_lojas?' ('+esc(x.tempo_rapido_lojas)+')':'')+'</span>'
-     +' &nbsp;&nbsp;·&nbsp;&nbsp; <span class="rm-demorado">mais demorado <b>'
+     +'<span class="rm-sub rm-demorado">BDV + Demorado: <b>'
      +fmtDur(x.tempo_demorado_min)+'</b>'
      +(x.tempo_demorado_lojas?' ('+esc(x.tempo_demorado_lojas)+')':'')+'</span>'
-     +'</span>':'';
+     :'';
   return '<td class="conf-name"><span class="conf-who"><span class="nm">'
    +esc(x.rm)+'</span></span>'+sub+'</td>';
 }
