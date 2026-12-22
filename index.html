@@ -2498,10 +2498,10 @@ function congelarTempoTotalEstados(exp,agora){
 }
 /* Produtividade da Separacao (Tiago, 2026-12-22): planilha propria
    (Base + Operadores). Operadores da aba Operadores (A nome, B equipe
-   MANHA CROSS/ESTOCADO, C nome abreviado exibido); na Base, volume =
-   soma QTDVOLUME (E) e etiquetas = contagem da coluna R (SEQTAREFA)
-   por operador, so do dia corrente (DATA_INICIO G). Duas visoes:
-   Volume Cross e Volume Estocado. */
+   MANHA CROSS/ESTOCADO, C nome abreviado exibido); na Base SOMENTE
+   DATA_INICIO (G), SEQTAREFA (R) e operador (B) - Tiago, 2026-12-22:
+   nao contar mais volume. Produtividade = etiquetas (SEQTAREFA
+   distintos) por operador. */
 var PROD_SEP_ID='1negy1fX2Jl_eiKmt92CkuArHHlqq9l5h8gMs7wRcqt8';
 function fetchProdSep(){
   if(loading.prodSep)return Promise.resolve();
@@ -2512,15 +2512,13 @@ function fetchProdSep(){
     res[1].slice(1).forEach(function(r){
       var nome=cell(r,0);if(!nome)return;
       var k=norm(nome);if(ops[k])return;
-      ops[k]={nome:nome,abrev:cell(r,2)||nome,equipe:norm(cell(r,1)).indexOf('ESTOCADO')>-1?'estocado':'cross',volume:0,itens:0,etiquetas:{},linhas:0};
+      ops[k]={nome:nome,abrev:cell(r,2)||nome,equipe:norm(cell(r,1)).indexOf('ESTOCADO')>-1?'estocado':'cross',etiquetas:{}};
       ordem.push(k);});
-    function num(s){var v=parseFloat(String(s||'').replace(/\./g,'').replace(',','.'));return isNaN(v)?0:v}
     var porDia={};
     res[0].slice(1).forEach(function(r){
       var op=ops[norm(cell(r,1))];if(!op)return;
       var dia=parseDateStr(cell(r,6));
-      if(dia){if(!porDia[dia])porDia[dia]={cross:0,estocado:0,etqCross:{},etqEstocado:{}};
-        porDia[dia][op.equipe]+=num(cell(r,4));
+      if(dia){if(!porDia[dia])porDia[dia]={etqCross:{},etqEstocado:{}};
         var etqDia=cell(r,17);
         if(etqDia)porDia[dia][op.equipe==='cross'?'etqCross':'etqEstocado'][etqDia]=1;}});
     /* Tiago, 2026-12-22: producao do dia e so de hoje; sem linhas
@@ -2529,24 +2527,21 @@ function fetchProdSep(){
     res[0].slice(1).forEach(function(r){
       if(parseDateStr(cell(r,6))!==alvo)return;
       var op=ops[norm(cell(r,1))];if(!op)return;
-      op.volume+=num(cell(r,4));op.itens+=num(cell(r,3));op.linhas++;
       var etq=cell(r,17);if(etq)op.etiquetas[etq]=1;});
     function lista(eq){return ordem.map(function(k){return ops[k]}).filter(function(o){return o.equipe===eq})
-      .map(function(o){return {abrev:o.abrev,volume:Math.round(o.volume),itens:Math.round(o.itens),etiquetas:Object.keys(o.etiquetas).length}})
-      .sort(function(a,b){return b.volume-a.volume||b.etiquetas-a.etiquetas})}
-    /* Tiago, 2026-12-22: Top 5 do mes pelo volume total separado */
+      .map(function(o){return {abrev:o.abrev,etiquetas:Object.keys(o.etiquetas).length}})
+      .sort(function(a,b){return b.etiquetas-a.etiquetas})}
+    /* Tiago, 2026-12-22: Top do mes pelas etiquetas separadas */
     var mesAlvo=alvo.slice(3),topMesMap={};
     res[0].slice(1).forEach(function(r){
       var dia=parseDateStr(cell(r,6));
       if(!dia||dia.slice(3)!==mesAlvo)return;
       var op=ops[norm(cell(r,1))];if(!op)return;
-      var t=topMesMap[op.nome]||(topMesMap[op.nome]={abrev:op.abrev,equipe:op.equipe,volume:0,itens:0,etiquetas:{}});
-      t.volume+=num(cell(r,4));t.itens+=num(cell(r,3));
+      var t=topMesMap[op.nome]||(topMesMap[op.nome]={abrev:op.abrev,equipe:op.equipe,etiquetas:{}});
       var etq=cell(r,17);if(etq)t.etiquetas[etq]=1;});
     var topMesTodos=Object.keys(topMesMap).map(function(k){var t=topMesMap[k];
-      return {abrev:t.abrev,equipe:t.equipe,volume:Math.round(t.volume),itens:Math.round(t.itens),
-              etiquetas:Object.keys(t.etiquetas).length}})
-      .sort(function(a,b){return b.volume-a.volume});
+      return {abrev:t.abrev,equipe:t.equipe,etiquetas:Object.keys(t.etiquetas).length}})
+      .sort(function(a,b){return b.etiquetas-a.etiquetas});
     var topMes=topMesTodos.slice(0,5);
     var topMesCross=topMesTodos.filter(function(x){return x.equipe==='cross'}).slice(0,5);
     var topMesEstocado=topMesTodos.filter(function(x){return x.equipe==='estocado'}).slice(0,3);
@@ -4799,18 +4794,16 @@ function render(){
   renderSideFunnel();
   if(state.screen==='separacao'&&(state.view==='produtividade'||state.view==='cross'||state.view==='estocado')){
    /* Produtividade da Separacao (Tiago, 2026-12-22): duas visoes,
-      Volume Cross e Volume Estocado, operadores da aba Operadores
+      Etiquetas Cross e Estocado, operadores da aba Operadores
       (nome abreviado da coluna C), etiquetas da coluna R da Base */
    var pd=live.prodSep;
    function blocoProd(titulo,lista){
-     var totV=lista.reduce(function(a,x){return a+x.volume},0);
-     var totI=lista.reduce(function(a,x){return a+x.itens},0);
      var totE=lista.reduce(function(a,x){return a+x.etiquetas},0);
      return '<section class="panel"><h2>'+titulo+'</h2>'
-      +'<table class="conf-table"><colgroup><col style="width:40%"><col style="width:20%"><col style="width:20%"><col style="width:20%"></colgroup>'
-      +'<thead><tr><th>Operador</th><th>Volume</th><th>Itens</th><th>Etiquetas</th></tr></thead><tbody>'
-      +lista.map(function(x,i){return '<tr><td class="conf-name">'+(i<3&&x.volume>0?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.itens.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
-      +'<tr><td class="conf-name">TOTAL</td><td>'+totV.toLocaleString('pt-BR')+'</td><td>'+totI.toLocaleString('pt-BR')+'</td><td>'+totE+'</td></tr>'
+      +'<table class="conf-table"><colgroup><col style="width:70%"><col style="width:30%"></colgroup>'
+      +'<thead><tr><th>Operador</th><th>Etiquetas</th></tr></thead><tbody>'
+      +lista.map(function(x,i){return '<tr><td class="conf-name">'+(i<3&&x.etiquetas>0?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
+      +'<tr><td class="conf-name">TOTAL</td><td>'+totE+'</td></tr>'
       +'</tbody></table></section>';}
    /* Tiago, 2026-12-22: menu Cross mostra so a producao do Cross,
       menu Estocado so a do Estocado; Produtividade mostra os dois */
@@ -4818,23 +4811,20 @@ function render(){
    var eqNome=eqSel==='cross'?'Cross Docking':eqSel==='estocado'?'Estocado':'Produtividade';
    app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis <span style="font-size:.45em">- '+eqNome+'</span>')
     +(pd?'<p class="count">Produtividade de '+esc(pd.dateStr)+' · leitura '+clockSP(pd.at)+'</p>'
-        +(eqSel?kpis([['Total de Volume '+(eqSel==='cross'?'Cross':'Estocado'),pd[eqSel].reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR'),eqSel==='estocado'?'green':''],
-                      ['Total de Etiquetas '+(eqSel==='cross'?'Cross':'Estocadas'),pd[eqSel].reduce(function(a,x){return a+x.etiquetas},0),eqSel==='estocado'?'green':'']],'kpis-cross')
-                +blocoProd('Volume <span>'+(eqSel==='cross'?'Cross':'Estocado')+'</span>',pd[eqSel])
+        +(eqSel?kpis([['Total de Etiquetas '+(eqSel==='cross'?'Cross':'Estocadas'),pd[eqSel].reduce(function(a,x){return a+x.etiquetas},0),eqSel==='estocado'?'green':'']],'kpis-cross')
+                +blocoProd('Etiquetas <span>'+(eqSel==='cross'?'Cross':'Estocado')+'</span>',pd[eqSel])
         :('<p style="display:none"></p>'
         +(pd.topMesCross?'<div class="grid2">'
           +[["Top 5 Cross",pd.topMesCross],["Top 3 Estocado",pd.topMesEstocado||[]]].map(function(par){
             return '<section class="panel"><h2>'+par[0]+' <span>do mês ('+esc(pd.mes||'')+')</span></h2>'
-            +'<table class="conf-table"><colgroup><col style="width:40%"><col style="width:20%"><col style="width:20%"><col style="width:20%"></colgroup>'
-            +'<thead><tr><th>Operador</th><th>Volume</th><th>Itens</th><th>Etiquetas</th></tr></thead><tbody>'
-            +par[1].map(function(x,i){return '<tr><td class="conf-name">'+(i<3?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.itens.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
+            +'<table class="conf-table"><colgroup><col style="width:70%"><col style="width:30%"></colgroup>'
+            +'<thead><tr><th>Operador</th><th>Etiquetas</th></tr></thead><tbody>'
+            +par[1].map(function(x,i){return '<tr><td class="conf-name">'+(i<3?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
             +'</tbody></table></section>'}).join('')
           +'</div>':'')
-        +kpis([['Total de Volume Cross',pd.cross.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR')],
-               ['Total de Volume Estocado',pd.estocado.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR'),'green'],
-               ['Total de Etiquetas Cross',pd.cross.reduce(function(a,x){return a+x.etiquetas},0)],
-               ['Total de Etiquetas Estocadas',pd.estocado.reduce(function(a,x){return a+x.etiquetas},0),'green']])
-        +'<div class="grid2">'+blocoProd('Volume <span>Cross</span>',pd.cross)+blocoProd('Volume <span>Estocado</span>',pd.estocado)+'</div>'))
+        +kpis([['Total de Etiquetas Cross',pd.cross.reduce(function(a,x){return a+x.etiquetas},0)],
+               ['Total de Etiquetas Estocadas',pd.estocado.reduce(function(a,x){return a+x.etiquetas},0),'green']],'kpis-cross')
+        +'<div class="grid2">'+blocoProd('Etiquetas <span>Cross</span>',pd.cross)+blocoProd('Etiquetas <span>Estocado</span>',pd.estocado)+'</div>'))
 
       :'<section class="panel"><h2>Produtividade <span>Cross e Estocado</span></h2>'
         +'<p class="count">'+esc(liveErr.prodSep||'Carregando a planilha de produtividade…')+'</p></section>');}
@@ -4849,8 +4839,7 @@ function render(){
     :state.view==='estocado'?kpiSepEst(dsep&&dsep.estocado)
     :kpiSep(dsep&&dsep.cross,'Cross Docking · total')+kpiSepEst(dsep&&dsep.estocado);
    app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis'+(state.view==='estocado'?' <span style="font-size:.45em">- Estocado</span>':state.view==='cross'?' <span style="font-size:.45em">- Cross Docking</span>':''))+kpiHtml+''+(separacaoChart())+(state.view!=='cross'&&state.view!=='estocado'
-   ?prodSepChart('Produtividade total',function(d,k){return Math.round(d[k]||0)})
-    +prodSepChart('Etiquetas separadas',function(d,k){return Object.keys(d[k==='cross'?'etqCross':'etqEstocado']||{}).length})
+   ?prodSepChart('Etiquetas separadas',function(d,k){return Object.keys(d[k==='cross'?'etqCross':'etqEstocado']||{}).length})
    :'')+(live.separacao?(function(){var a=state.view==='cross'?live.separacao.antigaCrossP:state.view==='estocado'?live.separacao.antigaEstP:live.separacao.antigaPendente;
    var b=state.view==='cross'?live.separacao.antigaCrossM:state.view==='estocado'?live.separacao.antigaEstM:live.separacao.antigaMontada;
    function fmt(x){return x?esc(x.item)+' — '+x.qtd+' etiqueta(s)'+(x.loja?' · Loja '+esc(x.loja):'')+' · Etiqueta Master <span style="color:#e0655f;font-weight:700">'+esc(x.etiqueta)+'</span>'+' · '+x.data+(x.origem?' · '+x.origem:''):'Nenhuma'}
