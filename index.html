@@ -2432,6 +2432,41 @@ function cronometrarBdv(exp,agora){
       totais[e.status]+=min;});
     exp.impacto={porRm:porRm,totais:totais};
   })();
+  /* Tiago, 2026-12-22: tempos sincronizados entre aparelhos (MQTT
+     retido): quem viu a virada BDV->LIBERADO publica; quem abriu
+     depois recebe e o TEMPO por RM aparece igual em todo aparelho,
+     p/ analisar e corrigir rapido. Semente de 22/12/2026 do registro
+     do servidor (leitura silenciosa de 1 em 1 min). */
+  (function(){
+    var _chave=function(d){return (d.placa||'')+'|'+(d.rm||'')+'|'+d.min};
+    var _tem={};bdvSessao.duracoes.forEach(function(d){_tem[_chave(d)]=1});
+    var _juntar=function(lista){(lista||[]).forEach(function(d){
+      if(d&&d.min!=null&&!_tem[_chave(d)]){
+        _tem[_chave(d)]=1;bdvSessao.duracoes.push(d)}})};
+    if(exp.data==='22/12/2026')_juntar([
+      {placa:'MMY2B77',rm:'GABRIELA',min:10,lojas:'047-BOA VIA'},
+      {placa:'NTM2H71',rm:'MAURÍCIO',min:50,lojas:'027-VARZEA + 010-S LOUREN'}]);
+    if(temposRemotos&&temposRemotos.data===exp.data){
+      _juntar(temposRemotos.duracoes);
+      Object.keys(temposRemotos.emBdv||{}).forEach(function(pl){
+        var r=temposRemotos.emBdv[pl];
+        if(r&&r.inicio&&(!bdvSessao.emBdv[pl]
+           ||r.inicio<bdvSessao.emBdv[pl].inicio))
+          bdvSessao.emBdv[pl]={inicio:r.inicio,rm:r.rm||''};
+        delete bdvSessao.semEntrada[pl];});
+    }
+    try{localStorage.setItem('torre-bdv-rm',JSON.stringify(
+      {data:bdvSessao.data,emBdv:bdvSessao.emBdv,
+       semEntrada:bdvSessao.semEntrada,duracoes:bdvSessao.duracoes}))}catch(e){}
+    var _ag=Date.now();
+    if(window.presenceClient&&presenceClient.connected
+       &&_ag-(window._temposPub||0)>60000){
+      window._temposPub=_ag;
+      try{presenceClient.publish(TEMPOS_TOPIC,JSON.stringify(
+        {data:exp.data,duracoes:bdvSessao.duracoes,emBdv:bdvSessao.emBdv}),
+        {qos:0,retain:true})}catch(e){}
+    }
+  })();
   /* Tiago, 2026-12-22: tira 1h20 de intervalo do tempo total de
      cada RM (piso zero); media geral recalcula no total ajustado */
   var _totRm={};
@@ -5054,6 +5089,8 @@ function render(){
    ele cair, o bloco mostra "—" e tenta reconectar sozinho, sem travar
    o resto do dash. */
 var PRESENCE_TOPIC='novo-atacarejo/torre998/presenca/v1-9f27c41a';
+var TEMPOS_TOPIC='novo-atacarejo/torre998/tempos-exp/v1-9f27c41a';
+var temposRemotos=null;
 var PRESENCE_TTL=90000;        /* sinal vale por 90s (aba em 2º plano atrasa o timer) */
 var presenceId=(function(){
   try{var a=new Uint8Array(8);crypto.getRandomValues(a);
@@ -5123,9 +5160,15 @@ function initPresence(){
   presenceClient.on('connect',function(){
     presenceState='online';
     presenceClient.subscribe(PRESENCE_TOPIC+'/+',{qos:0});
+    presenceClient.subscribe(TEMPOS_TOPIC,{qos:0});
     presenceHeartbeat();
   });
   presenceClient.on('message',function(topic,payload){
+    if(topic===TEMPOS_TOPIC){
+      try{var _t=JSON.parse(payload.toString());
+        if(_t&&_t.data)temposRemotos=_t;}catch(e){}
+      return;
+    }
     var id=String(topic).split('/').pop();
     if(!/^[a-z0-9-]{6,40}$/i.test(id))return;
     var txt=payload?payload.toString():'';
