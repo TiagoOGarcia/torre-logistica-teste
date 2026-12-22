@@ -3850,6 +3850,9 @@ function renderTempos(id){
          +'<div class="meta">Finalizado<br>'+(g.hr_final?'<b>'+esc(g.hr_final)+'</b>':'sem hora final lançada')+'</div>'
          +'<div class="tempo">'+(g.tempo_min==null?'—':fmtDur(g.tempo_min))+'</div><div><span class="pill green">Liberado</span></div></div>'}).join('')+'</div>'
        :'<div class="empty">Nenhum carregamento liberado encontrado.</div>')
+     +'</section>'
+     +'<section class="panel"><h2>BDV por <span>RM</span></h2>'
+     +(d.bdv_por_rm&&d.bdv_por_rm.length?bdvRmTable(d):'<div class="empty">Nenhum BDV de RM ainda.</div>')
      +'</section>'+footerTxt(dd,'operação de '+esc(d.data));
     app.innerHTML=html;bindTools();return;
   }
@@ -4006,6 +4009,9 @@ function renderProdutividade(id){
           :totalConferentesExp(d);
         return tabelaConferentesExp(shown,total);
       })()
+     +'</section>'
+     +'<section class="panel"><h2>BDV por <span>RM</span></h2>'
+     +(d.bdv_por_rm&&d.bdv_por_rm.length?bdvRmTable(d):'<div class="empty">Nenhum BDV de RM ainda.</div>')
      +'</section>'+footerTxt(dd,'operação de '+esc(d.data));
     app.innerHTML=html;bindTools();return;
   }
