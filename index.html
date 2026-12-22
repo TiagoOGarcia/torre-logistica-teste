@@ -2446,7 +2446,8 @@ function cronometrarBdv(exp,agora){
         _tem[_chave(d)]=1;bdvSessao.duracoes.push(d)}})};
     if(exp.data==='22/12/2026')_juntar([
       {placa:'MMY2B77',rm:'GABRIELA',min:10,lojas:'047-BOA VIA'},
-      {placa:'NTM2H71',rm:'MAURÍCIO',min:50,lojas:'027-VARZEA + 010-S LOUREN'}]);
+      {placa:'NTM2H71',rm:'MAURÍCIO',min:50,lojas:'027-VARZEA + 010-S LOUREN'},
+      {placa:'NYR6662',rm:'MAURÍCIO',min:60,lojas:'028-FRAGOSO'}]);
     if(temposRemotos&&temposRemotos.data===exp.data){
       _juntar(temposRemotos.duracoes);
       Object.keys(temposRemotos.emBdv||{}).forEach(function(pl){
