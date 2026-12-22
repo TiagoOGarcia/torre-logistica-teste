@@ -466,9 +466,13 @@ h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacin
 .conf-table td.v-lib{color:#6ff2ab}
 .conf-table td.v-bdv{color:#d8b4fe}
 .conf-table td.v-tempo-rm{color:#a7f3c7;font-style:italic}
-.rm-sub{display:block;font-size:11.5px;font-style:italic;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:.02em}
+.rm-sub{display:block;font-size:11.5px;font-style:italic;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:.02em;text-transform:none}
+.rm-rapido{color:#a7f3c7;font-style:italic}
+.rm-demorado{color:#ff8a80;font-style:italic}
 .rm-sub b{color:#a7f3c7;font-weight:600}
-.rm-sub{display:block;font-size:11.5px;font-style:italic;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:.02em}
+.rm-sub{display:block;font-size:11.5px;font-style:italic;font-weight:500;color:var(--muted);margin-top:3px;letter-spacing:.02em;text-transform:none}
+.rm-rapido{color:#a7f3c7;font-style:italic}
+.rm-demorado{color:#ff8a80;font-style:italic}
 .rm-sub b{color:#a7f3c7;font-weight:600}
 .conf-table td.v-pend{color:#ff8a93}
 .conf-table tr.sem td{color:var(--muted)}
@@ -2319,6 +2323,20 @@ function cronometrarBdv(exp,agora){
         _seed[rm].forEach(function(e){
           salvo.duracoes.push({placa:'',rm:rm,min:e[0],lojas:e[1]||''})})});
     }
+    if(salvo&&salvo.data==='21/12/2026'&&salvo.duracoes){
+      var _lojasSeed={'EDINILDO|29':'054-JABOATAO + 017-MURIBECA',
+        'EDINILDO|269':'016-BELOJARD',
+        'JOSINALDO|29':'023-PEDRA FG + 026-FORROCK',
+        'JOSINALDO|120':'002-VIT.SA',
+        'NATALI|30':'008-2 IRMAOS + 024-DOIS UNI',
+        'NATALI|269':'027-VARZEA + 010-S LOUREN',
+        'GABRIELA|30':'035-ABREU E LIMA','GABRIELA|60':'030-PAUL CT',
+        'MAURÍCIO|29':'038-GARANHUNS + 066-ARAPIRACA',
+        'MAURÍCIO|30':'049-C.FORTE'};
+      salvo.duracoes.forEach(function(d){
+        if(!d.lojas&&_lojasSeed[d.rm+'|'+d.min])
+          d.lojas=_lojasSeed[d.rm+'|'+d.min]});
+    }
     if(salvo&&salvo.data===exp.data&&salvo.emBdv)
       bdvSessao={data:exp.data,base:false,emBdv:salvo.emBdv,
         semEntrada:salvo.semEntrada||{},duracoes:salvo.duracoes||[]};
@@ -3659,10 +3677,12 @@ function tabelaConferentesExp(rows,total){
    depois dela, o tempo medio de BDV do RM em verde claro italico */
 function rmNomeCell(x){
   var sub=(x.tempo_rapido_min!=null)
-    ?'<span class="rm-sub">mais rápido <b>'+fmtDur(x.tempo_rapido_min)+'</b>'
-     +(x.tempo_rapido_lojas?' ('+esc(x.tempo_rapido_lojas)+')':'')
-     +' &nbsp;&nbsp;·&nbsp;&nbsp; mais demorado <b>'+fmtDur(x.tempo_demorado_min)+'</b>'
-     +(x.tempo_demorado_lojas?' ('+esc(x.tempo_demorado_lojas)+')':'')
+    ?'<span class="rm-sub"><span class="rm-rapido">mais rápido <b>'
+     +fmtDur(x.tempo_rapido_min)+'</b>'
+     +(x.tempo_rapido_lojas?' ('+esc(x.tempo_rapido_lojas)+')':'')+'</span>'
+     +' &nbsp;&nbsp;·&nbsp;&nbsp; <span class="rm-demorado">mais demorado <b>'
+     +fmtDur(x.tempo_demorado_min)+'</b>'
+     +(x.tempo_demorado_lojas?' ('+esc(x.tempo_demorado_lojas)+')':'')+'</span>'
      +'</span>':'';
   return '<td class="conf-name"><span class="conf-who"><span class="nm">'
    +esc(x.rm)+'</span></span>'+sub+'</td>';
