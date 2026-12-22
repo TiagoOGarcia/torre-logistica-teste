@@ -2542,7 +2542,7 @@ function fetchProdSep(){
       var dia=parseDateStr(cell(r,6));
       if(!dia||dia.slice(3)!==mesAlvo)return;
       var op=ops[norm(cell(r,1))];if(!op)return;
-      var t=topMesMap[op.abrev]||(topMesMap[op.abrev]={abrev:op.abrev,equipe:op.equipe,volume:0,itens:0,etiquetas:{}});
+      var t=topMesMap[op.nome]||(topMesMap[op.nome]={abrev:op.abrev,equipe:op.equipe,volume:0,itens:0,etiquetas:{}});
       t.volume+=num(cell(r,4));t.itens+=num(cell(r,3));
       var etq=cell(r,17);if(etq)t.etiquetas[etq]=1;});
     var topMes=Object.keys(topMesMap).map(function(k){var t=topMesMap[k];
@@ -4813,17 +4813,18 @@ function render(){
       +'</tbody></table></section>';}
    app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis <span style="font-size:.45em">- Produtividade</span>')
     +(pd?'<p class="count">Produtividade de '+esc(pd.dateStr)+' · leitura '+clockSP(pd.at)+'</p>'
-        +kpis([['Total de Volume Cross',pd.cross.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR')],
-               ['Total de Volume Estocado',pd.estocado.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR'),'green'],
-               ['Total de Etiquetas Cross',pd.cross.reduce(function(a,x){return a+x.etiquetas},0)],
-               ['Total de Etiquetas Estocadas',pd.estocado.reduce(function(a,x){return a+x.etiquetas},0),'green']])
-        +'<div class="grid2">'+blocoProd('Volume <span>Cross</span>',pd.cross)+blocoProd('Volume <span>Estocado</span>',pd.estocado)+'</div>'
         +(pd.topMes&&pd.topMes.length?'<section class="panel"><h2>Top 5 <span>do mês ('+esc(pd.mes||'')+') · volume total separado</span></h2>'
           +'<table class="conf-table"><colgroup><col style="width:34%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>'
           +'<thead><tr><th>Operador</th><th>Equipe</th><th>Volume</th><th>Itens</th><th>Etiquetas</th></tr></thead><tbody>'
           +pd.topMes.map(function(x,i){return '<tr><td class="conf-name">'+(i<3?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td>'
             +'<td>'+(x.equipe==='cross'?'Cross':'Estocado')+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.itens.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
           +'</tbody></table></section>':'')
+        +kpis([['Total de Volume Cross',pd.cross.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR')],
+               ['Total de Volume Estocado',pd.estocado.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR'),'green'],
+               ['Total de Etiquetas Cross',pd.cross.reduce(function(a,x){return a+x.etiquetas},0)],
+               ['Total de Etiquetas Estocadas',pd.estocado.reduce(function(a,x){return a+x.etiquetas},0),'green']])
+        +'<div class="grid2">'+blocoProd('Volume <span>Cross</span>',pd.cross)+blocoProd('Volume <span>Estocado</span>',pd.estocado)+'</div>'
+
       :'<section class="panel"><h2>Produtividade <span>Cross e Estocado</span></h2>'
         +'<p class="count">'+esc(liveErr.prodSep||'Carregando a planilha de produtividade…')+'</p></section>');}
   else if(state.screen==='separacao'){var dsep=live.separacao;
