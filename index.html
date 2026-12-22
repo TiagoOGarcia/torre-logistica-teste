@@ -2512,16 +2512,16 @@ function fetchProdSep(){
     res[1].slice(1).forEach(function(r){
       var nome=cell(r,0);if(!nome)return;
       var k=norm(nome);if(ops[k])return;
-      ops[k]={nome:nome,abrev:cell(r,2)||nome,equipe:norm(cell(r,1)).indexOf('ESTOCADO')>-1?'estocado':'cross',volume:0,etiquetas:{},linhas:0};
+      ops[k]={nome:nome,abrev:cell(r,2)||nome,equipe:norm(cell(r,1)).indexOf('ESTOCADO')>-1?'estocado':'cross',volume:0,itens:0,etiquetas:{},linhas:0};
       ordem.push(k);});
     function num(s){var v=parseFloat(String(s||'').replace(/\./g,'').replace(',','.'));return isNaN(v)?0:v}
     res[0].slice(1).forEach(function(r){
       if(parseDateStr(cell(r,6))!==hoje)return;
       var op=ops[norm(cell(r,1))];if(!op)return;
-      op.volume+=num(cell(r,4));op.linhas++;
+      op.volume+=num(cell(r,4));op.itens+=num(cell(r,3));op.linhas++;
       var etq=cell(r,17);if(etq)op.etiquetas[etq]=1;});
     function lista(eq){return ordem.map(function(k){return ops[k]}).filter(function(o){return o.equipe===eq})
-      .map(function(o){return {abrev:o.abrev,volume:Math.round(o.volume),etiquetas:Object.keys(o.etiquetas).length}})
+      .map(function(o){return {abrev:o.abrev,volume:Math.round(o.volume),itens:Math.round(o.itens),etiquetas:Object.keys(o.etiquetas).length}})
       .sort(function(a,b){return b.volume-a.volume||b.etiquetas-a.etiquetas})}
     live.prodSep={cross:lista('cross'),estocado:lista('estocado'),at:new Date(),dateStr:hoje};
     liveErr.prodSep='';
@@ -4746,12 +4746,13 @@ function render(){
    var pd=live.prodSep;
    function blocoProd(titulo,lista){
      var totV=lista.reduce(function(a,x){return a+x.volume},0);
+     var totI=lista.reduce(function(a,x){return a+x.itens},0);
      var totE=lista.reduce(function(a,x){return a+x.etiquetas},0);
      return '<section class="panel"><h2>'+titulo+'</h2>'
-      +'<table class="conf-table"><colgroup><col style="width:46%"><col style="width:27%"><col style="width:27%"></colgroup>'
-      +'<thead><tr><th>Operador</th><th>Volume</th><th>Etiquetas</th></tr></thead><tbody>'
-      +lista.map(function(x,i){return '<tr><td class="conf-name">'+(i<3&&x.volume>0?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
-      +'<tr><td class="conf-name">TOTAL</td><td>'+totV.toLocaleString('pt-BR')+'</td><td>'+totE+'</td></tr>'
+      +'<table class="conf-table"><colgroup><col style="width:40%"><col style="width:20%"><col style="width:20%"><col style="width:20%"></colgroup>'
+      +'<thead><tr><th>Operador</th><th>Volume</th><th>Itens</th><th>Etiquetas</th></tr></thead><tbody>'
+      +lista.map(function(x,i){return '<tr><td class="conf-name">'+(i<3&&x.volume>0?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.itens.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
+      +'<tr><td class="conf-name">TOTAL</td><td>'+totV.toLocaleString('pt-BR')+'</td><td>'+totI.toLocaleString('pt-BR')+'</td><td>'+totE+'</td></tr>'
       +'</tbody></table></section>';}
    app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis <span style="font-size:.45em">- Produtividade</span>')
     +(pd?'<p class="count">Produtividade de hoje ('+esc(pd.dateStr)+') · leitura '+clockSP(pd.at)+'</p>'
