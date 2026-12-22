@@ -2288,6 +2288,17 @@ function cronometrarBdv(exp,agora){
   if(bdvSessao.data!==exp.data){
     var salvo=null;
     try{salvo=JSON.parse(localStorage.getItem('torre-bdv-rm')||'null')}catch(e){}
+    /* Tiago, 2026-12-22: registro final fica guardado na hora que
+       finaliza; zera quando a planilha vira p/ proxima operacao */
+    try{
+      var _fin=JSON.parse(localStorage.getItem('torre-bdv-final')||'null');
+      if(_fin&&_fin.data===exp.data
+         &&(!salvo||salvo.data!==exp.data||!(salvo.duracoes||[]).length))
+        salvo={data:exp.data,emBdv:{},semEntrada:{},
+          duracoes:_fin.duracoes||[]};
+      else if(_fin&&_fin.data!==exp.data&&exp.total_lojas>0)
+        localStorage.removeItem('torre-bdv-final');
+    }catch(e){}
     /* semente 21/12/2026 do registro do servidor (24 BDV medidos),
        p/ abrir depois do fim nao mostrar media vazia */
     if((!salvo||salvo.data!==exp.data||!(salvo.duracoes||[]).length)
@@ -2335,6 +2346,17 @@ function cronometrarBdv(exp,agora){
   try{localStorage.setItem('torre-bdv-rm',JSON.stringify(
     {data:bdvSessao.data,emBdv:bdvSessao.emBdv,
      semEntrada:bdvSessao.semEntrada,duracoes:bdvSessao.duracoes}))}catch(e){}
+  if(exp.all_liberado&&bdvSessao.duracoes.length){
+    try{
+      var _f=JSON.parse(localStorage.getItem('torre-bdv-final')||'null');
+      if(!_f||_f.data!==exp.data)
+        localStorage.setItem('torre-bdv-final',JSON.stringify(
+          {data:exp.data,finalizado_em:agora.getTime(),
+           duracoes:bdvSessao.duracoes,
+           meio_media_min:exp.funil.meio_media_min,
+           total_min:exp.funil.total_min}));
+    }catch(e){}
+  }
   var total=bdvSessao.duracoes.reduce(function(a,b){return a+b.min},0);
   exp.funil.bdv_feitos=bdvSessao.duracoes.length;
   exp.funil.bdv_total_min=bdvSessao.duracoes.length?total:null;
