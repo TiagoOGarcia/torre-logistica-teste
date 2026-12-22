@@ -4531,7 +4531,7 @@ function renderNav(){
     }
     /* Chamados é tela única (sem subtemas de tempos/produtividade) */
     var subs=(id==='chamados')?''
-      :(id==='separacao'?sub('cross','Cross Docking','Cross')+sub('estocado','Estocado','Estocado')
+      :(id==='separacao'?sub('cross','Cross Docking','Cross')+sub('estocado','Estocado','Estocado')+sub('produtividade','Produtividade','Produtividade')
       :sub('tempos',temposFull,temposShort)
        +sub('produtividade','Produtividade','Produtividade')
        +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'')
@@ -4706,7 +4706,13 @@ function render(){
   renderNav();
   renderCalendar();
   renderSideFunnel();
-  if(state.screen==='separacao'){var dsep=live.separacao;
+  if(state.screen==='separacao'&&state.view==='produtividade'){
+   /* Produtividade da Separacao (Tiago, 2026-12-22): menu abaixo do
+      Estocado; a base de produtividade ainda sera entregue por ele */
+   app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis <span style="font-size:.45em">- Produtividade</span>')
+    +'<section class="panel"><h2>Produtividade <span>Cross Docking e Estocado</span></h2>'
+    +'<p class="count">Aguardando a base de produtividade para montar esta tela.</p></section>';}
+  else if(state.screen==='separacao'){var dsep=live.separacao;
    function kpiSep(c,sub){return kpis([['Total de Etiquetas Pendentes',c?c.pendentes:'—','red',sub],['Total de Etiquetas Montadas',c?c.montadas:'—','green',sub],['Total de Etiquetas em Montagem',c?c.emMontagem:'',sub]],'kpis-cross')}
    /* Estocado: KPIs pelos significados da coluna R da planilha (Tiago, 2026-12-22) */
    function kpiSepEst(c){var ordem=(c&&c.sigOrdem&&c.sigOrdem.length)?c.sigOrdem:['Pendente','Em Separação','Separado','Separado - Ñ Entregue','Separado - Entregue'];
