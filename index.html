@@ -2536,7 +2536,20 @@ function fetchProdSep(){
     function lista(eq){return ordem.map(function(k){return ops[k]}).filter(function(o){return o.equipe===eq})
       .map(function(o){return {abrev:o.abrev,volume:Math.round(o.volume),itens:Math.round(o.itens),etiquetas:Object.keys(o.etiquetas).length}})
       .sort(function(a,b){return b.volume-a.volume||b.etiquetas-a.etiquetas})}
-    live.prodSep={cross:lista('cross'),estocado:lista('estocado'),at:new Date(),dateStr:alvo,porDia:porDia};
+    /* Tiago, 2026-12-22: Top 5 do mes pelo volume total separado */
+    var mesAlvo=alvo.slice(3),topMesMap={};
+    res[0].slice(1).forEach(function(r){
+      var dia=parseDateStr(cell(r,6));
+      if(!dia||dia.slice(3)!==mesAlvo)return;
+      var op=ops[norm(cell(r,1))];if(!op)return;
+      var t=topMesMap[op.abrev]||(topMesMap[op.abrev]={abrev:op.abrev,equipe:op.equipe,volume:0,itens:0,etiquetas:{}});
+      t.volume+=num(cell(r,4));t.itens+=num(cell(r,3));
+      var etq=cell(r,17);if(etq)t.etiquetas[etq]=1;});
+    var topMes=Object.keys(topMesMap).map(function(k){var t=topMesMap[k];
+      return {abrev:t.abrev,equipe:t.equipe,volume:Math.round(t.volume),itens:Math.round(t.itens),
+              etiquetas:Object.keys(t.etiquetas).length}})
+      .sort(function(a,b){return b.volume-a.volume}).slice(0,5);
+    live.prodSep={cross:lista('cross'),estocado:lista('estocado'),at:new Date(),dateStr:alvo,porDia:porDia,topMes:topMes,mes:mesAlvo};
     liveErr.prodSep='';
   }).catch(function(e){liveErr.prodSep='Não consegui ler a planilha de produtividade. Ela precisa estar compartilhada como "qualquer pessoa com o link pode ver" para o site ler ao vivo.'})
   .then(function(){loading.prodSep=false;renderKeepSearch()});
@@ -4805,6 +4818,12 @@ function render(){
                ['Total de Etiquetas Cross',pd.cross.reduce(function(a,x){return a+x.etiquetas},0)],
                ['Total de Etiquetas Estocadas',pd.estocado.reduce(function(a,x){return a+x.etiquetas},0),'green']])
         +'<div class="grid2">'+blocoProd('Volume <span>Cross</span>',pd.cross)+blocoProd('Volume <span>Estocado</span>',pd.estocado)+'</div>'
+        +(pd.topMes&&pd.topMes.length?'<section class="panel"><h2>Top 5 <span>do mês ('+esc(pd.mes||'')+') · volume total separado</span></h2>'
+          +'<table class="conf-table"><colgroup><col style="width:34%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>'
+          +'<thead><tr><th>Operador</th><th>Equipe</th><th>Volume</th><th>Itens</th><th>Etiquetas</th></tr></thead><tbody>'
+          +pd.topMes.map(function(x,i){return '<tr><td class="conf-name">'+(i<3?'<span class="medal '+['g','s','b'][i]+'">'+(i+1)+'</span> ':'')+esc(x.abrev)+'</td>'
+            +'<td>'+(x.equipe==='cross'?'Cross':'Estocado')+'</td><td>'+x.volume.toLocaleString('pt-BR')+'</td><td>'+x.itens.toLocaleString('pt-BR')+'</td><td>'+x.etiquetas+'</td></tr>'}).join('')
+          +'</tbody></table></section>':'')
       :'<section class="panel"><h2>Produtividade <span>Cross e Estocado</span></h2>'
         +'<p class="count">'+esc(liveErr.prodSep||'Carregando a planilha de produtividade…')+'</p></section>');}
   else if(state.screen==='separacao'){var dsep=live.separacao;
