@@ -4755,6 +4755,10 @@ function render(){
       +'</tbody></table></section>';}
    app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis <span style="font-size:.45em">- Produtividade</span>')
     +(pd?'<p class="count">Produtividade de hoje ('+esc(pd.dateStr)+') · leitura '+clockSP(pd.at)+'</p>'
+        +kpis([['Volume Cross',pd.cross.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR'),'',
+                pd.cross.reduce(function(a,x){return a+x.etiquetas},0)+' etiquetas'],
+               ['Volume Estocado',pd.estocado.reduce(function(a,x){return a+x.volume},0).toLocaleString('pt-BR'),'green',
+                pd.estocado.reduce(function(a,x){return a+x.etiquetas},0)+' etiquetas']],'kpis-cross')
         +'<div class="grid2">'+blocoProd('Volume <span>Cross</span>',pd.cross)+blocoProd('Volume <span>Estocado</span>',pd.estocado)+'</div>'
       :'<section class="panel"><h2>Produtividade <span>Cross e Estocado</span></h2>'
         +'<p class="count">'+esc(liveErr.prodSep||'Carregando a planilha de produtividade…')+'</p></section>');}
