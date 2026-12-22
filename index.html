@@ -2523,11 +2523,9 @@ function fetchProdSep(){
         porDia[dia][op.equipe]+=num(cell(r,4));
         var etqDia=cell(r,17);
         if(etqDia)porDia[dia][op.equipe==='cross'?'etqCross':'etqEstocado'][etqDia]=1;}});
-    /* Tiago, 2026-12-22: Base virou historico do mes sem o dia de
-       hoje e os numeros sumiram; sem linhas de hoje, mostra o dia
-       mais recente que existe na Base */
-    var diasBase=Object.keys(porDia).sort(function(a,b){return dateKeyFromStr(a)-dateKeyFromStr(b)});
-    var alvo=porDia[hoje]?hoje:(diasBase.length?diasBase[diasBase.length-1]:hoje);
+    /* Tiago, 2026-12-22: producao do dia e so de hoje; sem linhas
+       de hoje na Base fica zerado, nao mostrar o dia anterior */
+    var alvo=hoje;
     res[0].slice(1).forEach(function(r){
       if(parseDateStr(cell(r,6))!==alvo)return;
       var op=ops[norm(cell(r,1))];if(!op)return;
