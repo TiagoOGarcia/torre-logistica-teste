@@ -2519,8 +2519,10 @@ function fetchProdSep(){
     res[0].slice(1).forEach(function(r){
       var op=ops[norm(cell(r,1))];if(!op)return;
       var dia=parseDateStr(cell(r,6));
-      if(dia){if(!porDia[dia])porDia[dia]={cross:0,estocado:0};
-        porDia[dia][op.equipe]+=num(cell(r,4));}
+      if(dia){if(!porDia[dia])porDia[dia]={cross:0,estocado:0,etqCross:{},etqEstocado:{}};
+        porDia[dia][op.equipe]+=num(cell(r,4));
+        var etqDia=cell(r,17);
+        if(etqDia)porDia[dia][op.equipe==='cross'?'etqCross':'etqEstocado'][etqDia]=1;}
       if(dia!==hoje)return;
       op.volume+=num(cell(r,4));op.itens+=num(cell(r,3));op.linhas++;
       var etq=cell(r,17);if(etq)op.etiquetas[etq]=1;});
@@ -4519,30 +4521,30 @@ function separacaoChart(){
 }
 /* Tiago, 2026-12-22: na tela principal da Separacao, produtividade
    total (volume) por dia, uma linha Cross e uma Estocado */
-function prodSepChart(){
+function prodSepChart(titulo,valor){
   var pd=live.prodSep;if(!pd||!pd.porDia)return '';
   var dias=Object.keys(pd.porDia).sort(function(a,b){return dateKeyFromStr(a)-dateKeyFromStr(b)}).slice(-14);
   if(!dias.length)return '';
   var series=[{nome:'Cross',cor:'#FFB300',key:'cross'},{nome:'Estocado',cor:'#39e58c',key:'estocado'}];
   var W=900,H=300,pl=56,pr=20,pt=34,pb=40,max=1;
-  dias.forEach(function(x){series.forEach(function(s){max=Math.max(max,Math.round(pd.porDia[x][s.key]||0))})});
+  dias.forEach(function(x){series.forEach(function(s){max=Math.max(max,valor(pd.porDia[x],s.key))})});
   function X(i){return pl+(W-pl-pr)*(dias.length===1?0.5:i/(dias.length-1))}
   function Y(v){return pt+(H-pt-pb)*(1-v/max)}
   var labelY={};
   dias.forEach(function(x,j){
-    var labs=series.map(function(s,i){var v=Math.round(pd.porDia[x][s.key]||0);
+    var labs=series.map(function(s,i){var v=valor(pd.porDia[x],s.key);
       return {i:i,v:v,ly:Y(v)-10}}).filter(function(o){return o.v>0})
       .sort(function(a,b){return a.ly-b.ly});
     for(var k=1;k<labs.length;k++)
       if(labs[k].ly<labs[k-1].ly+16)labs[k].ly=labs[k-1].ly+16;
     labs.forEach(function(o){labelY[o.i+'_'+j]=o.ly});});
-  return '<section class="panel"><h2>Produtividade total <span>por dia</span><span class="hint">'
+  return '<section class="panel"><h2>'+titulo+' <span>por dia</span><span class="hint">'
     +series.map(function(s){return '<span style="color:'+s.cor+'">'+s.nome+'</span>'}).join(' · ')+'</span></h2>'
     +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img">'
     +[0,0.5,1].map(function(f){var y=Y(max*f);return '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,255,255,.12)"/><text x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="#999">'+Math.round(max*f).toLocaleString('pt-BR')+'</text>'}).join('')
     +series.map(function(s,i){
-      return '<polyline fill="none" stroke="'+s.cor+'" stroke-width="3" points="'+dias.map(function(x,j){return X(j)+','+Y(Math.round(pd.porDia[x][s.key]||0))}).join(' ')+'"/>'
-      +dias.map(function(x,j){var v=Math.round(pd.porDia[x][s.key]||0);
+      return '<polyline fill="none" stroke="'+s.cor+'" stroke-width="3" points="'+dias.map(function(x,j){return X(j)+','+Y(valor(pd.porDia[x],s.key))}).join(' ')+'"/>'
+      +dias.map(function(x,j){var v=valor(pd.porDia[x],s.key);
         return '<circle cx="'+X(j)+'" cy="'+Y(v)+'" r="4" fill="'+s.cor+'"/>'
         +(v>0?'<text x="'+X(j)+'" y="'+labelY[i+'_'+j]+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+s.cor+'">'+v.toLocaleString('pt-BR')+'</text>':'')}).join('')}).join('')
     +dias.map(function(x,i){return '<text x="'+X(i)+'" y="'+(H-12)+'" text-anchor="middle" font-size="12" fill="#bbb">'+x.slice(0,5)+'</text>'}).join('')
@@ -4808,7 +4810,10 @@ function render(){
    var kpiHtml=state.view==='cross'?kpiSep(dsep&&dsep.cross,'Cross Docking · total')
     :state.view==='estocado'?kpiSepEst(dsep&&dsep.estocado)
     :kpiSep(dsep&&dsep.cross,'Cross Docking · total')+kpiSepEst(dsep&&dsep.estocado);
-   app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis'+(state.view==='estocado'?' <span style="font-size:.45em">- Estocado</span>':state.view==='cross'?' <span style="font-size:.45em">- Cross Docking</span>':''))+kpiHtml+''+(separacaoChart())+(state.view!=='cross'&&state.view!=='estocado'?prodSepChart():'')+(live.separacao?(function(){var a=state.view==='cross'?live.separacao.antigaCrossP:state.view==='estocado'?live.separacao.antigaEstP:live.separacao.antigaPendente;
+   app.innerHTML=topbar('separacao','Planilha conectada','Separação Perecíveis'+(state.view==='estocado'?' <span style="font-size:.45em">- Estocado</span>':state.view==='cross'?' <span style="font-size:.45em">- Cross Docking</span>':''))+kpiHtml+''+(separacaoChart())+(state.view!=='cross'&&state.view!=='estocado'
+   ?prodSepChart('Produtividade total',function(d,k){return Math.round(d[k]||0)})
+    +prodSepChart('Etiquetas separadas',function(d,k){return Object.keys(d[k==='cross'?'etqCross':'etqEstocado']||{}).length})
+   :'')+(live.separacao?(function(){var a=state.view==='cross'?live.separacao.antigaCrossP:state.view==='estocado'?live.separacao.antigaEstP:live.separacao.antigaPendente;
    var b=state.view==='cross'?live.separacao.antigaCrossM:state.view==='estocado'?live.separacao.antigaEstM:live.separacao.antigaMontada;
    function fmt(x){return x?esc(x.item)+' — '+x.qtd+' etiqueta(s)'+(x.loja?' · Loja '+esc(x.loja):'')+' · Etiqueta Master <span style="color:#e0655f;font-weight:700">'+esc(x.etiqueta)+'</span>'+' · '+x.data+(x.origem?' · '+x.origem:''):'Nenhuma'}
    return state.view==='estocado'?'<div class="grid2"><section class="panel"><h2>Loja Mais Antiga <span>Pendente</span></h2><p class="count">'+(a?'<span style="color:#e0655f;font-weight:700">'+esc(a.loja)+'</span> — '+a.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(a.etiqueta)+'</span> · '+a.data:'Nenhuma')+'</p></section><section class="panel"><h2>Loja Mais Antiga <span>em Montagem</span></h2><p class="count">'+(b?'<span style="color:#e0655f;font-weight:700">'+esc(b.loja)+'</span> — '+b.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(b.etiqueta)+'</span> · '+b.data:'Nenhuma')+'</p></section></div>':'<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+fmt(a)+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+fmt(b)+'</p></section></div>'+'<section class="panel"><h2>Etiquetas em <span>Montagem</span></h2>'+(live.separacao.emMontagemLista&&live.separacao.emMontagemLista.length? '<div style="display:flex;gap:18px;flex-wrap:wrap;padding-bottom:8px">'+live.separacao.emMontagemLista.map(function(x){return '<p class="count" style="flex:1 1 240px"><span style="color:#e0655f;font-weight:700">'+esc(x.etiqueta)+'</span> — '+esc(x.desc)+' · '+x.data+' · '+x.origem+'</p>'}).join('')+'</div>':'<p class="count">Nenhuma etiqueta em montagem</p>')+'</section>'+(state.view==='geral'&&live.separacao?'<div class="grid2"><section class="panel"><h2>Loja Mais Antiga <span>Pendente</span></h2><p class="count">'+(live.separacao.antigaEstP?'<span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstP.loja)+'</span> — '+live.separacao.antigaEstP.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstP.etiqueta)+'</span> · '+live.separacao.antigaEstP.data:'Nenhuma')+'</p></section><section class="panel"><h2>Loja Mais Antiga <span>em Montagem</span></h2><p class="count">'+(live.separacao.antigaEstM?'<span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstM.loja)+'</span> — '+live.separacao.antigaEstM.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstM.etiqueta)+'</span> · '+live.separacao.antigaEstM.data:'Nenhuma')+'</p></section></div>':'')})():'')}
