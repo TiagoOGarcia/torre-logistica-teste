@@ -1811,7 +1811,7 @@ function mapPereciveis(rows,alvo){
       qntd_nfs:cell(r,ix.qntd),doca:cell(r,ix.doca),motorista:cell(r,ix.motorista),
       placa:cell(r,ix.placa),status_raw:statusRaw,status:normStatus(statusRaw),
       conferente:cell(r,ix.conferente).toUpperCase().replace(/\s+/g,' '),termo:cell(r,ix.termo),
-      docado:cell(r,ix.docado),termo_qualidade:'',destino:cell(r,ix.destino)});
+      docado:cell(r,ix.docado),termo_qualidade:'',destino:(cell(r,ix.destino)+' '+cell(r,12)).trim()}); /* 22/12/2026: sem coluna DESTINO; DROP vem na coluna M (CONFERE ?) */
   }
   return cars;
 }
