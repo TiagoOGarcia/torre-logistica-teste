@@ -3494,12 +3494,18 @@ function renderRecebimento(id){
         :'<div class="empty">Nenhum carro DROP '+(isHist()?'neste dia':'hoje')+'.</div>')+'</section>';
   }
 
+  /* Tiago, 2026-12-23: tempo da qualidade do carro mais rápido (início coluna N -> fim termo) */
+  var fqIni=c.fastest?parseHM(c.fastest.car.termo_qualidade):null;
+  var fqFim=c.fastest?parseHM(c.fastest.car.termo):null;
+  var fqTxt=(fqIni!=null&&fqFim!=null&&fqFim>=fqIni)
+    ? '<div class="meta-line">Qualidade <b>'+fmtDur(fqFim-fqIni)+'</b> · início <b>'+esc(c.fastest.car.termo_qualidade)+'</b> → fim <b>'+esc(c.fastest.car.termo)+'</b></div>'
+    : (isFLV&&c.fastest?'<div class="meta-line">Qualidade <b>—</b></div>':'');
   mainCol+='<div class="grid2"><section class="panel"><h2>Carros <span>Fora de Hora</span> <span class="hint">chegada após '+(isFLV?'09:00':'15:00')+'</span></h2>'
     +(fora.length?'<div class="list">'+fora.map(function(x){
         return '<div class="mini"><b>'+esc(resumo(x.fornecedor))+'</b><span>'+esc(x.chegada)+'</span></div>'}).join('')+'</div>'
       :'<div class="empty">Nenhum carro fora de hora.</div>')+'</section>'
     +(c.fastest?'<section class="panel"><h2>Carro Mais Rápido <span>Top One</span></h2><div class="big-name">'+esc(resumo(c.fastest.car.fornecedor))+'</div>'
-        +'<div class="big-time">'+fmtDur(c.fastest.total_min)+'</div><div class="meta-line">Chegada <b>'+esc(c.fastest.car.chegada)+'</b> → termo <b>'+esc(c.fastest.car.termo)+'</b></div></section>'
+        +'<div class="big-time">'+fmtDur(c.fastest.total_min)+'</div><div class="meta-line">Chegada <b>'+esc(c.fastest.car.chegada)+'</b> → termo <b>'+esc(c.fastest.car.termo)+'</b></div>'+fqTxt+'</section>'
       :'<section class="panel"><h2>Carro Mais Rápido <span>Top One</span></h2><div class="empty">Nenhum finalizado com chegada e termo ainda.</div></section>')
     +'</div>';
   mainCol+=top3Block(c.produtividade);
