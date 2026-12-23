@@ -3737,7 +3737,7 @@ function detectarChegadas(id,cars){
     if(arrivalShown[key])return;   /* mesmo carro/chegada não repete na sessão */
     arrivalShown[key]=1;
     if(isHist())return;            /* histórico: absorve sem popup */
-    arrivalPopups.push({key:key,id:id,expira:Date.now()+30000,fornecedor:resumo(c.fornecedor),
+    arrivalPopups.push({key:key,id:id,expira:Date.now()+10000,fornecedor:resumo(c.fornecedor),
       chegada:a.chegada,status:c.status||'SEM STATUS',
       placa:txtOk(c.placa).toUpperCase(),motorista:txtOk(c.motorista)});
   });
@@ -3810,7 +3810,7 @@ var popupSig='';var expPopupExpira={};
    produtos proximos de vencer o prazo de 72h (restam <=24h) e dos
    ja estourados, nao resolvidos. Fecha no X ou sozinho em 30s;
    na hora seguinte sobe de novo enquanto houver item assim. */
-var sobrasDismissedMarco=0,sobrasPopupExpira={};
+var sobrasDismissedMarco='',sobrasPopupExpira={};
 function sobrasPopupHtml(items,marco){
   return '<article class="time-alert" role="alert" aria-label="Sobras próximas de vencer o prazo de 72 horas">'
    +'<div class="time-alert-head"><span class="time-alert-tag">⏰ Sobra de Recebimento</span>'
@@ -3859,7 +3859,7 @@ function tempoPopupHtml(a){
 function renderPopups(){
   var stack=document.getElementById('alert-stack');if(!stack)return;
   arrivalPopups=arrivalPopups.filter(function(a){return !a.expira||a.expira>Date.now()});
-  if(arrivalPopups.length&&!window.__popupTimer){window.__popupTimer=setTimeout(function(){window.__popupTimer=null;renderPopups()},30500)}
+  if(arrivalPopups.length&&!window.__popupTimer){window.__popupTimer=setTimeout(function(){window.__popupTimer=null;renderPopups()},10500)}
   var chegadas=isHist()?[]:arrivalPopups.slice().reverse();
   var visible=[];
   if(state.screen==='expedicao'&&!isHist()){
@@ -3873,13 +3873,13 @@ function renderPopups(){
     /* dispensado no X some só até o próximo marco: quando o marco
        avança (mais 1h sem entregar), o popup volta a subir */
     visible=overdue.filter(function(a){
-      return !(alertDismissed[a.key]>=a.marco)});
+      return !alertDismissed[a.key]});
     visible=visible.filter(function(a){
-      var k=a.key+'@'+a.marco;
-      if(!expPopupExpira[k])expPopupExpira[k]=Date.now()+30000;
+      var k=a.key;
+      if(!expPopupExpira[k])expPopupExpira[k]=Date.now()+10000;
       return expPopupExpira[k]>Date.now()});
     if(visible.length&&!window.__expPopupTimer){
-      window.__expPopupTimer=setTimeout(function(){window.__expPopupTimer=null;renderPopups()},30500)}
+      window.__expPopupTimer=setTimeout(function(){window.__expPopupTimer=null;renderPopups()},10500)}
   }
   /* marco na assinatura: ao virar a hora do marco, remonta o popup
      (texto "Passou HH:MM hora." novo + animação de entrada) */
@@ -3888,17 +3888,18 @@ function renderPopups(){
     sobrasItems=live.sobras.items.filter(function(i){
       return i.status!=='RESOLVIDO'&&i.prazoH!=null&&i.prazoH<=24})
       .sort(function(a,b){return a.prazoH-b.prazoH});
-    if(sobrasDismissedMarco>=sobrasMarco)sobrasItems=[];
+    var sobrasSig=sobrasItems.map(function(i){return i.codigo}).join(',');
+    if(sobrasDismissedMarco===sobrasSig)sobrasItems=[];
     if(sobrasItems.length){
-      if(!sobrasPopupExpira[sobrasMarco])sobrasPopupExpira[sobrasMarco]=Date.now()+30000;
-      if(sobrasPopupExpira[sobrasMarco]<=Date.now())sobrasItems=[];
+      if(!sobrasPopupExpira[sobrasSig])sobrasPopupExpira[sobrasSig]=Date.now()+10000;
+      if(sobrasPopupExpira[sobrasSig]<=Date.now())sobrasItems=[];
       else if(!window.__sobrasPopupTimer){
-        window.__sobrasPopupTimer=setTimeout(function(){window.__sobrasPopupTimer=null;renderPopups()},30500)}
+        window.__sobrasPopupTimer=setTimeout(function(){window.__sobrasPopupTimer=null;renderPopups()},10500)}
     }
   }
   var sig=chegadas.map(function(a){return 'C:'+a.key}).join('\n')
-    +'||'+visible.map(function(a){return a.key+'@'+a.marco}).join('\n')
-    +'||'+(sobrasItems.length?'SOBRAS@'+sobrasMarco+':'+sobrasItems.map(function(i){return i.codigo}).join(','):'');
+    +'||'+visible.map(function(a){return a.key}).join('\n')
+    +'||'+(sobrasItems.length?'SOBRAS:'+sobrasItems.map(function(i){return i.codigo}).join(','):'');
   if(sig===popupSig){
     /* mesmos popups: só atualiza o tempo decorrido, sem remontar
        (não rouba o foco do botão fechar a cada checagem) */
@@ -3912,7 +3913,7 @@ function renderPopups(){
   popupSig=sig;
   stack.innerHTML=chegadas.map(chegadaPopupHtml).join('')
     +visible.map(tempoPopupHtml).join('')
-    +(sobrasItems.length?sobrasPopupHtml(sobrasItems,sobrasMarco):'');
+    +(sobrasItems.length?sobrasPopupHtml(sobrasItems,sobrasItems.map(function(i){return i.codigo}).join(',')):'');
   stack.querySelectorAll('[data-dismiss-arrival]').forEach(function(b){
     b.addEventListener('click',function(){
       var k=b.getAttribute('data-dismiss-arrival');
@@ -3921,7 +3922,7 @@ function renderPopups(){
     })});
   stack.querySelectorAll('[data-dismiss-sobras]').forEach(function(b){
     b.addEventListener('click',function(){
-      sobrasDismissedMarco=+b.getAttribute('data-dismiss-sobras');
+      sobrasDismissedMarco=b.getAttribute('data-dismiss-sobras');
       renderPopups();
     })});
   stack.querySelectorAll('[data-dismiss-alert]').forEach(function(b){
