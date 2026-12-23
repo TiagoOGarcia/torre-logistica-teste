@@ -2864,11 +2864,15 @@ function renderChamadoSF(){
            +'</span>',
            '','R$ '+valorTotal.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})]])
    +graficoDia()
+   /* desenho do Tiago 23/12/2026: embaixo do grafico, Chamados por ADM | Top 5 Lojas */
+   +'<div class="grid2">'
+   +barras('Chamados <span>por ADM</span>',agrupar('adm'),['#5a3d7a','#b48cff'])
+   +barras('Top 5 <span>- Lojas</span>',agrupar('loja').slice(0,5),['#1e5a6b','#3ac8e0'])
+   +'</div>'
    +'<div class="grid2">'
    +barras('Chamados <span>por Situação</span>',agrupar('situacao'),['#8a4b2a','#ff8a5c'])
    +barras('Chamados <span>por Status</span>',agrupar('status'),['#7a5a1e','#ffb03a'])
    +barras('Chamados <span>por Conferente</span>',agrupar('conferente'),['#3d6b2a','#7ac74f'])
-   +barras('Chamados <span>por ADM</span>',agrupar('adm'),['#5a3d7a','#b48cff'])
    +'</div>'
    +'<section class="panel"><h2>Chamado <span>- Sobras/Faltas</span></h2>'
    +'<table class="conf-table"><thead><tr><th>Loja</th><th>Status</th><th>Conferente</th><th>ADM</th><th>Situação</th><th>Data</th><th>Valor Total</th></tr></thead><tbody>'
