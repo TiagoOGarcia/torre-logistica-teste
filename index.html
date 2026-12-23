@@ -2824,9 +2824,11 @@ function renderChamadoSF(){
           ['Falta Aprovado',conta(function(i){return norm(i.situacao)==='FALTA APROVADO'}),'green'],
           ['Falta Negado',conta(function(i){return norm(i.situacao)==='FALTA NEGADO'})],
           ['Valor Total',
-           (valorTotal>=1e6?'R$ '+(valorTotal/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' mi'
+           '<span style="white-space:nowrap;font-size:.6em">'
+           +(valorTotal>=1e6?'R$ '+(valorTotal/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' mi'
             :valorTotal>=1e3?'R$ '+(valorTotal/1e3).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' mil'
-            :'R$ '+valorTotal.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})),
+            :'R$ '+valorTotal.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}))
+           +'</span>',
            '','R$ '+valorTotal.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})]])
    +'<div class="grid2">'
    +barras('Chamados <span>por Situação</span>',agrupar('situacao'),['#8a4b2a','#ff8a5c'])
