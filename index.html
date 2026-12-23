@@ -3860,7 +3860,11 @@ function renderPopups(){
   var stack=document.getElementById('alert-stack');if(!stack)return;
   arrivalPopups=arrivalPopups.filter(function(a){return !a.expira||a.expira>Date.now()});
   if(arrivalPopups.length&&!window.__popupTimer){window.__popupTimer=setTimeout(function(){window.__popupTimer=null;renderPopups()},10500)}
-  var chegadas=isHist()?[]:arrivalPopups.slice().reverse();
+  /* popup só na tela do setor dele (Tiago, 2026-12-22): chegada FLV
+     só no FLV, Perecíveis só em Perecíveis; enquanto está em outra
+     tela, o prazo de 10s não corre — mostra ao entrar na tela */
+  arrivalPopups.forEach(function(a){if(a.id!==state.screen)a.expira=Date.now()+10000});
+  var chegadas=isHist()?[]:arrivalPopups.filter(function(a){return a.id===state.screen}).slice().reverse();
   var visible=[];
   if(state.screen==='expedicao'&&!isHist()){
     var overdue=alertasTempoExpedicao();
@@ -3884,7 +3888,7 @@ function renderPopups(){
   /* marco na assinatura: ao virar a hora do marco, remonta o popup
      (texto "Passou HH:MM hora." novo + animação de entrada) */
   var sobrasItems=[],sobrasMarco=Math.floor(Date.now()/3600000);
-  if(!isHist()&&live.sobras){
+  if(!isHist()&&live.sobras&&state.screen==='pereciveis'){
     sobrasItems=live.sobras.items.filter(function(i){
       return i.status!=='RESOLVIDO'&&i.prazoH!=null&&i.prazoH<=24})
       .sort(function(a,b){return a.prazoH-b.prazoH});
