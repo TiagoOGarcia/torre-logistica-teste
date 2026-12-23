@@ -2501,6 +2501,9 @@ function cronometrarBdv(exp,agora){
       {placa:'KJQ3F17',rm:'MAURÍCIO',min:65,lojas:'049-C.FORTE'}]); /* 1h05 visto no aparelho do Tiago, 2026-12-23 */
     if(temposRemotos&&temposRemotos.data===exp.data){
       _autoritativo(temposRemotos.duracoes);
+      /* Tiago, 2026-12-23: AG TRANSPORTE/SISTEMA do registro do
+         servidor manda, igual em qualquer aparelho */
+      if(temposRemotos.impacto)exp.impacto=temposRemotos.impacto;
       Object.keys(temposRemotos.emBdv||{}).forEach(function(pl){
         var r=temposRemotos.emBdv[pl];
         if(r&&r.inicio&&(!bdvSessao.emBdv[pl]
