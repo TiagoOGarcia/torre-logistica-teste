@@ -4596,6 +4596,14 @@ function renderQualidade(){
   app.innerHTML=html;bindTools();
 }
 
+/* Triangulação (Tiago, 2026-12-23): submenu do Recebimento FLV */
+function renderTriangulacao(){
+  var html=topbar('flv','<b>Recebimento FLV</b>','Triangulação');
+  html+='<button class="backlink" data-geral="1">← Tela geral</button>';
+  html+='<section class="panel"><h2>Triangulação</h2><div class="empty">Em construção.</div></section>';
+  app.innerHTML=html;bindTools();
+}
+
 /* Tabela de Carros no menu, so no telefone (Tiago, 2026-12-21):
    no celular a tabela sai do centro e abre pelo submenu;
    no PC continua no centro como estava */
@@ -5050,7 +5058,7 @@ function renderNav(){
       :(id==='separacao'?sub('cross','Cross Docking','Cross')+sub('estocado','Estocado','Estocado')+sub('produtividade','Produtividade','Produtividade')
       :sub('tempos',temposFull,temposShort)
        +sub('produtividade','Produtividade','Produtividade')
-       +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'')
+       +(id==='flv'?sub('qualidade','Qualidade','Qualidade')+sub('triangulacao','Triangulação','Triangulação'):'')
        +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):'')
        +(id==='pereciveis'?sub('sobras','Sobra de Recebimento','Sobras')+sub('chamado-sf','Chamado - Sobras/Faltas','Sobras/Faltas'):''));
     if(id==='pereciveis'){
@@ -5288,6 +5296,7 @@ function render(){
   else if(state.screen==='pereciveis'&&state.view==='chamado-sf')renderChamadoSF();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
+  else if(state.screen==='flv'&&state.view==='triangulacao')renderTriangulacao();
   else if(state.view==='carros')renderCarros(state.screen);
   else if(state.view==='produtividade')renderProdutividade(state.screen);
   else if(state.screen==='expedicao')renderExpedicao();
