@@ -337,6 +337,10 @@ h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacin
 .hour-xl{position:absolute;bottom:6px;transform:translateX(-50%);
  left:calc(var(--plot-l) + (100% - var(--plot-l) - var(--plot-r)) * var(--xf));
  font-size:13px;line-height:1;color:#CDBEB9;font-variant-numeric:tabular-nums}
+/* datas DD/MM inclinadas para nao encavalar (Tiago 23/12/2026) */
+.hourchart.dias{--plot-b:54px}
+.hourchart.dias .hour-xl{bottom:44px;font-size:12px;white-space:nowrap;
+ transform:translateX(-100%) rotate(-45deg);transform-origin:100% 50%}
 @media(max-width:640px){
  .hourchart{height:198px;--plot-l:30px;--plot-r:16px}
  .hour-dot{width:13px;height:13px}
@@ -2836,7 +2840,7 @@ function renderChamadoSF(){
     function ddmm(k){return pad(k%100)+'/'+pad(Math.floor(k/100)%100)}
     var aria='Chamados por dia: '+pts.map(function(p){return ddmm(p.k)+', '+p.v}).join('; ');
     return '<section class="panel"><h2>Chamados <span>por Dia</span></h2>'
-     +'<div class="hourchart'+(dias.length>12?' dense':'')+'" role="img" aria-label="'+esc(aria)+'">'
+     +'<div class="hourchart dias" role="img" aria-label="'+esc(aria)+'">'
      +ylabels
      +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
      +grid
