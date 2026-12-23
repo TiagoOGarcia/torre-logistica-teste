@@ -4158,7 +4158,9 @@ function rmNomeCell(x){
    +esc(x.rm)+'</span></span>'+sub+'</td>';
 }
 function bdvRmTable(d,comImpacto){
-  var imp=(comImpacto&&d.impacto)?d.impacto:null;
+  /* Tiago, 2026-12-23: colunas AG Transporte/Sistema sempre visíveis,
+     mesmo antes do primeiro BDV/aguardo do dia */
+  var imp=comImpacto?(d.impacto||{porRm:{},totais:{'AG TRANSPORTE':0,'SISTEMA':0}}):null;
   var linhas=d.bdv_por_rm.slice();
   if(imp)Object.keys(imp.porRm).forEach(function(rm){
     if(rm&&!linhas.some(function(x){return x.rm===rm}))
@@ -4671,7 +4673,7 @@ function renderProdutividade(id){
       })()
      +'</section>'
      +'<section class="panel"><h2>BDV por <span>RM</span></h2>'
-     +((d.bdv_por_rm&&d.bdv_por_rm.length)||d.impacto?bdvRmTable(d,true):'<div class="empty">Nenhum BDV de RM ainda.</div>')
+     +bdvRmTable(d,true)
      +'</section>'+footerTxt(dd,'operação de '+esc(d.data));
     app.innerHTML=html;bindTools();return;
   }
