@@ -1626,9 +1626,9 @@ function expEstadoNome(estado){
 var state={screen:'flv',view:'geral',q:'',filter:'TODOS',sortTempos:'maior',sortProd:'producao',expEstado:null,menuAberto:null};
 try{var _saved=JSON.parse(localStorage.getItem('torre-tela')||'null');
  if(_saved&&_saved.screen){state.screen=_saved.screen;state.view=_saved.view||'geral';state.expEstado=_saved.expEstado||null;state.menuAberto=_saved.screen}}catch(e){}
-var live={flv:null,pereciveis:null,expedicao:null,chamados:null,separacao:null,prodSep:null,sobras:null}; // {cars, at:Date, dateStr}
-var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:'',separacao:'',prodSep:'',sobras:''};
-var loading={flv:false,pereciveis:false,expedicao:false,chamados:false,separacao:false,prodSep:false,sobras:false};
+var live={flv:null,pereciveis:null,expedicao:null,chamados:null,separacao:null,prodSep:null,sobras:null,chamadoSF:null}; // {cars, at:Date, dateStr}
+var liveErr={flv:'',pereciveis:'',expedicao:'',chamados:'',separacao:'',prodSep:'',sobras:'',chamadoSF:''};
+var loading={flv:false,pereciveis:false,expedicao:false,chamados:false,separacao:false,prodSep:false,sobras:false,chamadoSF:false};
 var nav=document.getElementById('nav'),app=document.getElementById('app');
 var menuToggle=document.getElementById('menu-toggle');
 /* histórico: selDate = 'dd/mm/aaaa' de um dia passado escolhido no
@@ -2776,6 +2776,58 @@ function renderSobras(){
    +items.map(function(i){return '<tr><td>'+esc(i.dataRec)+'</td><td>'+esc(i.codigo)+'</td><td>'+esc(i.qtd)+'</td><td class="conf-name">'+esc(i.fornecedor)+'</td><td>'+esc(i.conferente)+'</td><td>'+esc(i.status)+'</td><td>'+prazoTxt(i)+'</td><td>'+esc(i.validade)+'</td></tr>'}).join('')
    +'</tbody></table></section>';
 }
+
+/* Chamado - Sobras/Faltas (Tiago, 2026-12-23): submenu dentro do
+   menu Pereciveis. Planilha propria, somente leitura. */
+var CHAMADO_SF_ID='1fMDQQAEtflWovnWwz5lYFCivTFOjSctH8VjaHy3YI7o';
+function fetchChamadoSF(){
+  if(loading.chamadoSF)return Promise.resolve();
+  loading.chamadoSF=true;
+  return loadSheetJSONP('pereciveis','',CHAMADO_SF_ID).then(function(resp){
+    var rows=gvizRows(resp.table),items=[];
+    rows.slice(1).forEach(function(r){
+      if(!cell(r,0))return;
+      items.push({loja:cell(r,0),status:cell(r,1)||'SEM STATUS',conferente:cell(r,2),
+        adm:cell(r,3),situacao:cell(r,4)||'SEM SITUAÇÃO',
+        data:parseDateStr(cell(r,5))||cell(r,5),valor:cell(r,6)});});
+    live.chamadoSF={items:items,at:new Date()};liveErr.chamadoSF='';
+  }).catch(function(e){liveErr.chamadoSF='Não consegui ler a planilha agora.'})
+  .then(function(){loading.chamadoSF=false;renderKeepSearch()});
+}
+function renderChamadoSF(){
+  var d=live.chamadoSF;
+  var head=topbar('pereciveis','Planilha conectada','Perecíveis <span style="font-size:.45em">- Chamado - Sobras/Faltas</span>');
+  if(!d){app.innerHTML=head+'<section class="panel"><h2>Chamado <span>- Sobras/Faltas</span></h2><p class="count">'+esc(liveErr.chamadoSF||'Carregando a planilha…')+'</p></section>';return;}
+  var items=d.items.slice().sort(function(a,b){return dateKeyFromStr(b.data)-dateKeyFromStr(a.data)});
+  function conta(f){return items.filter(f).length}
+  function valorNum(v){var t=String(v||'').replace(/[^\d,.-]/g,'');
+    if(!t||t==='-')return 0;
+    if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');
+    var n=parseFloat(t);return isNaN(n)?0:n}
+  var valorTotal=items.reduce(function(a,i){return a+valorNum(i.valor)},0);
+  function agrupar(chave){var m={};items.forEach(function(i){var k=i[chave]||'—';m[k]=(m[k]||0)+1});
+    return Object.keys(m).map(function(k){return [k,m[k]]}).sort(function(a,b){return b[1]-a[1]})}
+  function barras(titulo,pares,cor){var max=Math.max.apply(null,pares.map(function(x){return x[1]}).concat([1]));
+    return '<section class="panel"><h2>'+titulo+'</h2>'+pares.map(function(x){
+      return '<div class="bar-row"><div>'+esc(x[0])+'</div><div class="track"><div class="fill" style="width:'+(x[1]/max*100)+'%;--c1:'+cor[0]+';--c2:'+cor[1]+'"></div></div><div class="v">'+x[1]+'</div></div>'}).join('')+'</section>'}
+  app.innerHTML=head
+   +'<p class="count">Leitura '+clockSP(d.at)+'</p>'
+   +kpis([['Total de Chamados',items.length],
+          ['Aguardando Tratativa',conta(function(i){return norm(i.situacao).indexOf('AGUARDANDO')>=0}),'red'],
+          ['Falta Aprovado',conta(function(i){return norm(i.situacao)==='FALTA APROVADO'}),'green'],
+          ['Falta Negado',conta(function(i){return norm(i.situacao)==='FALTA NEGADO'})],
+          ['Valor Total','R$ '+valorTotal.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})]])
+   +'<div class="grid2">'
+   +barras('Chamados <span>por Situação</span>',agrupar('situacao'),['#8a4b2a','#ff8a5c'])
+   +barras('Chamados <span>por Status</span>',agrupar('status'),['#7a5a1e','#ffb03a'])
+   +barras('Chamados <span>por Conferente</span>',agrupar('conferente'),['#3d6b2a','#7ac74f'])
+   +barras('Chamados <span>por ADM</span>',agrupar('adm'),['#5a3d7a','#b48cff'])
+   +'</div>'
+   +'<section class="panel"><h2>Chamado <span>- Sobras/Faltas</span></h2>'
+   +'<table class="conf-table"><thead><tr><th>Loja</th><th>Status</th><th>Conferente</th><th>ADM</th><th>Situação</th><th>Data</th><th>Valor Total</th></tr></thead><tbody>'
+   +items.map(function(i){return '<tr><td class="conf-name">'+esc(i.loja)+'</td><td>'+esc(i.status)+'</td><td>'+esc(i.conferente)+'</td><td>'+esc(i.adm)+'</td><td>'+esc(i.situacao)+'</td><td>'+esc(i.data)+'</td><td>'+esc(i.valor)+'</td></tr>'}).join('')
+   +'</tbody></table></section>';
+}
 function fetchSeparacao(){
   fetchProdSep();
   if(loading.separacao)return Promise.resolve();
@@ -2848,7 +2900,7 @@ function fetchSeparacao(){
 }
 function fetchSheet(id){
   if(id==='separacao')return fetchSeparacao();
-  if(id==='pereciveis')fetchSobras();
+  if(id==='pereciveis'){fetchSobras();fetchChamadoSF();}
   if(loading[id])return Promise.resolve();
   loading[id]=true;renderNav();
   return loadSheetJSONP(id).then(function(resp){
@@ -4931,7 +4983,7 @@ function renderNav(){
        +sub('produtividade','Produtividade','Produtividade')
        +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'')
        +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):'')
-       +(id==='pereciveis'?sub('sobras','Sobra de Recebimento','Sobras'):''));
+       +(id==='pereciveis'?sub('sobras','Sobra de Recebimento','Sobras')+sub('chamado-sf','Chamado - Sobras/Faltas','Sobras/Faltas'):''));
     if(id==='pereciveis'){
       subs=sub('geral','Recebimento Perecíveis','Recebimento')+subs
        +sub('geral','Separação de Perecíveis','Separação','separacao')
@@ -5164,6 +5216,7 @@ function render(){
    return state.view==='estocado'?'<div class="grid2"><section class="panel"><h2>Loja Mais Antiga <span>Pendente</span></h2><p class="count">'+(a?'<span style="color:#e0655f;font-weight:700">'+esc(a.loja)+'</span> — '+a.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(a.etiqueta)+'</span> · '+a.data:'Nenhuma')+'</p></section><section class="panel"><h2>Loja Mais Antiga <span>em Montagem</span></h2><p class="count">'+(b?'<span style="color:#e0655f;font-weight:700">'+esc(b.loja)+'</span> — '+b.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(b.etiqueta)+'</span> · '+b.data:'Nenhuma')+'</p></section></div>':'<div class="grid2"><section class="panel"><h2>Etiqueta Mais Antiga <span>Pendente</span></h2><p class="count">'+fmt(a)+'</p></section><section class="panel"><h2>Etiqueta Mais Antiga <span>Montada</span></h2><p class="count">'+fmt(b)+'</p></section></div>'+'<section class="panel"><h2>Etiquetas em <span>Montagem</span></h2>'+(live.separacao.emMontagemLista&&live.separacao.emMontagemLista.length? '<div style="display:flex;gap:18px;flex-wrap:wrap;padding-bottom:8px">'+live.separacao.emMontagemLista.map(function(x){return '<p class="count" style="flex:1 1 240px"><span style="color:#e0655f;font-weight:700">'+esc(x.etiqueta)+'</span> — '+esc(x.desc)+' · '+x.data+' · '+x.origem+'</p>'}).join('')+'</div>':'<p class="count">Nenhuma etiqueta em montagem</p>')+'</section>'+(state.view==='geral'&&live.separacao?'<div class="grid2"><section class="panel"><h2>Loja Mais Antiga <span>Pendente</span></h2><p class="count">'+(live.separacao.antigaEstP?'<span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstP.loja)+'</span> — '+live.separacao.antigaEstP.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstP.etiqueta)+'</span> · '+live.separacao.antigaEstP.data:'Nenhuma')+'</p></section><section class="panel"><h2>Loja Mais Antiga <span>em Montagem</span></h2><p class="count">'+(live.separacao.antigaEstM?'<span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstM.loja)+'</span> — '+live.separacao.antigaEstM.qtd+' etiqueta(s) · Etiqueta <span style="color:#e0655f;font-weight:700">'+esc(live.separacao.antigaEstM.etiqueta)+'</span> · '+live.separacao.antigaEstM.data:'Nenhuma')+'</p></section></div>':'')})():'')}
   else if(state.screen==='chamados')renderChamados();
   else if(state.screen==='pereciveis'&&state.view==='sobras')renderSobras();
+  else if(state.screen==='pereciveis'&&state.view==='chamado-sf')renderChamadoSF();
   else if(state.view==='tempos')renderTempos(state.screen);
   else if(state.view==='qualidade')renderQualidade();
   else if(state.view==='carros')renderCarros(state.screen);
