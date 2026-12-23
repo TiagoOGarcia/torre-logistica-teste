@@ -3504,7 +3504,7 @@ function renderRecebimento(id){
     +(fora.length?'<div class="list">'+fora.map(function(x){
         return '<div class="mini"><b>'+esc(resumo(x.fornecedor))+'</b><span>'+esc(x.chegada)+'</span></div>'}).join('')+'</div>'
       :'<div class="empty">Nenhum carro fora de hora.</div>')+'</section>'
-    +(c.fastest?'<section class="panel"><h2>Carro Mais Rápido <span>Top One</span></h2><div class="big-name">'+esc(resumo(c.fastest.car.fornecedor))+'</div>'
+    +(c.fastest?'<section class="panel" style="text-align:center"><h2>Carro Mais Rápido <span>Top One</span></h2><div class="big-name">'+esc(resumo(c.fastest.car.fornecedor))+'</div>'
         +'<div class="big-time">'+fmtDur(c.fastest.total_min)+'</div><div class="meta-line">Chegada <b>'+esc(c.fastest.car.chegada)+'</b> → termo <b>'+esc(c.fastest.car.termo)+'</b></div>'+fqTxt+'</section>'
       :'<section class="panel"><h2>Carro Mais Rápido <span>Top One</span></h2><div class="empty">Nenhum finalizado com chegada e termo ainda.</div></section>')
     +'</div>';
