@@ -4881,6 +4881,9 @@ var NAV_ICONS={
 };
 function renderNav(){
   nav.innerHTML=Object.keys(SHEETS).map(function(id){
+    /* Pereciveis vira menu pai (Tiago, 2026-12-23): Recebimento e
+       Separacao de Pereciveis sao submenus dentro dele */
+    if(id==='separacao')return '';
     var s=SHEETS[id],small;
     var diaHist=isHist()?histDays[isoFromDateStr(selDate)]:null;
     if(loading[id])small='atualizando…';
@@ -4892,8 +4895,9 @@ function renderNav(){
     var open=(state.screen===id);
     var temposFull=(id==='expedicao'?'Lojas/carregamentos liberados com seus tempos':'Fornecedores recebidos com seus tempos');
     var temposShort=(id==='expedicao'?'Liberados · tempos':'Recebidos · tempos');
-    function sub(view,full,short){
-      return '<button class="sub'+(open&&state.view===view?' active':'')+'" data-screen="'+id+'" data-view="'+view+'" aria-current="'+(open&&state.view===view)+'">'
+    function sub(view,full,short,scr){
+      var sc=scr||id,act=(state.screen===sc&&state.view===view);
+      return '<button class="sub'+(act?' active':'')+'" data-screen="'+sc+'" data-view="'+view+'" aria-current="'+act+'">'
        +'<span class="lbl-full">'+full+'</span><span class="lbl-short">'+short+'</span></button>';
     }
     /* estados da Expedição (Tiago, 2026-12-20): Pernambuco,
@@ -4928,10 +4932,18 @@ function renderNav(){
        +(id==='flv'?sub('qualidade','Qualidade','Qualidade'):'')
        +((id==='flv'||id==='pereciveis')?sub('carros','Tabela de Carros','Carros').replace('class="sub','class="sub sub-carros'):'')
        +(id==='pereciveis'?sub('sobras','Sobra de Recebimento','Sobras'):''));
-    return '<div class="nav-group'+(open?' open':'')
+    if(id==='pereciveis'){
+      subs=sub('geral','Recebimento Perecíveis','Recebimento')+subs
+       +sub('geral','Separação de Perecíveis','Separação','separacao')
+       +sub('cross','Cross Docking','Cross','separacao')
+       +sub('estocado','Estocado','Estocado','separacao')
+       +sub('produtividade','Produtividade','Produtividade','separacao');
+    }
+    var paiAberto=(id==='pereciveis'&&(state.screen==='pereciveis'||state.screen==='separacao'));
+    return '<div class="nav-group'+((open||paiAberto)?' open':'')
      +(id==='chamados'?' nav-group-chamados':'')+'">'
-     +'<button class="'+(open&&state.view==='geral'?'active':(open?'parent':''))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
-     +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span><span class="lbl-full">'+esc(s.label)+'</span><span class="lbl-short">'+esc({flv:'FLV',pereciveis:'Perecíveis',expedicao:'Expedição',chamados:'Chamados',separacao:'Separação'}[id])+'</span><small>'+small+'</small></span></span></button>'
+     +'<button class="'+(id==='pereciveis'?(paiAberto?'parent':''):(open&&state.view==='geral'?'active':(open?'parent':'')))+'" data-screen="'+id+'" data-view="geral" aria-current="'+(open&&state.view==='geral')+'">'
+     +'<span class="nav-main"><span class="nav-ico">'+NAV_ICONS[id]+'</span><span><span class="lbl-full">'+esc(id==='pereciveis'?'Perecíveis':s.label)+'</span><span class="lbl-short">'+esc({flv:'FLV',pereciveis:'Perecíveis',expedicao:'Expedição',chamados:'Chamados',separacao:'Separação'}[id])+'</span><small>'+small+'</small></span></span></button>'
      +(state.menuAberto===id?estados+subs:'')
      +'</div>'}).join('');
   nav.querySelectorAll('[data-screen]').forEach(function(b){b.addEventListener('click',function(){
@@ -4941,7 +4953,7 @@ function renderNav(){
        &&b.dataset.screen!=='chamados'){
       state.menuAberto=b.dataset.screen;renderNav();return;
     }
-    state.menuAberto=b.dataset.screen;
+    state.menuAberto=(b.dataset.screen==='separacao'?'pereciveis':b.dataset.screen);
     state.screen=b.dataset.screen;state.view=b.dataset.view||'geral';state.q='';state.filter='TODOS';
     try{localStorage.setItem('torre-tela',JSON.stringify({screen:state.screen,view:state.view,expEstado:state.expEstado}))}catch(e){}
     document.body.classList.remove('menu-open'); /* mudou de tela: menu fecha */
