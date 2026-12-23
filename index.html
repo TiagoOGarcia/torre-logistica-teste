@@ -399,8 +399,8 @@ h2 .hint{float:right;font-family:Inter,sans-serif;font-size:11.5px;letter-spacin
 .fcube .fv{font-family:Inter,sans-serif;font-size:calc(var(--fv)*var(--fvs,1));font-weight:900;line-height:1.02;letter-spacing:-.01em;
  font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;color:var(--cval,var(--cink,#fff));
  text-shadow:0 1px 3px rgba(0,0,0,.30)}
-.fv-row{display:flex;align-items:baseline;justify-content:center;gap:8px;max-width:100%}
-.fv-side{font-size:13px;font-weight:600;font-style:italic;white-space:nowrap;opacity:.92}
+.fv-row{display:flex;align-items:baseline;justify-content:center;gap:6px;max-width:100%}
+.fv-side{font-size:11px;font-weight:600;font-style:italic;white-space:nowrap;opacity:.92}
 .fcube .fl{font-size:var(--fl);font-weight:900;letter-spacing:.08em;text-transform:uppercase;line-height:1.25;margin-top:1px;max-width:100%;white-space:nowrap}
 .fmeta{flex:0 0 auto;position:relative;text-align:center;padding:clamp(2px,.45dvh,5px) 4px 0}
 .fmeta .fs{display:block;font-size:clamp(8.5px,1.55dvh,13.5px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#fff;line-height:1.15}
@@ -3143,6 +3143,7 @@ function funnelBlock(sub,steps,titleHtml){
         que é o mais estreito */
      var vl=String(st[1]).length;
      var fvs=vl<=2?1:(vl===3?.94:(vl===4?.80:(vl===5?.66:.56)));
+     if(st[5])fvs*=.90; /* Tiago, 2026-12-23: texto ao lado (BDV/hora) um pouco menor p/ caber certinho dentro do cubo */
      return '<div class="funit"><div class="fcube" style="--w:'+w+'%;--fvs:'+fvs+';'+col+'">'
      +'<div class="fc-front"><div class="fv-row"><div class="fv">'+esc(st[1])+'</div>'
      +(st[5]?'<div class="fv-side">'+esc(st[5])+'</div>':'')+'</div>'
