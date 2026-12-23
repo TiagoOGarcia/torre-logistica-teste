@@ -2443,17 +2443,63 @@ function cronometrarBdv(exp,agora){
      p/ analisar e corrigir rapido. Semente de 22/12/2026 do registro
      do servidor (leitura silenciosa de 1 em 1 min). */
   (function(){
-    var _chave=function(d){return (d.placa||'')+'|'+(d.rm||'')+'|'+d.min};
-    var _tem={};bdvSessao.duracoes.forEach(function(d){_tem[_chave(d)]=1});
-    var _juntar=function(lista){(lista||[]).forEach(function(d){
-      if(d&&d.min!=null&&!_tem[_chave(d)]){
-        _tem[_chave(d)]=1;bdvSessao.duracoes.push(d)}})};
-    if(exp.data==='22/12/2026')_juntar([
-      {placa:'MMY2B77',rm:'GABRIELA',min:10,lojas:'047-BOA VIA'},
+    /* Tiago, 2026-12-23: o registro do servidor MANDA. Tempo local
+       curto (1min, aparelho que nao viu a virada) nao pode ficar
+       duplicado do lado do tempo certo: por placa vale um so, o do
+       servidor; sem servidor, fica o maior observado no aparelho. */
+    var _porPlaca={};
+    bdvSessao.duracoes.forEach(function(d){
+      if(!d.placa)return;
+      if(!_porPlaca[d.placa]||d.min>_porPlaca[d.placa].min)_porPlaca[d.placa]=d;});
+    bdvSessao.duracoes=bdvSessao.duracoes.filter(function(d){
+      return !d.placa||_porPlaca[d.placa]===d});
+    var _autoritativo=function(lista){
+      var placas={};
+      (lista||[]).forEach(function(d){if(d&&d.placa)placas[d.placa]=1});
+      bdvSessao.duracoes=bdvSessao.duracoes.filter(function(d){
+        return !d.placa||!placas[d.placa]});
+      (lista||[]).forEach(function(d){
+        if(d&&d.min!=null)bdvSessao.duracoes.push(d)});};
+    /* semente completa 22/12/2026: os 34 BDV do registro final do
+       servidor (leitura silenciosa de 1 em 1 min), p/ nenhum
+       carregamento ficar sem tempo nem com tempo de 1 minuto */
+    if(exp.data==='22/12/2026')_autoritativo([
+      {placa:'OBD2G70',rm:'EDINILDO',min:30,lojas:'045-C.CAIAD + 051-MARANGUAPE'},
+      {placa:'OXB5567',rm:'GABRIELA',min:30,lojas:'043-UNIVERS'},
+      {placa:'OGE2D15',rm:'MAURÍCIO',min:22,lojas:'029-S MATEUS'},
+      {placa:'KZC9452',rm:'EDINILDO',min:60,lojas:'039-CURADO'},
+      {placa:'SNJ1C25',rm:'NATALI',min:5,lojas:'044-PEIXINH'},
+      {placa:'UJR5I33',rm:'EDINILDO',min:30,lojas:'036-CAMARAGIBE'},
+      {placa:'OYU4890',rm:'MAURÍCIO',min:30,lojas:'049-C.FORTE'},
+      {placa:'QYJ1A75',rm:'JOSINALDO',min:5,lojas:'001-CARPINA + 021-CARP TRE'},
+      {placa:'MFR9J41',rm:'JOSINALDO',min:131,lojas:'008-2 IRMAOS + 024-DOIS UNI'},
+      {placa:'NWR6J41',rm:'EDINILDO',min:125,lojas:'017-MURIBECA + 054-JABOATAO'},
+      {placa:'JJB4J16',rm:'MAURÍCIO',min:87,lojas:'046-AREIAS + 018-AFOGADOS'},
       {placa:'NTM2H71',rm:'MAURÍCIO',min:50,lojas:'027-VARZEA + 010-S LOUREN'},
-      {placa:'NYR6662',rm:'MAURÍCIO',min:60,lojas:'028-FRAGOSO'}]);
+      {placa:'KFX6G34',rm:'NATALI',min:71,lojas:'030-PAUL CT + 052-JANGA'},
+      {placa:'OAQ2G99',rm:'EDINILDO',min:30,lojas:'050-ST AMAR'},
+      {placa:'NYR6662',rm:'MAURÍCIO',min:60,lojas:'028-FRAGOSO'},
+      {placa:'DVS3I31',rm:'JOSINALDO',min:30,lojas:'005-BONGI'},
+      {placa:'MMY2B77',rm:'GABRIELA',min:10,lojas:'047-BOA VIA'},
+      {placa:'AWG7H51',rm:'EDINILDO',min:100,lojas:'048-CAXANGA'},
+      {placa:'QYC9E25',rm:'MAURÍCIO',min:60,lojas:'071-SURUBIM + 009-SURUBIM'},
+      {placa:'AXE9I20',rm:'EDINILDO',min:30,lojas:'023-PEDRA FG + 026-FORROCK'},
+      {placa:'ROU0I28',rm:'NATALI',min:30,lojas:'067-VALENTI + 055-BAYEUX'},
+      {placa:'UJT8H99',rm:'NATALI',min:60,lojas:'042-KENNEDY'},
+      {placa:'JPX0576',rm:'JOSINALDO',min:30,lojas:'016-BELOJARD + 003- ARCOVERDE'},
+      {placa:'EWJ1B16',rm:'NATALI',min:30,lojas:'034-CARUARU + 037-TORITAMA'},
+      {placa:'ROX9I02',rm:'JOSINALDO',min:60,lojas:'012-LIMOEIRO'},
+      {placa:'ROQ7A19',rm:'NATALI',min:30,lojas:'013-ESCADA + 045-C. CAIADA'},
+      {placa:'LRT7B67',rm:'GABRIELA',min:30,lojas:'019-BEZERROS'},
+      {placa:'PFJ8553',rm:'EDINILDO',min:90,lojas:'020-TIMBAUBA'},
+      {placa:'FRS3A74',rm:'MAURÍCIO',min:30,lojas:'038-GARANHUNS'},
+      {placa:'KFP7032',rm:'JOSINALDO',min:30,lojas:'035-ABREU E LIMA + 040-IGARASSU'},
+      {placa:'JOW9F69',rm:'EDINILDO',min:60,lojas:'011-GRAVATA'},
+      {placa:'KLC8A19',rm:'EDINILDO',min:120,lojas:'007-GOIANA'},
+      {placa:'LWI4E98',rm:'EDINILDO',min:60,lojas:'004- SANTA CRUZ'},
+      {placa:'KPB0981',rm:'JOSINALDO',min:30,lojas:'022-BARREIRO'}]);
     if(temposRemotos&&temposRemotos.data===exp.data){
-      _juntar(temposRemotos.duracoes);
+      _autoritativo(temposRemotos.duracoes);
       Object.keys(temposRemotos.emBdv||{}).forEach(function(pl){
         var r=temposRemotos.emBdv[pl];
         if(r&&r.inicio&&(!bdvSessao.emBdv[pl]
