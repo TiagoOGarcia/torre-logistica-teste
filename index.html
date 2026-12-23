@@ -2881,9 +2881,15 @@ function renderChamadoSF(){
    +barras('Chamados <span>por Conferente</span>',agrupar('conferente'),['#3d6b2a','#7ac74f'],5)
    +'</div>'
    +'<section class="panel"><h2>Chamado <span>- Sobras/Faltas</span></h2>'
-   +'<table class="conf-table"><thead><tr><th>Loja</th><th>Status</th><th>Conferente</th><th>ADM</th><th>Situação</th><th>Data</th><th>Valor Total</th></tr></thead><tbody>'
-   +items.map(function(i){return '<tr><td class="conf-name">'+esc(i.loja)+'</td><td>'+esc(i.status)+'</td><td>'+esc(i.conferente)+'</td><td>'+esc(i.adm)+'</td><td>'+esc(i.situacao)+'</td><td>'+esc(i.data)+'</td><td>'+esc(i.valor)+'</td></tr>'}).join('')
-   +'</tbody></table></section>';
+   +tools([],'Buscar loja, conferente, ADM ou situação…')
+   +(function(){var q=norm(state.q);
+     var shown=q?items.filter(function(i){return norm([i.loja,i.status,i.conferente,i.adm,i.situacao,i.data,i.valor].join(' ')).indexOf(q)>=0}):items;
+     return '<p class="count">'+shown.length+' chamado'+(shown.length===1?'':'s')+(q?' na busca':'')+'</p>'
+     +'<table class="conf-table"><thead><tr><th>Loja</th><th>Status</th><th>Conferente</th><th>ADM</th><th>Situação</th><th>Data</th><th>Valor Total</th></tr></thead><tbody>'
+     +shown.map(function(i){return '<tr><td class="conf-name">'+esc(i.loja)+'</td><td>'+esc(i.status)+'</td><td>'+esc(i.conferente)+'</td><td>'+esc(i.adm)+'</td><td>'+esc(i.situacao)+'</td><td>'+esc(i.data)+'</td><td>'+esc(i.valor)+'</td></tr>'}).join('')
+     +'</tbody></table>'})()
+   +'</section>';
+  bindTools();
 }
 function fetchSeparacao(){
   fetchProdSep();
