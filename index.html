@@ -2830,9 +2830,8 @@ function renderChamadoSF(){
       xf:dias.length<=1?.5:i/(dias.length-1),yf:1-vals[i]/max}});
     var linePts=pts.map(function(p){return (p.xf*100).toFixed(2)+','+(p.yf*100).toFixed(2)}).join(' ');
     var areaPts=linePts+(pts.length<=1?' 50,100':' 100,100 0,100');
-    var grid='',ylabels='';
+    var grid='',ylabels=''; /* sem linhas horizontais (pedido do Tiago 23/12/2026) */
     for(var gv=0;gv<=max;gv+=step){var gy=(1-gv/max)*100;
-      grid+='<line class="hour-grid" x1="0" x2="100" y1="'+gy.toFixed(2)+'" y2="'+gy.toFixed(2)+'"/>';
       ylabels+='<span class="hour-yl" style="--yf:'+(gy/100).toFixed(4)+'">'+gv+'</span>';}
     function ddmm(k){return pad(k%100)+'/'+pad(Math.floor(k/100)%100)}
     var aria='Chamados por dia: '+pts.map(function(p){return ddmm(p.k)+', '+p.v}).join('; ');
